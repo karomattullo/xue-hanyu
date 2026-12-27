@@ -102,13 +102,12 @@ export function GradingAdmin() {
     catch (e) { toast(errText(e), 'err'); }
     void type;
   }
-  return <div><PageHeader title="Writing & speaking grading" sub="Score each criterion 0–5. The score is the weighted mean of the criteria (weights: Settings → grading.weights). AI suggestions are advice only — you decide." />
+  return <div><PageHeader title="Writing & speaking grading" sub="Score each criterion 0–5. The score is the weighted mean of the criteria (weights: Settings → grading.weights). All writing and speaking answers are reviewed by an administrator." />
     {q.loading ? <Loading /> : !q.data?.rows.length ? <Empty>Nothing to grade.</Empty> : <div className="space-y-3">{q.data.rows.map((a) => {
       const k = a.attempt_id + a.question_id; const type = (a.q?.type ?? 'free_writing') as FreeType; const r = rub[k] ?? {}; const ready = isRubricComplete(type, r);
       const preview = ready ? rubricScore(type, r, Number(a.max_score), q.data!.weights) : null; const audio = a.answer && typeof a.answer === 'object' ? (a.answer as Row).audio_path as string | undefined : undefined;
       return <Card key={k}><div className="flex items-center gap-2"><Badge tone="gray">{a.q?.skill}</Badge><Badge>{type}</Badge></div><p className="hanzi mt-1 text-lg">{a.q?.prompt?.hanzi ?? tr(a.q?.prompt?.text_i18n)}</p>
         {audio ? <div className="mt-2"><AudioPlayer bucket="speaking" path={audio} /></div> : <p className="hanzi mt-2 whitespace-pre-wrap rounded-xl bg-mist/60 p-3">{typeof a.answer === 'string' ? a.answer : '(no text answer)'}</p>}
-        {a.ai_rubric && <div className="mt-2 rounded-xl bg-cred/5 p-3 text-sm" data-testid="ai-suggestion"><b>AI suggestion</b> (not final): {Object.entries(a.ai_rubric as Row).map(([c, v]) => `${c} ${v}`).join(' · ')}{a.ai_feedback ? <p className="text-slate-600">{a.ai_feedback}</p> : null}<Button size="sm" variant="secondary" className="mt-1" onClick={() => setRub({ ...rub, [k]: { ...(a.ai_rubric as Record<string, number>) } })}>Use these scores</Button></div>}
         <div className="mt-3 grid gap-2 sm:grid-cols-4">{CRITERIA[type].map((c) => <label key={c} className="text-xs text-slate-500">{CRITERION_LABEL[c]}<Input type="number" min={0} max={5} step={0.5} aria-label={`${c} score`} value={r[c] ?? ''} onChange={(e) => setRub({ ...rub, [k]: { ...r, [c]: e.target.value === '' ? (undefined as never) : Number(e.target.value) } })} /></label>)}</div>
         <div className="mt-2 grid gap-2 sm:grid-cols-4"><div className="sm:col-span-3"><Input placeholder="Feedback to the student" value={fb[k] ?? ''} onChange={(e) => setFb({ ...fb, [k]: e.target.value })} /></div><Button disabled={!ready} onClick={() => grade(a, type)}>Save grade{preview !== null ? ` (${preview} / ${a.max_score})` : ''}</Button></div></Card>; })}</div>}</div>;
 }
