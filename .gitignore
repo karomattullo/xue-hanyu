@@ -19,3 +19,5 @@ android/*.keystore
 package-lock.backup.json
 .dev/
 test-results/
+
+supabase/.branches/

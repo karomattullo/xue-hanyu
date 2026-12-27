@@ -1,6 +1,6 @@
 import { AIError } from './types.ts';
 
-const strip = (s: string) => s.normalize('NFKC').replace(/[\s\u3000.,!?;:'"“”‘’，。！？；：、（）()\[\]【】《》—\-_/\\]/g, '').toLowerCase();
+const strip = (s: string) => s.normalize("NFKC").replace(/[\s\p{P}\p{S}]/gu, "").toLowerCase();
 /** Character-level similarity 0..100 between what the speech recogniser heard and the target text. This is NOT a pronunciation score. */
 export function transcriptMatch(heard: string, target: string): number {
   const a = [...strip(heard)], b = [...strip(target)];

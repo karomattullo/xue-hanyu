@@ -14,7 +14,7 @@ export function mapHttpError(provider: string, status: number, body: string): AI
   if (status === 403 && /5035/.test(snippet)) return new AIError('PROVIDER_UNAVAILABLE', `${provider}: this model needs a paid plan; choose a model available on the free plan`, 503);
   if (status === 410 || /5028/.test(snippet)) return new AIError('PROVIDER_UNAVAILABLE', `${provider}: this model was removed by the provider; configure a different model`, 503);
   if (status === 401 || status === 403) return new AIError('PROVIDER_UNAVAILABLE', `${provider}: credentials rejected`, 503);
-  return new AIError('PROVIDER_UNAVAILABLE', `${provider}: HTTP ${status} ${snippet}`, 503);
+  return new AIError('PROVIDER_UNAVAILABLE', `${provider}: HTTP ${status}`, 503);
 }
 async function call(f: FetchFn, provider: string, url: string, init: RequestInit): Promise<Response> {
   let r: Response;
@@ -113,5 +113,3 @@ export function describe(env: Env) {
   return { chat: one(() => getChat(env)), stt: one(() => getStt(env)), tts: one(() => getTts(env)) };
 }
 export type { ChatMessage };
-
-
