@@ -7,7 +7,7 @@ import { useAuth } from '../../lib/auth';
 import { Badge, Button, Card, Empty, ErrorBox, Input, Loading, LinkButton, PageHeader, Select, Stat, Table, Tabs, cn } from '../../components/ui';
 import { Logo } from '../../app/chrome';
 import { AdminCrud, R } from './crud';
-import { GradingAdmin, ImportAdmin, PresentationsAdmin } from './content';
+import { GradingAdmin, HomeworkReview, ImportAdmin, PresentationsAdmin } from './content';
 import type { Row } from '../../types';
 
 const dt = (s?: string | null) => (s ? new Date(s).toLocaleString() : '–');
@@ -40,6 +40,12 @@ function AdminChat() {
   </div>;
 }
 
+function HomeworkHub() {
+  const [tab,setTab]=useState('assignments');
+  return <div><Tabs value={tab} onChange={setTab} tabs={[{id:'assignments',label:'Assignments'},{id:'review',label:'Student submissions'}]}/>
+    {tab==='review' ? <HomeworkReview/> : <AdminCrud res={R.homework!}/>}
+  </div>;
+}
 function Dashboard() {
   const q = useQuery(['stats'], async () => ({
     s: await unwrap(sb.rpc<Row>('admin_stats')),
@@ -144,14 +150,14 @@ function MediaHub() {
 }
 
 const NAVA: { to: string; label: string; icon: string }[] = [
-  { to: '/admin', label: 'Dashboard', icon: '📊' }, { to: '/admin/students', label: 'Students', icon: '👥' }, { to: '/admin/chat', label: 'Direct chat', icon: '💬' }, { to: '/admin/courses', label: 'Courses & HSK', icon: '📚' }, { to: '/admin/grammar', label: 'Grammar', icon: '🧩' },
+  { to: '/admin', label: 'Dashboard', icon: '📊' }, { to: '/admin/students', label: 'Students', icon: '👥' }, { to: '/admin/chat', label: 'Direct chat', icon: '💬' }, { to: '/admin/homework', label: 'Homework', icon: '📘' }, { to: '/admin/courses', label: 'Courses & HSK', icon: '📚' }, { to: '/admin/grammar', label: 'Grammar', icon: '🧩' },
   { to: '/admin/vocabulary', label: 'Vocabulary', icon: '🔤' }, { to: '/admin/language', label: 'Dictionary & 汉字', icon: '🔍' }, { to: '/admin/videos', label: 'Video lessons', icon: '🎬' }, { to: '/admin/media', label: 'Library & Culture', icon: '🏛️' },
   { to: '/admin/exams', label: 'Exercises & Exams', icon: '📝' }, { to: '/admin/presentations', label: 'Presentations', icon: '🖼️' }, { to: '/admin/paths', label: 'Learning paths', icon: '🧭' },
   { to: '/admin/payments', label: 'Payments', icon: '💳' }, { to: '/admin/subscriptions', label: 'Subscriptions', icon: '⭐' }, { to: '/admin/moderation', label: 'Community', icon: '💬' }, { to: '/admin/analytics', label: 'Analytics', icon: '📈' },
   { to: '/admin/import', label: 'Content import', icon: '⬆️' }, { to: '/admin/audit', label: 'Audit log', icon: '🧾' }, { to: '/admin/settings', label: 'Settings', icon: '⚙️' },
 ];
 const routes: RouteDef[] = [
-  { path: '/admin', render: () => <Dashboard /> }, { path: '/admin/students', render: () => <Students /> }, { path: '/admin/chat', render: () => <AdminChat /> }, { path: '/admin/courses', render: () => <CoursesHub /> },
+  { path: '/admin', render: () => <Dashboard /> }, { path: '/admin/students', render: () => <Students /> }, { path: '/admin/chat', render: () => <AdminChat /> }, { path: '/admin/homework', render: () => <HomeworkHub /> }, { path: '/admin/courses', render: () => <CoursesHub /> },
   { path: '/admin/grammar', render: () => <AdminCrud res={R.grammar!} /> }, { path: '/admin/vocabulary', render: () => <AdminCrud res={R.vocabulary!} /> }, { path: '/admin/language', render: () => <LanguageHub /> },
   { path: '/admin/videos', render: () => <AdminCrud res={R.videos!} /> }, { path: '/admin/media', render: () => <MediaHub /> }, { path: '/admin/exams', render: () => <ExamsHub /> },
   { path: '/admin/presentations', render: () => <PresentationsAdmin /> }, { path: '/admin/paths', render: () => <Paths /> },
