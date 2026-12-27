@@ -13,7 +13,7 @@ Without a configured backend the site loads but sign-in is unavailable. Without 
 ## 2. Supabase (use a new project for testing — never production data)
 ```bash
 npm i -g supabase
-supabase start && supabase db reset                 # LOCAL check of all 13 migrations — do this before any real project
+supabase start && supabase db reset                 # LOCAL check of all 14 migrations — do this before any real project
 supabase link --project-ref <ref> && supabase db push
 supabase functions deploy ai capabilities speech-analyze tts presentation-finalize presentation-convert presentation-convert-callback account-delete
 cp supabase/functions/.env.example supabase/functions/.env   # fill in, never commit
@@ -22,7 +22,7 @@ supabase secrets set --env-file supabase/functions/.env
 * Sign up in the app, then run `supabase/scripts/promote_super_admin.sql` (SQL editor) with your email.
 * Reminders: enable `pg_cron`, then `select cron.schedule('hy-reminders','0 * * * *','select app.dispatch_reminders()');`
 * Set Auth Site URL / redirect URLs, SMTP, and consider email confirmation and CAPTCHA.
-* Migrations 0011 (access/grading fixes), 0012 (Premium-only modules), and 0013 (storage, lesson progression, grading and quota hardening) must be tested locally before production. Back up first.
+* Migrations 0011–0014 harden access, grading, storage, lesson progression, quotas and function search paths. The Xue Hanyu test project currently records migrations 0001–0014; do not push them again.
 
 ## 3. AI without mandatory paid APIs
 Providers are chosen by server secrets and can be swapped without code changes (`supabase/functions/_shared/ai/providers.ts`). There is **no paid default** and no automatic fallback to a paid service.
@@ -56,8 +56,16 @@ npm run typecheck && npm run lint && npm run check:db && npm test && npm run bui
 npx playwright install chromium && npm run test:e2e   # browser tests against a MOCK backend
 ```
 
-## 8. Deploy (only when you decide)
-Cloudflare Pages: build `npm run build`, output `dist`, variables `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`, optional `VITE_TELEGRAM_URL`. `public/_redirects` and `_headers` are included. Never put service-role or AI keys in Pages/Vite variables.
+## 8. Test website deployment (Cloudflare Workers)
+A separate test Worker config (`wrangler.test.toml`) and manual GitHub Actions workflow (`Deploy test website`) are included. It deploys only to `xue-hanyu-test` and refuses any Supabase URL other than the Xue Hanyu test project `https://zbjoqmkfprazzspladva.supabase.co`.
+
+Before running the workflow, add these GitHub repository settings:
+- Actions secrets: `CLOUDFLARE_API_TOKEN` (Workers Scripts: Edit permission) and `CLOUDFLARE_ACCOUNT_ID`.
+- Actions variables: `XUE_HANYU_TEST_SUPABASE_URL` = `https://zbjoqmkfprazzspladva.supabase.co`; `XUE_HANYU_TEST_SUPABASE_ANON_KEY` = the test project's public anon/publishable key.
+
+Then open GitHub → Actions → Deploy test website → Run workflow. The build runs `npm run check` before deployment. The workflow is manual; pushing to `main` does not deploy. Do not use the production Worker config for this test workflow.
+
+After the first deployment, add the exact `https://xue-hanyu-test.<account-subdomain>.workers.dev` URL to Supabase Auth Site URL / redirect URLs (include `/auth/reset`) and to the Edge Function secret `ALLOWED_ORIGINS`. Configure SMTP before enabling email confirmation. These settings cannot be inferred safely before the Worker URL and mail provider are known. Never put the service-role key or AI provider credentials in browser variables.
 
 ## 9. Android
 Needs JDK 21 and the Android SDK (Android Studio). Set `ANDROID_HOME` or `android/local.properties` (`sdk.dir=...`).
