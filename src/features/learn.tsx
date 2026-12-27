@@ -141,6 +141,29 @@ export function LessonPage() {
   </div>;
 }
 
+export function DailyChallengePage() {
+  const t = useT(); const tr_ = useTr(); const { me } = useAuth();
+  const day = new Date().toISOString().slice(0, 10);
+  const q = useQuery([me?.profile.id, day, me?.level?.id], async () => {
+    if (!me?.level?.id) return { exercises: [], completed: [] as string[] };
+    const exercises = await unwrap(sb.from<Exercise[]>('exercises').select('*').eq('level_id', me.level.id).eq('status', 'published').order('id'));
+    const start = new Date(day + 'T00:00:00').toISOString();
+    const end = new Date(new Date(day + 'T00:00:00').getTime() + 86400000).toISOString();
+    const completed = exercises.length ? await unwrap(sb.from<{ exercise_id: string }[]>('exercise_results').select('exercise_id').gte('created_at', start).lt('created_at', end).in('exercise_id', exercises.map((x) => x.id))) : [];
+    return { exercises, completed: completed.map((x) => x.exercise_id) };
+  });
+  const challenge = q.data?.exercises.length ? q.data.exercises[Array.from(day).reduce((n, c) => n + c.charCodeAt(0), 0) % q.data.exercises.length] : null;
+  const done = !!challenge && q.data?.completed.includes(challenge.id);
+  return <div className="mx-auto max-w-2xl"><PageHeader title="Daily Challenge" sub={day + ' · One short task for your current HSK level'} />
+    {q.loading ? <Loading /> : q.error ? <ErrorBox message={q.error} /> : !me?.level ? <Empty>Complete the Placement Test to set your learning level first.</Empty> : !challenge ? <Empty>No daily challenge is available yet. The administrator must publish practice exercises for your HSK level.</Empty> :
+      <Card className="space-y-3"><div className="flex items-center justify-between"><Badge tone="gray">{tr_(me.level.name_i18n)}</Badge>{done ? <Badge tone="green">Completed today</Badge> : <Badge tone="blue">Today's challenge</Badge>}</div>
+        <h2 className="text-xl font-semibold text-royal">{tr_(challenge.title_i18n)}</h2><p className="text-sm text-slate-600">{tr_(challenge.instructions_i18n)}</p>
+        <p className="text-sm text-slate-500">Complete the exercise to receive the regular exercise XP reward. XP is awarded once per exercise per day.</p>
+        <LinkButton to={'/app/practice/' + challenge.id}>{done ? 'Review challenge' : t('common.start')}</LinkButton>
+      </Card>}
+  </div>;
+}
+
 export function MistakeNotebook() {
   const t = useT(); const tr_ = useTr(); const { me } = useAuth();
   const q = useQuery([me?.profile.id], async () => {
