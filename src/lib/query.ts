@@ -57,7 +57,10 @@ export const ERROR_TEXT: Record<string, string> = {
   PLATFORM_DAILY_LIMIT: 'The AI service reached its daily capacity. It resets at 00:00 UTC.',
   RATE_LIMITED: 'Too many requests. Please wait a minute.',
   BAD_RESPONSE: 'The AI provider returned an empty or invalid response. Please try again; no score was saved.',
-  PLAN_CONTEXT_UNAVAILABLE: 'Your learning progress could not be loaded. Please try again.'
+  PLAN_CONTEXT_UNAVAILABLE: 'Your learning progress could not be loaded. Please try again.',
+  PLACEMENT_TEST_NOT_READY: 'The placement test is not ready yet. The administrator must publish enough questions for all four skills.',
+  PLACEMENT_TEST_INCOMPLETE: 'The placement test was not completed. Please answer all questions before submitting.',
+  PLACEMENT_TEST_NOT_CONFIGURED: 'The placement test has not been configured by the administrator yet.',
   LEVEL_LOCKED: 'This content belongs to a level you have not unlocked yet.',
   LEVEL_ALREADY_COMPLETED: 'You already passed this level.',
   RUBRIC_INCOMPLETE: 'Score every criterion from 0 to 5.',
