@@ -2,8 +2,7 @@
 -- Placement uses 70% accuracy to determine the highest HSK level that can be opened.
 update public.app_settings
 set value = '0.7'::jsonb,
-    is_confirmed = true,
-    note = 'Confirmed: placement level is assigned when the student reaches at least 70% accuracy for that HSK level.'
+    is_confirmed = true
 where key = 'placement.level_accuracy';
 
 -- Confirm the new Premium price.
