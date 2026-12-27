@@ -117,7 +117,7 @@ export function GradingAdmin() {
 
 const IMPORTS: Record<string, { table: string; label: string; needsLevel?: boolean; sample: Row }> = {
   vocabulary: { table: 'vocabulary_items', label: 'Vocabulary', needsLevel: true, sample: { level: 1, hanzi: '你好', pinyin: 'nǐ hǎo', 'translations.en': 'hello', 'translations.ru': 'привет', 'translations.tg': 'салом' } },
-  dictionary: { table: 'dictionary_entries', label: 'Dictionary', sample: { hanzi: '谢谢', pinyin: 'xièxie', 'translations.en': 'thank you', 'translations.ru': 'спасибо', 'translations.tg': 'ташаккур', tones: '[4,5]' } },
+  dictionary: { table: 'dictionary_entries', label: 'Dictionary', sample: { hanzi: '谢谢', pinyin: 'xièxie', 'translations.ru': 'спасибо', 'translations.tg': 'ташаккур', examples: '[{"hanzi":"谢谢你。","pinyin":"Xièxie nǐ."}]' } },
   characters: { table: 'characters', label: 'Characters', sample: { hanzi: '人', pinyin: 'rén', 'meaning_i18n.en': 'person', radical: '人', stroke_count: 2, strokes: '[]' } },
 };
 function parseCsv(text: string): Row[] {
@@ -151,7 +151,7 @@ export function ImportAdmin() {
       if (!x.hanzi) { bad.push(`Row ${i + 1}: hanzi is required`); return; } if (!x.pinyin) { bad.push(`Row ${i + 1}: pinyin is required`); return; }
       if (cfg.needsLevel) { const l = levels.data?.find((v) => v.level === Number(x.level)); if (!l) { bad.push(`Row ${i + 1}: level must be 1-6`); return; } x.level_id = l.id; delete x.level; x.status = x.status ?? 'draft'; }
       if (kind === 'characters') x.status = x.status ?? 'draft';
-      if (kind === 'dictionary') x.pinyin_plain = plainPinyin(String(x.pinyin)).replace(/\s+/g, '');
+      if (kind === 'dictionary') { x.pinyin_plain = plainPinyin(String(x.pinyin)).replace(/\s+/g, ''); x.examples = Array.isArray(x.examples) ? x.examples.slice(0, 1).map((example: Row) => ({ hanzi: example.hanzi, ...(example.pinyin ? { pinyin: example.pinyin } : {}) })) : []; }
       x.is_demo = demo; x.source = demo ? 'demo' : (x.source ?? 'admin_authored'); ok.push(x);
     });
     return { ok, bad };
