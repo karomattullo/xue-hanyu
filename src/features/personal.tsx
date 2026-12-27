@@ -9,6 +9,60 @@ import { Badge, Button, Card, Empty, ErrorBox, Field, Input, Loading, LinkButton
 import { useLevels } from './learn';
 import type { Row, Settings } from '../types';
 
+
+export function HomeworkPage() {
+  const { me } = useAuth(); const [answers, setAnswers] = useState<Record<string,string>>({});
+  const [files, setFiles] = useState<Record<string,File | null>>({}); const [busy, setBusy] = useState('');
+  const q = useQuery([me?.profile.id, 'homework'], async () => {
+    const assignments = await unwrap(sb.from<Row[]>('homework_assignments').select('*').eq('status','published').order('created_at'));
+    const ids = assignments.map((x) => x.id);
+    const submissions = ids.length ? await unwrap(sb.from<Row[]>('homework_submissions').select('*').in('assignment_id',ids).order('submitted_at',{ascending:false})) : [];
+    const lessonIds = [...new Set(assignments.map((x) => x.lesson_id))];
+    const lessons = lessonIds.length ? await unwrap(sb.from<Row[]>('lessons').select('id,title_i18n').in('id',lessonIds)) : [];
+    return { assignments, submissions, lessons };
+  });
+  async function submit(a: Row) {
+    if (!me?.profile.id) return;
+    const file = files[a.id] ?? null; const answer = (answers[a.id] ?? '').trim();
+    if (!file && !answer) { toast('Write an answer or attach a photo of your notebook.', 'err'); return; }
+    if (file && (!['image/jpeg','image/png','image/webp'].includes(file.type) || file.size > 10 * 1024 * 1024)) {
+      toast('Attach a JPG, PNG or WebP image up to 10 MB.', 'err'); return;
+    }
+    setBusy(a.id);
+    try {
+      let filePath: string | null = null;
+      if (file) {
+        const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, '_');
+        filePath = me.profile.id + '/homework/' + a.id + '/' + crypto.randomUUID() + '-' + safeName;
+        await unwrap(sb.storage.upload('homework', filePath, file));
+      }
+      await unwrap(sb.rpc('submit_homework', { p_assignment: a.id, p_answer: answer || null, p_file_path: filePath }));
+      setAnswers((v) => ({ ...v, [a.id]: '' })); setFiles((v) => ({ ...v, [a.id]: null }));
+      toast('Homework submitted. The administrator will review it.', 'ok'); q.reload();
+    } catch (e) { toast(errText(e), 'err'); }
+    setBusy('');
+  }
+  return <div><PageHeader title="Homework" sub="Submit your written answer or a photo of your notebook. The next lesson unlocks after approval." />
+    {q.loading ? <Loading /> : q.error ? <ErrorBox message={q.error} /> : !q.data?.assignments.length ? <Empty>No homework has been published for Pro students yet.</Empty> :
+      <div className="space-y-3">{q.data.assignments.map((a) => {
+        const latest = q.data!.submissions.find((x) => x.assignment_id === a.id);
+        const lesson = q.data!.lessons.find((x) => x.id === a.lesson_id);
+        return <Card key={a.id}><div className="mb-2 flex flex-wrap items-center gap-2"><Badge tone="gray">{lesson?.title_i18n?.tg ?? lesson?.title_i18n?.ru ?? lesson?.title_i18n?.en ?? 'Lesson'}</Badge>
+          {latest && <Badge tone={latest.status === 'approved' ? 'green' : latest.status === 'needs_revision' ? 'red' : 'blue'}>{latest.status === 'needs_revision' ? 'Needs revision' : latest.status}</Badge>}</div>
+          <h2 className="text-lg font-semibold text-royal">{a.title_i18n?.tg ?? a.title_i18n?.ru ?? a.title_i18n?.en ?? 'Homework'}</h2>
+          <p className="mt-2 whitespace-pre-wrap text-sm text-slate-600">{a.instructions_i18n?.tg ?? a.instructions_i18n?.ru ?? a.instructions_i18n?.en ?? ''}</p>
+          {latest?.admin_feedback && <div className="mt-3 rounded-xl bg-mist p-3 text-sm"><b>Administrator feedback</b><p className="mt-1 whitespace-pre-wrap">{latest.admin_feedback}</p></div>}
+          {latest?.status === 'approved' ? <p className="mt-3 text-sm font-medium text-emerald-700">✓ Approved — the next lesson is available.</p> :
+            <div className="mt-4 space-y-2"><TextArea value={answers[a.id] ?? ''} onChange={(e) => setAnswers((v) => ({ ...v, [a.id]: e.target.value }))} rows={3} placeholder="Write your answer here…" />
+              <input type="file" accept="image/jpeg,image/png,image/webp" onChange={(e) => setFiles((v) => ({ ...v, [a.id]: e.target.files?.[0] ?? null }))} className="block w-full text-sm"/>
+              {files[a.id] && <p className="text-xs text-slate-500">Attached: {files[a.id]!.name}</p>}
+              <Button disabled={busy === a.id} onClick={() => submit(a)}>{busy === a.id ? 'Submitting…' : latest?.status === 'needs_revision' ? 'Resubmit homework' : 'Submit homework'}</Button>
+            </div>}
+        </Card>;
+      })}</div>}
+  </div>;
+}
+
 export function AdminChatPage() {
   const { me } = useAuth(); const [body, setBody] = useState('');
   const q = useQuery([me?.profile.id, 'admin-chat'], async () => unwrap(sb.from<Row[]>('admin_chat_messages').select('*').order('created_at').limit(100)));
