@@ -10,8 +10,8 @@ import { useLevels } from './learn';
 import type { Exercise, Row } from '../types';
 
 export function VideosPage() {
-  const t = useT(); const tr_ = useLearningText(); const { isPremium } = useAuth(); const levels = useLevels(); const [lvl, setLvl] = useState('');
-  const q = useQuery([lvl], async () => {
+  const t = useT(); const tr_ = useLearningText(); const { me, isPremium } = useAuth(); const levels = useLevels(); const [lvl, setLvl] = useState('');
+  const q = useQuery([me?.profile.id, lvl], async () => {
     let b = sb.from<Row[]>('video_lessons').select('*').eq('status', 'published').order('sort_order');
     if (lvl) b = b.eq('level_id', lvl);
     return { videos: await unwrap(b), prog: await unwrap(sb.from<Row[]>('video_progress').select('video_id,completed,position_seconds')), unlocks: await unwrap(sb.from<Row[]>('video_xp_unlocks').select('video_id,expires_at').gt('expires_at', new Date().toISOString())) };
@@ -25,8 +25,8 @@ export function VideosPage() {
 }
 
 export function RewardsShopPage() {
-  const { isPremium } = useAuth();
-  const q = useQuery(['rewards-shop'], async () => {
+  const { me, isPremium } = useAuth();
+  const q = useQuery([me?.profile.id, 'rewards-shop'], async () => {
     const [videos, unlocks, balance, costRow, hoursRow] = await Promise.all([
       unwrap(sb.from<Row[]>('video_lessons').select('id,title_i18n,description_i18n,level_id,access_level').eq('status', 'published').order('sort_order')),
       unwrap(sb.from<Row[]>('video_xp_unlocks').select('video_id,expires_at').gt('expires_at', new Date().toISOString())),
