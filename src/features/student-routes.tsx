@@ -4,7 +4,7 @@ import { CommunityPage } from './community';
 import { ExamAttemptPage, ExamsPage } from './exams';
 import { CharactersPage, DictionaryPage, GrammarPage, VocabularyPage } from './language';
 import { CompletedLevels, Courses, DailyChallengePage, Dashboard, LearningPath, LessonPage, MistakeNotebook, Progress } from './learn';
-import { CulturePage, CultureArticle, LibraryPage, LibraryReader, VideoPage, VideosPage } from './media';
+import { CulturePage, CultureArticle, LibraryPage, LibraryReader, RewardsShopPage, VideoPage, VideosPage } from './media';
 import { AchievementsPage, CalendarPage, GoalsPage, LeaderboardPage, PremiumPage, WeeklyPlanPage, ProfilePage, Reminders, SettingsPage, StatsPage } from './personal';
 import { PresentationPage } from './presentations';
 import { ExercisePage, SkillPage } from './skills';
@@ -43,6 +43,7 @@ export const studentRoutes: RouteDef[] = [
   { path: '/app/dictionary', render: () => <DictionaryPage /> },
   { path: '/app/characters', render: () => <CharactersPage /> },
   { path: '/app/videos', render: () => <VideosPage /> },
+  { path: '/app/rewards', render: () => <RewardsShopPage /> },
   { path: '/app/videos/:id', render: () => <VideoPage /> },
   { path: '/app/library', render: () => <LibraryPage /> },
   { path: '/app/library/:id', render: () => <LibraryReader /> },
