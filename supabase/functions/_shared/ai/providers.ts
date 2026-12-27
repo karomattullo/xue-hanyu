@@ -10,8 +10,11 @@ const unb64 = (s: string) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
 /** Maps HTTP failures to stable error codes. Messages never include credentials. */
 export function mapHttpError(provider: string, status: number, body: string): AIError {
   const snippet = body.replace(/\s+/g, ' ').slice(0, 200);
-  if (status === 429 || /neurons|quota|rate limit|4006|3040/i.test(snippet)) return new AIError('PROVIDER_QUOTA', `${provider}: capacity or free quota exhausted (Workers AI free pool resets 00:00 UTC)`, 503);
-  if (status === 403 && /5035/.test(snippet)) return new AIError('PROVIDER_UNAVAILABLE', `${provider}: this model needs a paid plan; choose a model available on the free plan`, 503);
+  if (status === 429 || /neurons|quota|rate limit|4006|3040/i.test(snippet)) {
+    const detail = provider === 'workers-ai' ? 'Workers AI capacity or free quota exhausted; its free pool resets at 00:00 UTC' : 'provider rate or usage limit reached';
+    return new AIError('PROVIDER_QUOTA', `${provider}: ${detail}`, 503);
+  }
+  if (provider === 'workers-ai' && status === 403 && /5035/.test(snippet)) return new AIError('PROVIDER_UNAVAILABLE', `${provider}: this model needs a paid plan; choose a model available on the free plan`, 503);
   if (status === 410 || /5028/.test(snippet)) return new AIError('PROVIDER_UNAVAILABLE', `${provider}: this model was removed by the provider; configure a different model`, 503);
   if (status === 401 || status === 403) return new AIError('PROVIDER_UNAVAILABLE', `${provider}: credentials rejected`, 503);
   return new AIError('PROVIDER_UNAVAILABLE', `${provider}: HTTP ${status}`, 503);
@@ -32,7 +35,7 @@ function textOf(j: any): string | null {
   const t = r?.response ?? r?.choices?.[0]?.message?.content ?? r?.output_text ?? r?.message?.content;
   if (typeof t === 'string') return t;
   if (Array.isArray(t)) {
-    const joined = t.map((part: any) => typeof part === 'string' ? part : typeof part?.text === 'string' ? part.text : '').filter(Boolean).join('\\n');
+    const joined = t.map((part: any) => typeof part === 'string' ? part : typeof part?.text === 'string' ? part.text : '').filter(Boolean).join('\n');
     return joined || null;
   }
   return null;
