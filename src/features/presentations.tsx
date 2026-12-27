@@ -1,7 +1,7 @@
 import { lazy, Suspense, useRef } from 'react';
 import { sb, unwrap } from '../lib/supabase';
 import { useQuery, errText } from '../lib/query';
-import { useT, useTr } from '../lib/i18n';
+import { useT, useLearningText } from '../lib/i18n';
 import { useAuth } from '../lib/auth';
 import { useParams } from '../lib/router';
 import { Badge, Card, DemoBadge, Empty, ErrorBox, Loading, LinkButton, LockBanner, PageHeader } from '../components/ui';
@@ -10,7 +10,7 @@ import type { PFile, Presentation } from '../types';
 const PdfViewer = lazy(() => import('./pdf-viewer'));
 
 export function LessonPresentations({ lessonId }: { lessonId: string }) {
-  const t = useT(); const tr = useTr(); const { isPremium } = useAuth();
+  const t = useT(); const tr = useLearningText(); const { isPremium } = useAuth();
   const q = useQuery([lessonId], () => unwrap(sb.from<Presentation[]>('presentations').select('*').eq('lesson_id', lessonId).eq('status', 'published').order('sort_order')));
   if (q.loading) return <Loading />;
   if (q.error) return <ErrorBox message={q.error} />;
