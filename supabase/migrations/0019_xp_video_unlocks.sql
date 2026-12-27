@@ -82,6 +82,9 @@ begin
     return jsonb_build_object('already_accessible', true, 'video_id', p_video, 'cost', 0);
   end if;
 
+  select xp_total into v_earned from public.user_stats where user_id = v_uid for update;
+  if not found then raise exception 'STATS_NOT_FOUND'; end if;
+
   select u.video_id, u.expires_at into v_active_video, v_active_until
     from public.video_xp_unlocks u
    where u.user_id = v_uid and u.starts_at <= now() and u.expires_at > now()
@@ -101,8 +104,6 @@ begin
     from public.app_settings where key = 'xp.video_unlock_hours';
   v_hours := coalesce(v_hours, 24);
 
-  select xp_total into v_earned from public.user_stats where user_id = v_uid for update;
-  if not found then raise exception 'STATS_NOT_FOUND'; end if;
   select coalesce(sum(amount), 0)::integer into v_spent from public.xp_spends where user_id = v_uid;
   v_balance := greatest(0, v_earned - v_spent);
   if v_balance < v_cost then raise exception 'INSUFFICIENT_XP'; end if;
