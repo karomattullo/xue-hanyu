@@ -3,7 +3,7 @@ import { CertificatesPage, CertificateView } from './certificates';
 import { CommunityPage } from './community';
 import { ExamAttemptPage, ExamsPage } from './exams';
 import { CharactersPage, DictionaryPage, GrammarPage, VocabularyPage } from './language';
-import { CompletedLevels, Courses, Dashboard, LearningPath, LessonPage, Progress } from './learn';
+import { CompletedLevels, Courses, Dashboard, LearningPath, LessonPage, MistakeNotebook, Progress } from './learn';
 import { CulturePage, CultureArticle, LibraryPage, LibraryReader, VideoPage, VideosPage } from './media';
 import { CalendarPage, GoalsPage, LeaderboardPage, PremiumPage, ProfilePage, Reminders, SettingsPage, StatsPage } from './personal';
 import { PresentationPage } from './presentations';
@@ -38,6 +38,7 @@ export const studentRoutes: RouteDef[] = [
   { path: '/app/placement', render: () => <PlacementRedirect /> },
   { path: '/app/exams/:id', render: () => <ExamAttemptPage /> },
   { path: '/app/progress', render: () => <Progress /> },
+  { path: '/app/mistakes', render: () => <MistakeNotebook /> },
   { path: '/app/dictionary', render: () => <DictionaryPage /> },
   { path: '/app/characters', render: () => <CharactersPage /> },
   { path: '/app/videos', render: () => <VideosPage /> },
