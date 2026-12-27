@@ -61,7 +61,7 @@ header.sticky {
   backdrop-filter: blur(20px) saturate(160%);
 }
 .hanzi { letter-spacing: 0; }
-.rounded-\\[1\\.25rem\\] {
+.rounded-\[1\.25rem\] {
   border: 1px solid rgba(18,59,114,.055);
   box-shadow: 0 2px 5px rgba(18,59,114,.025), 0 18px 42px -34px rgba(18,59,114,.34);
 }
@@ -82,7 +82,7 @@ table tbody tr:hover { background: rgba(234,242,252,.56); }
 @media (max-width: 639px) {
   body { font-size: 15px; }
   main h1 { font-size: 1.7rem; line-height: 1.15; }
-  .rounded-\\[1\\.25rem\\] { border-radius: 1.15rem; }
+  .rounded-\[1\.25rem\] { border-radius: 1.15rem; }
   table { min-width: 620px; }
 }
 @media (prefers-reduced-motion: no-preference) {
