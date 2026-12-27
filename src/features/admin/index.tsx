@@ -3,8 +3,8 @@ import { Link, Switch, usePath, type RouteDef } from '../../lib/router';
 import { sb, unwrap } from '../../lib/supabase';
 import { toast, useQuery } from '../../lib/query';
 
-import { useCapabilities, useAuth } from '../../lib/auth';
-import { Badge, Button, Card, Empty, ErrorBox, Input, Loading, LinkButton, NotConfigured, PageHeader, Select, Stat, Table, Tabs, cn } from '../../components/ui';
+import { useAuth } from '../../lib/auth';
+import { Badge, Button, Card, Empty, ErrorBox, Input, Loading, LinkButton, PageHeader, Select, Stat, Table, Tabs, cn } from '../../components/ui';
 import { Logo } from '../../app/chrome';
 import { AdminCrud, R } from './crud';
 import { GradingAdmin, ImportAdmin, PresentationsAdmin } from './content';
@@ -18,14 +18,13 @@ function Dashboard() {
     un: (await sb.from('app_settings').select('key', { count: 'exact', head: true }).eq('is_confirmed', false)).count ?? 0,
     up: (await sb.from('access_policies').select('module', { count: 'exact', head: true }).eq('is_confirmed', false)).count ?? 0,
   }));
-  const caps = useCapabilities();
   if (q.loading) return <Loading />; if (q.error) return <ErrorBox message={q.error} />;
   const s = q.data!.s;
   return <div><PageHeader title="Dashboard" />
-    <div className="grid grid-cols-2 gap-3 lg:grid-cols-4"><Stat label="Students" value={s.students} /><Stat label="Active Premium" value={s.active_premium} /><Stat label="Pending payments" value={s.pending_payments} /><Stat label="Published lessons" value={s.lessons_published} /><Stat label="Exam attempts (7d)" value={s.attempts_last_7d} /><Stat label="AI messages today" value={s.ai_messages_today} /><Stat label="Open reports" value={s.open_reports} /><Stat label="Answers to grade" value={s.ungraded_answers} /></div>
+    <div className="grid grid-cols-2 gap-3 lg:grid-cols-4"><Stat label="Students" value={s.students} /><Stat label="Active Premium" value={s.active_premium} /><Stat label="Pending payments" value={s.pending_payments} /><Stat label="Published lessons" value={s.lessons_published} /><Stat label="Exam attempts (7d)" value={s.attempts_last_7d} /><Stat label="Open reports" value={s.open_reports} /><Stat label="Answers to grade" value={s.ungraded_answers} /></div>
     {(q.data!.un > 0 || q.data!.up > 0) && <Card className="mt-4 bg-cred/5 ring-cred/20"><b className="text-cred">Decisions pending</b><p className="text-sm">{q.data!.un} settings and {q.data!.up} access-policy defaults are placeholders (not confirmed). Review them in <Link to="/admin/settings" className="underline">Settings</Link> before launch.</p></Card>}
     {s.demo_rows > 0 && <Card className="mt-4"><b className="text-royal">DEMO content present</b> <span className="text-sm text-slate-600">({s.demo_rows} rows) — remove it under Content import before launch.</span></Card>}
-    <Card className="mt-4"><h3 className="mb-2 font-semibold text-royal">Integrations</h3><div className="flex flex-wrap gap-2">{([['AI provider', caps.ai], ['Speech analysis', caps.speech], ['PPTX converter', caps.converter], ['Push (FCM)', caps.push]] as const).map(([n, ok]) => <Badge key={n} tone={ok ? 'green' : 'gray'}>{n}: {ok ? 'configured' : 'not configured'}</Badge>)}</div></Card></div>;
+</div>;
 }
 
 function Students() {
@@ -88,15 +87,6 @@ function Analytics() {
     <Card><h3 className="mb-2 font-semibold text-royal">Exams</h3><p className="text-sm">Attempts: <b>{d.att.length}</b> · Final exams graded: <b>{finals.length}</b> · pass rate: <b>{finals.length ? Math.round((finals.filter((a) => a.passed).length * 100) / finals.length) + '%' : '–'}</b></p></Card></div></div>;
 }
 
-function AISettings() {
-  const caps = useCapabilities();
-  const row = (name: string, p?: { configured: boolean; provider: string | null; model: string | null; error: string | null }) => <tr><td className="px-3 py-2 font-medium">{name}</td><td className="px-3 py-2"><Badge tone={p?.configured ? 'green' : 'gray'}>{p?.configured ? 'configured' : 'not configured'}</Badge></td><td className="px-3 py-2">{p?.provider ?? '–'}</td><td className="px-3 py-2 font-mono text-xs">{p?.model ?? '–'}</td><td className="px-3 py-2 text-xs text-cred">{p?.error ?? ''}</td></tr>;
-  return <div><PageHeader title="AI Teacher settings" sub="AI Teacher, Writing and Speaking are Premium-only. Provider credentials are Edge Function secrets — never stored in the database or sent to browsers." />
-    <Table head={['Service', 'Status', 'Provider', 'Model', 'Problem']}>{row('Chat (AI Teacher, writing, goals)', caps.providers?.chat)}{row('Speech recognition (Speaking)', caps.providers?.stt)}{row('Text to speech (correct pronunciation)', caps.providers?.tts)}</Table>
-    {!caps.chat && <div className="mt-4"><NotConfigured what="a chat provider. Set AI_CHAT_PROVIDER (workers-ai | ollama | openai-compatible) and its variables; see supabase/functions/.env.example" /></div>}
-    <Card className="mt-4 space-y-2 text-sm"><h3 className="font-semibold text-royal">Free-tier notes</h3><ul className="list-disc space-y-1 pl-5 text-slate-700"><li>Cloudflare Workers AI free pool: 10,000 Neurons per day for the whole account, reset at 00:00 UTC. Keep the account on the Workers <b>Free</b> plan so usage stops instead of being billed.</li><li>Models change and some require the paid plan: if the status shows a model error, pick another model from the Workers AI catalog.</li><li>Chinese text-to-speech is not guaranteed on Workers AI (MeloTTS was scheduled for removal on 2026-11-20). Use a self-hosted TTS server or the browser voice fallback.</li><li>The platform never switches to a paid service automatically. Daily caps: Settings → <code>ai.global_daily_calls</code>, <code>ai.limit.*</code>.</li></ul><LinkButton to="/admin/settings" variant="secondary">Open settings</LinkButton></Card></div>;
-}
-
 function Paths() {
   const q = useQuery(['paths'], async () => { const ps = await unwrap(sb.from<Row[]>('learning_paths').select('*').order('created_at', { ascending: false }).limit(100)); const pr = ps.length ? await unwrap(sb.from<Row[]>('profiles').select('id,display_name').in('id', [...new Set(ps.map((p) => p.user_id))])) : []; const lp = await unwrap(sb.from<Row[]>('learning_profiles').select('*')); return { ps: ps.map((p): Row => ({ ...p, name: pr.find((x) => x.id === p.user_id)?.display_name })), lp }; });
   return <div><PageHeader title="Learning paths" sub="Paths are generated per student from placement results and progress. Rules (XP, placement accuracy) are configured in Settings." />
@@ -128,7 +118,7 @@ function MediaHub() {
 const NAVA: { to: string; label: string; icon: string }[] = [
   { to: '/admin', label: 'Dashboard', icon: '📊' }, { to: '/admin/students', label: 'Students', icon: '👥' }, { to: '/admin/courses', label: 'Courses & HSK', icon: '📚' }, { to: '/admin/grammar', label: 'Grammar', icon: '🧩' },
   { to: '/admin/vocabulary', label: 'Vocabulary', icon: '🔤' }, { to: '/admin/language', label: 'Dictionary & 汉字', icon: '🔍' }, { to: '/admin/videos', label: 'Video lessons', icon: '🎬' }, { to: '/admin/media', label: 'Library & Culture', icon: '🏛️' },
-  { to: '/admin/exams', label: 'Exercises & Exams', icon: '📝' }, { to: '/admin/presentations', label: 'Presentations', icon: '🖼️' }, { to: '/admin/ai', label: 'AI Teacher', icon: '🤖' }, { to: '/admin/paths', label: 'Learning paths', icon: '🧭' },
+  { to: '/admin/exams', label: 'Exercises & Exams', icon: '📝' }, { to: '/admin/presentations', label: 'Presentations', icon: '🖼️' }, { to: '/admin/paths', label: 'Learning paths', icon: '🧭' },
   { to: '/admin/payments', label: 'Payments', icon: '💳' }, { to: '/admin/subscriptions', label: 'Subscriptions', icon: '⭐' }, { to: '/admin/moderation', label: 'Community', icon: '💬' }, { to: '/admin/analytics', label: 'Analytics', icon: '📈' },
   { to: '/admin/import', label: 'Content import', icon: '⬆️' }, { to: '/admin/audit', label: 'Audit log', icon: '🧾' }, { to: '/admin/settings', label: 'Settings', icon: '⚙️' },
 ];
@@ -136,7 +126,7 @@ const routes: RouteDef[] = [
   { path: '/admin', render: () => <Dashboard /> }, { path: '/admin/students', render: () => <Students /> }, { path: '/admin/courses', render: () => <CoursesHub /> },
   { path: '/admin/grammar', render: () => <AdminCrud res={R.grammar!} /> }, { path: '/admin/vocabulary', render: () => <AdminCrud res={R.vocabulary!} /> }, { path: '/admin/language', render: () => <LanguageHub /> },
   { path: '/admin/videos', render: () => <AdminCrud res={R.videos!} /> }, { path: '/admin/media', render: () => <MediaHub /> }, { path: '/admin/exams', render: () => <ExamsHub /> },
-  { path: '/admin/presentations', render: () => <PresentationsAdmin /> }, { path: '/admin/ai', render: () => <AISettings /> }, { path: '/admin/paths', render: () => <Paths /> },
+  { path: '/admin/presentations', render: () => <PresentationsAdmin /> }, { path: '/admin/paths', render: () => <Paths /> },
   { path: '/admin/payments', render: () => <Payments /> }, { path: '/admin/subscriptions', render: () => <Subscriptions /> }, { path: '/admin/moderation', render: () => <Moderation /> },
   { path: '/admin/analytics', render: () => <Analytics /> }, { path: '/admin/import', render: () => <ImportAdmin /> }, { path: '/admin/audit', render: () => <Audit /> }, { path: '/admin/settings', render: () => <SettingsHub /> },
 ];
