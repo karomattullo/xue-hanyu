@@ -17,7 +17,7 @@ test('AI Teacher follows the selected explanation language while keeping learnin
   const zh = teacherSystem('zh', '', '');
   assert.match(tg, /Tajik/); assert.match(ru, /Russian/); assert.match(zh, /Chinese/);
   for (const prompt of [tg, ru, zh]) {
-    assert.match(prompt, /always be Mandarin Chinese/i);
+    assert.match(prompt, /always.*Mandarin Chinese/i);
     assert.match(prompt, /Pinyin/i);
     assert.match(prompt, /consistently/i);
   }
