@@ -141,6 +141,36 @@ export function LessonPage() {
   </div>;
 }
 
+export function MistakeNotebook() {
+  const t = useT(); const tr_ = useTr(); const { me } = useAuth();
+  const q = useQuery([me?.profile.id], async () => {
+    const mistakes = await unwrap(sb.from<any[]>('mistake_history').select('*').order('last_wrong_at', { ascending: false }).limit(100));
+    const qids = [...new Set(mistakes.map((m) => m.question_id).filter(Boolean))] as string[];
+    const vids = [...new Set(mistakes.map((m) => m.vocabulary_id).filter(Boolean))] as string[];
+    const questions = qids.length ? await unwrap(sb.from<any[]>('questions').select('*').in('id', qids)) : [];
+    const words = vids.length ? await unwrap(sb.from<Vocab[]>('vocabulary_items').select('*').in('id', vids)) : [];
+    return { mistakes, questions, words };
+  });
+  return <div><PageHeader title="Mistake Notebook" sub="Review questions and words you have answered incorrectly." />
+    {q.loading ? <Loading /> : q.error ? <ErrorBox message={q.error} /> : !q.data?.mistakes.length ? <Empty>No saved mistakes yet. Mistakes from exercises and exams will appear here.</Empty> :
+      <div className="space-y-3">{q.data.mistakes.map((m) => {
+        const question = q.data!.questions.find((x) => x.id === m.question_id);
+        const word = q.data!.words.find((x) => x.id === m.vocabulary_id);
+        const prompt = question?.prompt ?? {};
+        const title = word?.hanzi ?? prompt.hanzi ?? (prompt.text_i18n ? tr_(prompt.text_i18n) : 'Question');
+        return <Card key={m.id} className="flex flex-wrap items-start justify-between gap-3">
+          <div className="min-w-0 flex-1"><div className="flex flex-wrap items-center gap-2"><Badge tone="gray">{m.skill ?? 'vocabulary'}</Badge><Badge tone="red">Wrong {m.wrong_count}×</Badge></div>
+            <h3 className="hanzi mt-2 text-xl text-royal">{title}</h3>
+            {word && <p className="text-sm text-slate-600">{word.pinyin} · {word.translations?.tg ?? word.translations?.ru ?? word.translations?.en ?? ''}</p>}
+            {prompt.pinyin && <p className="text-sm text-slate-500">{prompt.pinyin}</p>}
+            <p className="mt-1 text-xs text-slate-400">Last mistake: {new Date(m.last_wrong_at).toLocaleDateString()}</p>
+          </div>
+          <LinkButton size="sm" variant="secondary" to={word ? '/app/vocabulary' : question?.exercise_id ? '/app/practice/' + question.exercise_id : '/app/exams'}>{word ? 'Review words' : 'Practise again'}</LinkButton>
+        </Card>;
+      })}</div>}
+  </div>;
+}
+
 export function Progress() {
   const t = useT(); const tr_ = useTr(); const { me } = useAuth(); const levels = useLevels(); const done = useCompleted();
   const q = useQuery([me?.profile.id], async () => {
