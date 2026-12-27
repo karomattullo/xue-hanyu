@@ -2,9 +2,9 @@ import { useEffect, useRef, useState } from 'react';
 import { sb, unwrap } from '../lib/supabase';
 import { toast, useQuery } from '../lib/query';
 import { useT, useLearningText } from '../lib/i18n';
-import { useAuth, useCapabilities } from '../lib/auth';
+import { useAuth } from '../lib/auth';
 import { Link, useParams } from '../lib/router';
-import { Badge, Button, Card, DemoBadge, Empty, ErrorBox, Loading, LinkButton, LockBanner, NotConfigured, PageHeader, Select, Tabs } from '../components/ui';
+import { Badge, Button, Card, DemoBadge, Empty, ErrorBox, Loading, LinkButton, LockBanner, PageHeader, Select, Tabs } from '../components/ui';
 import { AudioPlayer } from './skills';
 import { useLevels } from './learn';
 import type { Exercise, Row } from '../types';
@@ -57,8 +57,8 @@ export function LibraryPage() {
 
 interface Tok { h: string; p?: string }
 export function LibraryReader() {
-  const tr_ = useLearningText(); const { id = '' } = useParams(); const { me } = useAuth(); const caps = useCapabilities();
-  const [ch, setCh] = useState(0); const [pinyin, setPinyin] = useState(true); const [word, setWord] = useState<{ h: string; entry: Row | null } | null>(null); const [expl, setExpl] = useState('');
+  const tr_ = useLearningText(); const { id = '' } = useParams(); const { me } = useAuth();
+  const [ch, setCh] = useState(0); const [pinyin, setPinyin] = useState(true); const [word, setWord] = useState<{ h: string; entry: Row | null } | null>(null);
   const q = useQuery([id], async () => ({ item: await unwrap(sb.from<Row>('library_items').select('*').eq('id', id).maybeSingle()), texts: await unwrap(sb.from<Row[]>('library_texts').select('*').eq('item_id', id).order('chapter_no')) }));
   if (q.loading) return <Loading />;
   if (!q.data?.item) return <ErrorBox message="Not found" />;
@@ -68,13 +68,13 @@ export function LibraryReader() {
     const e = await unwrap(sb.from<Row[]>('dictionary_entries').select('*').eq('hanzi', h).limit(1)); setWord({ h, entry: e[0] ?? null });
   }
   async function fav() { if (!word?.entry || !me) return; const r = await sb.from('favorites').upsert({ user_id: me.profile.id, target_type: 'dictionary', target_id: word.entry.id }, { onConflict: 'user_id,target_type,target_id' }); toast(r.error ? r.error.message : 'Saved to favorites', r.error ? 'err' : 'ok'); }
-  async function explain() { const plain = tokens.map((x) => x.h).join(''); const r = await sb.functions.invoke<{ explanation: string }>('ai', { task: 'explain', text: plain.slice(0, 1500) }); if (r.error) toast(r.error.message, 'err'); else setExpl(r.data!.explanation); }
+
   return <div><PageHeader title={tr_(q.data.item.title_i18n)} sub={q.data.item.author} actions={<><label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={pinyin} onChange={(e) => setPinyin(e.target.checked)} /> Pinyin</label><LinkButton size="sm" variant="secondary" to="/app/library">Back</LinkButton></>} />
     {q.data.texts.length > 1 && <Tabs value={String(ch)} onChange={(v) => setCh(Number(v))} tabs={q.data.texts.map((x, i) => ({ id: String(i), label: x.title || `Ch. ${x.chapter_no}` }))} />}
     {!text ? <Empty>No text in this item yet.</Empty> : <div className="grid gap-4 lg:grid-cols-3"><Card className="hanzi text-2xl leading-[2.6] lg:col-span-2">{text.audio_path && <div className="mb-3 font-sans"><AudioPlayer path={text.audio_path} /></div>}
       {tokens.map((k, i) => <button key={i} onClick={() => lookup(k.h)} className="rounded px-px hover:bg-mist">{pinyin && k.p ? <ruby>{k.h}<rt className="font-sans text-[0.5em] text-royal/70">{k.p}</rt></ruby> : k.h}</button>)}</Card>
       <div className="space-y-3"><Card><h3 className="mb-2 font-semibold text-royal">Word lookup</h3>{!word ? <p className="text-sm text-slate-500">Click a word in the text.</p> : <div><div className="hanzi text-3xl">{word.h}</div>{word.entry ? <><div className="text-royal/80">{word.entry.pinyin}</div><p className="mt-1">{word.entry.translations?.tg ?? word.entry.translations?.ru ?? '—'}</p><Button size="sm" variant="secondary" className="mt-2" onClick={fav}>☆ Save</Button></> : <p className="text-sm text-slate-500">Not in the dictionary yet.</p>}</div>}</Card>
-        <Card><h3 className="mb-2 font-semibold text-royal">AI text explanation</h3>{caps.ai ? <><Button size="sm" variant="secondary" onClick={explain}>Explain this text</Button>{expl && <p className="mt-2 whitespace-pre-wrap text-sm">{expl}</p>}</> : <NotConfigured what="AI provider" />}</Card></div></div>}</div>;
+</div></div>}</div>;
 }
 
 const CATS = ['history', 'traditions', 'festivals', 'geography', 'daily_life', 'etiquette', 'video'];
