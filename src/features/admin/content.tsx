@@ -3,14 +3,12 @@ import { sb, unwrap } from '../../lib/supabase';
 import { errText, toast, useQuery } from '../../lib/query';
 import { CRITERIA, CRITERION_LABEL, isRubricComplete, rubricScore, type FreeType } from '../../lib/grading';
 import { AudioPlayer } from '../skills';
-import { LANGS, tr, learningText, useT, type Lang } from '../../lib/i18n';
+import { tr, learningText, useT } from '../../lib/i18n';
 import { useAuth, useCapabilities } from '../../lib/auth';
 import { headBytes, validatePresentation } from '../../lib/files';
 import { plainPinyin } from '../../lib/pinyin';
 import { Badge, Button, Card, DemoBadge, Empty, ErrorBox, Field, Input, Loading, Modal, NotConfigured, PageHeader, Select, TextArea } from '../../components/ui';
 import type { PFile, Presentation, Row } from '../../types';
-
-const L: Lang[] = LANGS.map((l) => l.code);
 
 export function PresentationsAdmin() {
   const caps = useCapabilities(); const { me } = useAuth();
@@ -71,7 +69,7 @@ export function PresentationsAdmin() {
   }
   async function delFile(f: PFile) { if (!confirm('Delete this file?')) return; await sb.storage.remove('presentations', [f.storage_path]); await sb.from('presentation_files').delete().eq('id', f.id); q.reload(); }
   async function convert(f: PFile) { const r = await sb.functions.invoke('presentation-convert', { file_id: f.id }); toast(r.error ? `${r.error.code}: ${r.error.message}` : 'Conversion started', r.error ? 'err' : 'ok'); q.reload(); }
-  const setI = (k: string, l: Lang, v: string) => setEdit((e) => ({ ...(e ?? {}), [k]: { ...((e?.[k] as object) ?? {}), [l]: v } }));
+  const setI = (k: string, v: string) => setEdit((e) => ({ ...(e ?? {}), [k]: { ...((e?.[k] as object) ?? {}), zh: v } }));
   return <div><PageHeader title="Presentations" sub="Attach PPTX/PDF slide decks to lesson topics. Students view them inside the site." actions={lesson ? <Button onClick={() => setEdit({ status: 'draft', allow_download: false })}>＋ New presentation</Button> : undefined} />
     {!caps.converter && <div className="mb-4"><NotConfigured what="PPTX→PDF converter. PPTX files are stored, but slides are only viewable once you also upload a PDF export (or configure the converter service)" /></div>}
     <Field label="Lesson topic"><Select value={lesson} onChange={(e) => setLesson(e.target.value)}><option value="">Select a lesson…</option>{lessons.data?.map((l) => <option key={l.id} value={l.id}>{l.label}</option>)}</Select></Field>
@@ -81,8 +79,8 @@ export function PresentationsAdmin() {
         <ul className="my-3 space-y-1 text-sm">{files.map((f) => <li key={f.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-mist/60 px-3 py-1.5"><span>{f.kind} · {(f.size_bytes / 1048576).toFixed(1)} MB · {f.is_current ? 'current' : 'old'} · {f.conversion}{f.conversion_error ? ` (${f.conversion_error})` : ''}</span><span>{f.kind === 'original_pptx' && caps.converter && <Button size="sm" variant="ghost" onClick={() => convert(f)}>Convert</Button>}<Button size="sm" variant="ghost" onClick={() => delFile(f)}>✕</Button></span></li>)}{!files.length && <li className="text-slate-500">No files yet.</li>}</ul>
         <label className="inline-flex cursor-pointer items-center gap-2 rounded-full bg-royal px-4 py-2 text-sm font-medium text-white">{busy === p.id ? 'Uploading…' : files.length ? '⬆ Replace / add file (PPTX or PDF)' : '⬆ Upload PPTX or PDF'}<input type="file" className="hidden" accept=".pdf,.pptx,application/pdf" disabled={busy === p.id} onChange={(e) => { const f = e.target.files?.[0]; if (f) upload(p, f); e.target.value = ''; }} /></label></Card>; }))}</div>
     {edit && <Modal title={edit.id ? 'Edit presentation' : 'New presentation'} onClose={() => setEdit(null)}><div className="space-y-4">
-      <Field label="Title"><div className="grid gap-2 sm:grid-cols-2">{L.map((l) => <div key={l}><span className="text-xs uppercase text-slate-400">{l}</span><Input value={(edit.title_i18n as Row | undefined)?.[l] ?? ''} onChange={(e) => setI('title_i18n', l, e.target.value)} /></div>)}</div></Field>
-      <Field label="Description"><div className="grid gap-2 sm:grid-cols-2">{L.map((l) => <div key={l}><span className="text-xs uppercase text-slate-400">{l}</span><TextArea value={(edit.description_i18n as Row | undefined)?.[l] ?? ''} onChange={(e) => setI('description_i18n', l, e.target.value)} /></div>)}</div></Field>
+      <Field label="Title (中文)"><Input value={(edit.title_i18n as Row | undefined)?.zh ?? ''} onChange={(e) => setI('title_i18n', e.target.value)} /></Field>
+      <Field label="Description (中文)"><TextArea value={(edit.description_i18n as Row | undefined)?.zh ?? ''} onChange={(e) => setI('description_i18n', e.target.value)} /></Field>
       <div className="grid gap-3 sm:grid-cols-3"><Field label="Access"><Select value={edit.access_level ?? ''} onChange={(e) => setEdit({ ...edit, access_level: e.target.value })}><option value="">(default)</option><option value="free">free</option><option value="premium">premium</option></Select></Field>
         <Field label="Status"><Select value={edit.status ?? 'draft'} onChange={(e) => setEdit({ ...edit, status: e.target.value })}><option>draft</option><option>published</option><option>archived</option></Select></Field>
         <label className="mt-6 flex items-center gap-2 text-sm"><input type="checkbox" checked={!!edit.allow_download} onChange={(e) => setEdit({ ...edit, allow_download: e.target.checked })} /> Allow download</label></div>
