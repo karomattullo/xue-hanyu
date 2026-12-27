@@ -115,18 +115,19 @@ export function VocabularyPage() {
     {tab === 'review' && <ReviewSession />}{tab === 'browse' && <Browse />}{tab === 'lists' && <Lists />}{tab === 'favs' && <Favorites />}</div>;
 }
 
-interface Dict { id: string; hanzi: string; pinyin: string; pinyin_plain: string; tones: number[]; translations: Record<string, string>; pos: string | null; examples: { hanzi: string; pinyin?: string; translations?: Record<string, string> }[]; audio_path: string | null }
+interface Dict { id: string; hanzi: string; pinyin: string; pinyin_plain: string; tones: number[]; translations: Record<string, string>; pos: string | null; examples: { hanzi: string; pinyin?: string; translations?: Record<string, string> }[]; audio_path: string | null; hsk_level: number | null }
 export function DictionaryPage() {
   const t = useT(); const lang = useLang(); const { me } = useAuth();
-  const [text, setText] = useState(''); const [term, setTerm] = useState('');
+  const [text, setText] = useState(''); const [term, setTerm] = useState(''); const [hskLevel, setHskLevel] = useState('');
   const hist = useQuery([term], () => unwrap(sb.from<Row[]>('search_history').select('*').order('created_at', { ascending: false }).limit(10)));
   const favs = useQuery(['dfavs', term], async () => new Set((await unwrap(sb.from<{ target_id: string }[]>('favorites').select('target_id').eq('target_type', 'dictionary'))).map((f) => f.target_id)));
-  const res = useQuery([term], async () => {
-    const s = term.replace(/[,()*%]/g, ' ').trim(); const p = plainPinyin(s).replace(/\s+/g, '');
+  const res = useQuery([term, hskLevel], async () => {
+    const s = term.replace(/[,()*%]/g, ' ').trim(); const p = plainPinyin(s).replace(/\\s+/g, '');
     const conds = [`hanzi.ilike.*${s}*`, `pinyin_plain.ilike.*${p || s}*`, ...['en', 'ru', 'tg'].map((l) => `translations->>${l}.ilike.*${s}*`)];
-    return unwrap(sb.from<Dict[]>('dictionary_entries').select('*').or(conds.join(',')).limit(40));
-  }, term.length > 0);
-  async function search(v: string) { const s = v.trim(); if (!s) return; setTerm(s); setText(s); if (me) await sb.from('search_history').insert({ user_id: me.profile.id, query: s.slice(0, 100) }); }
+    const base = sb.from<Dict[]>('dictionary_entries').select('*');
+    const filtered = hskLevel ? base.eq('hsk_level', Number(hskLevel)) : base;
+    return unwrap(filtered.or(conds.join(',')).order('hsk_level').limit(40));
+  }, term.length > 0);  async function search(v: string) { const s = v.trim(); if (!s) return; setTerm(s); setText(s); if (me) await sb.from('search_history').insert({ user_id: me.profile.id, query: s.slice(0, 100) }); }
   async function fav(id: string) {
     const on = favs.data?.has(id);
     const r = on ? await sb.from('favorites').delete().match({ user_id: me!.profile.id, target_type: 'dictionary', target_id: id }) : await sb.from('favorites').insert({ user_id: me!.profile.id, target_type: 'dictionary', target_id: id });
@@ -137,10 +138,13 @@ export function DictionaryPage() {
     if (!speak(e.hanzi)) toast('No pronunciation audio available', 'err');
   }
   return <div><PageHeader title={t('nav.dictionary')} sub="Search by Hanzi, Pinyin (with or without tones) or a translation." />
-    <form className="mb-4 flex gap-2" onSubmit={(e) => { e.preventDefault(); search(text); }}><Input aria-label="Search" placeholder="你好 / nihao / hello" value={text} onChange={(e) => setText(e.target.value)} /><Button>{t('common.search')}</Button></form>
+    <p className="mb-3 text-xs text-slate-500">HSK 3.0 (2025) · 5,400 words · English definitions: CC-CEDICT (CC BY-SA 4.0).</p>
+    <div className="mb-4 flex flex-wrap gap-2"><form className="flex min-w-0 flex-1 gap-2" onSubmit={(e) => { e.preventDefault(); search(text); }}><Input aria-label="Search" placeholder="你好 / nihao / hello" value={text} onChange={(e) => setText(e.target.value)} /><Button>{t('common.search')}</Button></form>
+      <Select aria-label="HSK level" value={hskLevel} onChange={(e) => setHskLevel(e.target.value)}><option value="">All HSK levels</option>{[1, 2, 3, 4, 5, 6].map((level) => <option key={level} value={String(level)}>HSK {level}</option>)}</Select>
+    </div>
     <div className="grid gap-4 lg:grid-cols-3"><div className="space-y-3 lg:col-span-2">
       {res.loading ? <Loading /> : term && !res.data?.length ? <Empty>No entries found. The dictionary is filled by the administrator (import).</Empty> :
-        res.data?.map((e) => <Card key={e.id}><div className="flex items-start justify-between"><div><span className="hanzi text-4xl text-royal">{e.hanzi}</span> <span className="ml-2 text-lg text-royal/80">{e.pinyin}</span>{e.pos && <Badge tone="gray">{e.pos}</Badge>}</div>
+        res.data?.map((e) => <Card key={e.id}><div className="flex items-start justify-between"><div><span className="hanzi text-4xl text-royal">{e.hanzi}</span> <span className="ml-2 text-lg text-royal/80">{e.pinyin}</span>{e.pos && <Badge tone="gray">{e.pos}</Badge>}{e.hsk_level && <Badge tone="blue">HSK {e.hsk_level}</Badge>}</div>
           <div className="flex"><button aria-label="Pronounce" onClick={() => play(e)} className="p-1.5">🔊</button><button aria-label="Favorite" onClick={() => fav(e.id)} className="p-1.5">{favs.data?.has(e.id) ? '⭐' : '☆'}</button></div></div>
           <div className="mt-1 text-xs text-slate-500">Tones: {e.tones?.join(' ') || '–'}</div>
           <dl className="mt-2 grid gap-1 text-sm sm:grid-cols-3">{(['tg', 'ru', 'en'] as const).map((l) => <div key={l}><dt className="text-xs uppercase text-slate-400">{l}</dt><dd className={l === lang ? 'font-semibold' : ''}>{e.translations?.[l] ?? '–'}</dd></div>)}</dl>
