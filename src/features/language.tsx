@@ -143,18 +143,18 @@ export function DictionaryPage() {
   }
 
   return <div>
-    <PageHeader title={t('nav.dictionary')} sub="Ҷустуҷӯ аз рӯи калимаи чинӣ, Pinyin ё маъно." />
+    <PageHeader title={t('nav.dictionary')} sub={t('dict.searchHint')} />
     <div className="mb-4 flex flex-wrap gap-2">
       <form className="flex min-w-0 flex-1 gap-2" onSubmit={(e) => { e.preventDefault(); search(text); }}>
-        <Input aria-label="Search dictionary" placeholder="你好 / nihao / салом / привет" value={text} onChange={(e) => setText(e.target.value)} />
+        <Input aria-label="Search dictionary" placeholder={t('dict.searchPlaceholder')} value={text} onChange={(e) => setText(e.target.value)} />
         <Button>{t('common.search')}</Button>
       </form>
       <Select aria-label="HSK level" value={hskLevel} onChange={(e) => setHskLevel(e.target.value)}>
-        <option value="">Ҳамаи сатҳҳо</option>
+        <option value="">{t('dict.allLevels')}</option>
         {[1, 2, 3, 4, 5, 6].map((level) => <option key={level} value={String(level)}>HSK {level}</option>)}
       </Select>
     </div>
-    {res.loading ? <Loading /> : term && !res.data?.length ? <Empty>Калима ёфт нашуд.</Empty> :
+    {res.loading ? <Loading /> : term && !res.data?.length ? <Empty>{t('dict.notFound')}</Empty> :
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
         {res.data?.map((entry) => {
           const example = entry.examples?.[0];
