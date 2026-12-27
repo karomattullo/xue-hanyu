@@ -9,9 +9,8 @@ interface AuthCtx { ready: boolean; session: Session | null; me: Me | null; isAd
 const Ctx = createContext<AuthCtx>(null as never);
 export const useAuth = () => useContext(Ctx);
 
-export interface ProviderInfo { configured: boolean; provider: string | null; model: string | null; error: string | null }
-export interface Capabilities { ai: boolean; chat: boolean; stt: boolean; tts: boolean; speech: boolean; converter: boolean; push: boolean; providers?: { chat: ProviderInfo; stt: ProviderInfo; tts: ProviderInfo } }
-const NONE: Capabilities = { ai: false, chat: false, stt: false, tts: false, speech: false, converter: false, push: false };
+export interface Capabilities { converter: boolean; push: boolean }
+const NONE: Capabilities = { converter: false, push: false };
 let capsPromise: Promise<Capabilities> | null = null;
 export function useCapabilities(): Capabilities {
   const [c, setC] = useState<Capabilities>(NONE);
