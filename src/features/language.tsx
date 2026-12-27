@@ -123,7 +123,7 @@ export function DictionaryPage() {
   const [hskLevel, setHskLevel] = useState('');
   const res = useQuery([term, hskLevel], async () => {
     const s = term.replace(/[,()*%]/g, ' ').trim();
-    const p = plainPinyin(s).replace(/\\s+/g, '');
+    const p = plainPinyin(s).replace(/\s+/g, '');
     const conds = s ? [
       `hanzi.ilike.*${s}*`,
       `pinyin_plain.ilike.*${p || s}*`,
