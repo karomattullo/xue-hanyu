@@ -57,7 +57,7 @@ export function Landing() {
                   <div className="rounded-2xl bg-[#FFF5F3] p-4"><span className="text-xl">✍️</span><p className="mt-2 text-sm font-semibold text-royal">Writing</p><p className="mt-1 text-xs text-slate-500">Build sentences</p></div>
                 </div>
               </div>
-              <div className="absolute -bottom-7 -left-7 hidden rounded-2xl border border-white bg-white px-5 py-3 shadow-xl sm:block"><p className="text-xs text-slate-500">AI learning assistant</p><p className="mt-1 text-sm font-semibold text-royal">Personalized for you ✦</p></div>
+              <div className="absolute -bottom-7 -left-7 hidden rounded-2xl border border-white bg-white px-5 py-3 shadow-xl sm:block"><p className="text-xs text-slate-500">Personal learning path</p><p className="mt-1 text-sm font-semibold text-royal">Built around your progress ✦</p></div>
             </div>
           </div>
         </section>
