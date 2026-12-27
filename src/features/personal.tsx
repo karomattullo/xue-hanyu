@@ -116,7 +116,7 @@ export function StatsPage() {
 }
 
 export function WeeklyPlanPage() {
-  const t = useT(); const { me } = useAuth();
+  const { me } = useAuth();
   const monday = new Date(); monday.setHours(0, 0, 0, 0); monday.setDate(monday.getDate() - ((monday.getDay() + 6) % 7));
   const start = monday.toISOString().slice(0, 10);
   const sunday = new Date(monday); sunday.setDate(sunday.getDate() + 6);
