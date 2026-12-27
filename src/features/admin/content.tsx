@@ -3,7 +3,7 @@ import { sb, unwrap } from '../../lib/supabase';
 import { errText, toast, useQuery } from '../../lib/query';
 import { CRITERIA, CRITERION_LABEL, isRubricComplete, rubricScore, type FreeType } from '../../lib/grading';
 import { AudioPlayer } from '../skills';
-import { LANGS, tr, useT, type Lang } from '../../lib/i18n';
+import { LANGS, tr, learningText, useT, type Lang } from '../../lib/i18n';
 import { useAuth, useCapabilities } from '../../lib/auth';
 import { headBytes, validatePresentation } from '../../lib/files';
 import { plainPinyin } from '../../lib/pinyin';
@@ -18,7 +18,7 @@ export function PresentationsAdmin() {
   const lessons = useQuery(['lessons-all'], async () => {
     const ls = await unwrap(sb.from<Row[]>('lessons').select('id,title_i18n,unit_id,status'));
     const us = await unwrap(sb.from<Row[]>('units').select('id,title_i18n,course_id')); const cs = await unwrap(sb.from<Row[]>('courses').select('id,title_i18n'));
-    return ls.map((l) => { const u = us.find((x) => x.id === l.unit_id); const c = cs.find((x) => x.id === u?.course_id); return { id: l.id, label: `${tr(c?.title_i18n)} › ${tr(u?.title_i18n)} › ${tr(l.title_i18n)}` }; }).sort((a, b) => a.label.localeCompare(b.label));
+    return ls.map((l) => { const u = us.find((x) => x.id === l.unit_id); const c = cs.find((x) => x.id === u?.course_id); return { id: l.id, label: `${learningText(c?.title_i18n ?? {})} › ${learningText(u?.title_i18n ?? {})} › ${learningText(l.title_i18n ?? {})}` }; }).sort((a, b) => a.label.localeCompare(b.label));
   });
   const q = useQuery([lesson], async () => {
     const ps = await unwrap(sb.from<Presentation[]>('presentations').select('*').eq('lesson_id', lesson).order('sort_order'));
@@ -76,7 +76,7 @@ export function PresentationsAdmin() {
     {!caps.converter && <div className="mb-4"><NotConfigured what="PPTX→PDF converter. PPTX files are stored, but slides are only viewable once you also upload a PDF export (or configure the converter service)" /></div>}
     <Field label="Lesson topic"><Select value={lesson} onChange={(e) => setLesson(e.target.value)}><option value="">Select a lesson…</option>{lessons.data?.map((l) => <option key={l.id} value={l.id}>{l.label}</option>)}</Select></Field>
     <div className="mt-4 space-y-3">{lesson && (q.loading ? <Loading /> : q.error ? <ErrorBox message={q.error} /> : !q.data?.ps.length ? <Empty>No presentations for this lesson yet.</Empty> : q.data.ps.map((p, i) => { const files = q.data!.files.filter((f) => f.presentation_id === p.id);
-      return <Card key={p.id}><div className="flex flex-wrap items-start justify-between gap-2"><div><b className="text-royal">{i + 1}. {tr(p.title_i18n)}</b> {p.is_demo && <DemoBadge />}<div className="mt-1 flex gap-1"><Badge tone={p.status === 'published' ? 'green' : 'gray'}>{p.status}</Badge><Badge tone={p.access_level === 'premium' ? 'red' : 'green'}>{p.access_level}</Badge><Badge tone="gray">download {p.allow_download ? 'on' : 'off'}</Badge></div></div>
+      return <Card key={p.id}><div className="flex flex-wrap items-start justify-between gap-2"><div><b className="text-royal">{i + 1}. {learningText(p.title_i18n ?? {})}</b> {p.is_demo && <DemoBadge />}<div className="mt-1 flex gap-1"><Badge tone={p.status === 'published' ? 'green' : 'gray'}>{p.status}</Badge><Badge tone={p.access_level === 'premium' ? 'red' : 'green'}>{p.access_level}</Badge><Badge tone="gray">download {p.allow_download ? 'on' : 'off'}</Badge></div></div>
         <div className="flex flex-wrap gap-1"><Button size="sm" variant="ghost" aria-label="Move up" disabled={i === 0} onClick={() => move(p, -1)}>↑</Button><Button size="sm" variant="ghost" aria-label="Move down" disabled={i === q.data!.ps.length - 1} onClick={() => move(p, 1)}>↓</Button><Button size="sm" variant="secondary" onClick={() => setEdit(p as never)}>Edit</Button><Button size="sm" variant="danger" onClick={() => remove(p)}>Delete</Button></div></div>
         <ul className="my-3 space-y-1 text-sm">{files.map((f) => <li key={f.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-mist/60 px-3 py-1.5"><span>{f.kind} · {(f.size_bytes / 1048576).toFixed(1)} MB · {f.is_current ? 'current' : 'old'} · {f.conversion}{f.conversion_error ? ` (${f.conversion_error})` : ''}</span><span>{f.kind === 'original_pptx' && caps.converter && <Button size="sm" variant="ghost" onClick={() => convert(f)}>Convert</Button>}<Button size="sm" variant="ghost" onClick={() => delFile(f)}>✕</Button></span></li>)}{!files.length && <li className="text-slate-500">No files yet.</li>}</ul>
         <label className="inline-flex cursor-pointer items-center gap-2 rounded-full bg-royal px-4 py-2 text-sm font-medium text-white">{busy === p.id ? 'Uploading…' : files.length ? '⬆ Replace / add file (PPTX or PDF)' : '⬆ Upload PPTX or PDF'}<input type="file" className="hidden" accept=".pdf,.pptx,application/pdf" disabled={busy === p.id} onChange={(e) => { const f = e.target.files?.[0]; if (f) upload(p, f); e.target.value = ''; }} /></label></Card>; }))}</div>
