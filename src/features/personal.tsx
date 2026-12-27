@@ -118,11 +118,12 @@ export function StatsPage() {
 export function WeeklyPlanPage() {
   const { me } = useAuth();
   const monday = new Date(); monday.setHours(0, 0, 0, 0); monday.setDate(monday.getDate() - ((monday.getDay() + 6) % 7));
-  const start = monday.toISOString().slice(0, 10);
+  const dateKey = (d: Date) => [d.getFullYear(), String(d.getMonth() + 1).padStart(2, '0'), String(d.getDate()).padStart(2, '0')].join('-');
+  const start = dateKey(monday);
   const sunday = new Date(monday); sunday.setDate(sunday.getDate() + 6);
-  const end = sunday.toISOString().slice(0, 10);
+  const end = dateKey(sunday);
   const q = useQuery([me?.profile.id, start], () => unwrap(sb.from<Row[]>('learning_path_items').select('*').gte('scheduled_for', start).lte('scheduled_for', end).order('scheduled_for')));
-  const days = Array.from({ length: 7 }, (_, i) => { const d = new Date(monday); d.setDate(d.getDate() + i); return d.toISOString().slice(0, 10); });
+  const days = Array.from({ length: 7 }, (_, i) => { const d = new Date(monday); d.setDate(d.getDate() + i); return dateKey(d); });
   return <div><PageHeader title="Weekly Study Plan" sub={start + ' — ' + end} actions={<LinkButton to="/app/path" variant="secondary">Open Learning Path</LinkButton>} />
     {q.loading ? <Loading /> : q.error ? <ErrorBox message={q.error} /> : <div className="space-y-3">{days.map((day) => {
       const items = q.data?.filter((x) => x.scheduled_for === day) ?? [];
