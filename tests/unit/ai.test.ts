@@ -92,6 +92,8 @@ test('describe() reports status without leaking secrets', () => {
   const d = describe({ ...CF, STT_PROVIDER: 'workers-ai' }); const s = JSON.stringify(d);
   assert.equal(d.chat.configured, true); assert.equal(d.tts.configured, false); assert.ok(!s.includes('secret-token-123'));
   assert.equal(describe({ AI_CHAT_PROVIDER: 'nope' }).chat.configured, false);
+  assert.equal(mapHttpError('gemini', 429, 'quota exceeded').code, 'PROVIDER_QUOTA');
+  assert.match(mapHttpError('gemini', 429, 'quota exceeded').message, /provider rate or usage limit reached/);
 });
 test('transcriptMatch compares what was heard with the target (not a pronunciation score)', () => {
   assert.equal(transcriptMatch('你好，世界！', '你好世界'), 100); assert.equal(transcriptMatch('', '你好'), 0); assert.equal(transcriptMatch('', ''), 100);
