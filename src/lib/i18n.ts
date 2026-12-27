@@ -34,7 +34,7 @@ const en: Dict = {
   'home.f5': 'Spaced repetition', 'home.f5d': 'Words come back exactly when you are about to forget them.',
   'home.f6': 'Goals & streaks', 'home.f6d': 'XP, streaks, badges and leaderboards keep you going.',
   'home.premium': 'Premium', 'home.premiumd': '49 TJS / 30 days — more AI messages, the Chinese Library and premium lessons. Paid manually via WhatsApp.',
-  'home.notice': 'HanYu Academy tests and certificates are internal and are not official HSK exams or certificates.',
+  'home.notice': 'Xue Hanyu tests and certificates are internal and are not official HSK exams or certificates.',
   'auth.email': 'Email', 'auth.password': 'Password', 'auth.name': 'Your name', 'auth.login': 'Log in', 'auth.register': 'Create account',
   'auth.forgot': 'Forgot password?', 'auth.reset': 'Send reset link', 'auth.newpass': 'New password', 'auth.save': 'Save password',
   'auth.noacc': "Don't have an account?", 'auth.haveacc': 'Already have an account?', 'auth.check': 'Check your email to confirm your account, then log in.',
@@ -46,8 +46,8 @@ const en: Dict = {
   'common.download': 'Download', 'common.close': 'Close', 'common.yes': 'Yes', 'common.no': 'No',
   'dash.welcome': 'Welcome back', 'dash.due': 'words to review', 'dash.streak': 'day streak', 'dash.xp': 'XP', 'dash.today': "Today's plan",
   'dash.noplan': 'No plan yet. Take the placement test or generate your learning path.', 'dash.placement': 'Take the placement test',
-  'exam.internal': 'Internal HanYu Academy assessment — not an official HSK exam.',
-  'premium.title': 'HanYu Academy Premium', 'premium.price': '49 TJS for 30 days', 'premium.how': 'Press the button, send your payment receipt on WhatsApp, and the administrator activates Premium after checking it.',
+  'exam.internal': 'Internal Xue Hanyu assessment — not an official HSK exam.',
+  'premium.title': 'Xue Hanyu Premium', 'premium.price': '49 TJS for 30 days', 'premium.how': 'Press the button, send your payment receipt on WhatsApp, and the administrator activates Premium after checking it.',
   'premium.active': 'Premium active until', 'premium.pending': 'Pending requests', 'premium.whatsapp': 'Open WhatsApp',
   'lock.text': 'This content is part of Premium.',
 };
@@ -78,7 +78,7 @@ const ru: Dict = {
   'home.f5': 'Интервальные повторения', 'home.f5d': 'Слова возвращаются, когда вы вот-вот их забудете.',
   'home.f6': 'Цели и серии', 'home.f6d': 'XP, серии дней, значки и рейтинги мотивируют учиться.',
   'home.premium': 'Premium', 'home.premiumd': '49 TJS / 30 дней — больше сообщений ИИ, библиотека и премиум-уроки. Оплата вручную через WhatsApp.',
-  'home.notice': 'Тесты и сертификаты HanYu Academy внутренние и не являются официальными экзаменами или сертификатами HSK.',
+  'home.notice': 'Тесты и сертификаты Xue Hanyu внутренние и не являются официальными экзаменами или сертификатами HSK.',
   'auth.email': 'Эл. почта', 'auth.password': 'Пароль', 'auth.name': 'Ваше имя', 'auth.login': 'Войти', 'auth.register': 'Создать аккаунт',
   'auth.forgot': 'Забыли пароль?', 'auth.reset': 'Отправить ссылку', 'auth.newpass': 'Новый пароль', 'auth.save': 'Сохранить пароль',
   'auth.noacc': 'Нет аккаунта?', 'auth.haveacc': 'Уже есть аккаунт?', 'auth.check': 'Проверьте почту, подтвердите аккаунт и войдите.',
@@ -90,8 +90,8 @@ const ru: Dict = {
   'common.download': 'Скачать', 'common.close': 'Закрыть', 'common.yes': 'Да', 'common.no': 'Нет',
   'dash.welcome': 'С возвращением', 'dash.due': 'слов к повторению', 'dash.streak': 'дней подряд', 'dash.xp': 'XP', 'dash.today': 'План на сегодня',
   'dash.noplan': 'Плана пока нет. Пройдите входной тест или создайте путь обучения.', 'dash.placement': 'Пройти входной тест',
-  'exam.internal': 'Внутренняя оценка HanYu Academy — не официальный экзамен HSK.',
-  'premium.title': 'HanYu Academy Premium', 'premium.price': '49 TJS на 30 дней', 'premium.how': 'Нажмите кнопку, отправьте чек в WhatsApp — администратор проверит оплату и активирует Premium.',
+  'exam.internal': 'Внутренняя оценка Xue Hanyu — не официальный экзамен HSK.',
+  'premium.title': 'Xue Hanyu Premium', 'premium.price': '49 TJS на 30 дней', 'premium.how': 'Нажмите кнопку, отправьте чек в WhatsApp — администратор проверит оплату и активирует Premium.',
   'premium.active': 'Premium активен до', 'premium.pending': 'Ожидающие заявки', 'premium.whatsapp': 'Открыть WhatsApp',
   'lock.text': 'Этот материал входит в Premium.',
 };
@@ -122,7 +122,7 @@ const tg: Dict = {
   'home.f5': 'Такрори фосилавӣ', 'home.f5d': 'Калимаҳо ҳамон вақт бармегарданд, ки наздик аст фаромӯш кунед.',
   'home.f6': 'Ҳадафҳо ва силсила', 'home.f6d': 'XP, силсилаи рӯзҳо, нишонҳо ва рейтинг шуморо ҳавасманд мекунанд.',
   'home.premium': 'Premium', 'home.premiumd': '49 TJS / 30 рӯз — паёмҳои бештари AI, китобхона ва дарсҳои premium. Пардохт дастӣ тавассути WhatsApp.',
-  'home.notice': 'Санҷишҳо ва сертификатҳои HanYu Academy дохилӣ ҳастанд ва имтиҳон ё сертификати расмии HSK нестанд.',
+  'home.notice': 'Санҷишҳо ва сертификатҳои Xue Hanyu дохилӣ ҳастанд ва имтиҳон ё сертификати расмии HSK нестанд.',
   'auth.email': 'Почтаи электронӣ', 'auth.password': 'Рамз', 'auth.name': 'Номи шумо', 'auth.login': 'Ворид шудан', 'auth.register': 'Сохтани аккаунт',
   'auth.forgot': 'Рамзро фаромӯш кардед?', 'auth.reset': 'Фиристодани истинод', 'auth.newpass': 'Рамзи нав', 'auth.save': 'Захира кардани рамз',
   'auth.noacc': 'Аккаунт надоред?', 'auth.haveacc': 'Аллакай аккаунт доред?', 'auth.check': 'Почтаро санҷед, аккаунтро тасдиқ кунед ва ворид шавед.',
@@ -134,8 +134,8 @@ const tg: Dict = {
   'common.download': 'Боргирӣ', 'common.close': 'Пӯшидан', 'common.yes': 'Ҳа', 'common.no': 'Не',
   'dash.welcome': 'Хуш омадед', 'dash.due': 'калима барои такрор', 'dash.streak': 'рӯз пай дар пай', 'dash.xp': 'XP', 'dash.today': 'Нақшаи имрӯз',
   'dash.noplan': 'Ҳоло нақша нест. Санҷиши аввалияро супоред ё роҳи омӯзишро созед.', 'dash.placement': 'Супоридани санҷиши аввалия',
-  'exam.internal': 'Баҳодиҳии дохилии HanYu Academy — имтиҳони расмии HSK нест.',
-  'premium.title': 'HanYu Academy Premium', 'premium.price': '49 TJS барои 30 рӯз', 'premium.how': 'Тугмаро пахш кунед, квитансияи пардохтро тавассути WhatsApp фиристед; администратор пас аз санҷиш Premium-ро фаъол мекунад.',
+  'exam.internal': 'Баҳодиҳии дохилии Xue Hanyu — имтиҳони расмии HSK нест.',
+  'premium.title': 'Xue Hanyu Premium', 'premium.price': '49 TJS барои 30 рӯз', 'premium.how': 'Тугмаро пахш кунед, квитансияи пардохтро тавассути WhatsApp фиристед; администратор пас аз санҷиш Premium-ро фаъол мекунад.',
   'premium.active': 'Premium фаъол то', 'premium.pending': 'Дархостҳои интизор', 'premium.whatsapp': 'Кушодани WhatsApp',
   'lock.text': 'Ин мавод ба Premium дохил мешавад.',
 };
@@ -166,7 +166,7 @@ const zh: Dict = {
   'home.f5': '间隔复习', 'home.f5d': '在你快要忘记时让单词回来。',
   'home.f6': '目标与连续学习', 'home.f6d': '经验值、连续天数、徽章和排行榜让你坚持下去。',
   'home.premium': '高级会员', 'home.premiumd': '49 TJS / 30 天：更多 AI 消息、中文书库和高级课程。通过 WhatsApp 手动付款。',
-  'home.notice': 'HanYu Academy 的测试和证书为内部性质，不是官方 HSK 考试或证书。',
+  'home.notice': 'Xue Hanyu 的测试和证书为内部性质，不是官方 HSK 考试或证书。',
   'auth.email': '邮箱', 'auth.password': '密码', 'auth.name': '你的名字', 'auth.login': '登录', 'auth.register': '创建账号',
   'auth.forgot': '忘记密码？', 'auth.reset': '发送重置链接', 'auth.newpass': '新密码', 'auth.save': '保存密码',
   'auth.noacc': '没有账号？', 'auth.haveacc': '已有账号？', 'auth.check': '请查收邮件确认账号后再登录。',
@@ -178,8 +178,8 @@ const zh: Dict = {
   'common.download': '下载', 'common.close': '关闭', 'common.yes': '是', 'common.no': '否',
   'dash.welcome': '欢迎回来', 'dash.due': '个单词待复习', 'dash.streak': '天连续学习', 'dash.xp': '经验值', 'dash.today': '今日计划',
   'dash.noplan': '还没有计划。请先做分级测试或生成学习路径。', 'dash.placement': '参加分级测试',
-  'exam.internal': 'HanYu Academy 内部评估，不是官方 HSK 考试。',
-  'premium.title': 'HanYu Academy 高级会员', 'premium.price': '30 天 49 TJS', 'premium.how': '点击按钮，通过 WhatsApp 发送付款凭证，管理员核实后开通高级会员。',
+  'exam.internal': 'Xue Hanyu 内部评估，不是官方 HSK 考试。',
+  'premium.title': 'Xue Hanyu 高级会员', 'premium.price': '30 天 49 TJS', 'premium.how': '点击按钮，通过 WhatsApp 发送付款凭证，管理员核实后开通高级会员。',
   'premium.active': '高级会员有效期至', 'premium.pending': '待处理申请', 'premium.whatsapp': '打开 WhatsApp',
   'lock.text': '此内容属于高级会员。',
 };
@@ -213,3 +213,6 @@ export function tr(v: I18nText, l: Lang = lang): string {
   return v[l] || v.en || v.ru || v.tg || v.zh || Object.values(v)[0] || '';
 }
 export function useTr() { const l = useLang(); return (v: I18nText) => tr(v, l); }
+/** Learning content is authored in Chinese and must not follow the UI language. */
+export function learningText(v: I18nText): string { return v?.zh ?? ''; }
+export function useLearningText() { return (v: I18nText) => learningText(v); }
