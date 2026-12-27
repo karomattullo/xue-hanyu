@@ -2,15 +2,15 @@ import { useEffect, useMemo, useState } from 'react';
 import { sb, unwrap } from '../lib/supabase';
 import { errText, toast, useQuery } from '../lib/query';
 import { LANGS, setLang, useLang, useT, useTr } from '../lib/i18n';
-import { useAuth, useCapabilities } from '../lib/auth';
+import { useAuth } from '../lib/auth';
 import { navigate } from '../lib/router';
 import { headBytes, validateImage } from '../lib/files';
-import { Badge, Button, Card, Empty, ErrorBox, Field, Input, Loading, NotConfigured, PageHeader, ProgressBar, Select, Stat, Tabs, TextArea, cn } from '../components/ui';
+import { Badge, Button, Card, Empty, ErrorBox, Field, Input, Loading, PageHeader, ProgressBar, Select, Stat, Tabs, TextArea, cn } from '../components/ui';
 import { useLevels } from './learn';
 import type { Row, Settings } from '../types';
 
 export function GoalsPage() {
-  const t = useT(); const { me } = useAuth(); const caps = useCapabilities(); const [tab, setTab] = useState<'active' | 'history'>('active');
+  const t = useT(); const { me } = useAuth(); const [tab, setTab] = useState<'active' | 'history'>('active');
   const [f, setF] = useState({ title: '', description: '', deadline: '' });
   const q = useQuery([me?.profile.id], async () => {
     const goals = await unwrap(sb.from<Row[]>('goals').select('*').order('created_at', { ascending: false }));
@@ -21,18 +21,16 @@ export function GoalsPage() {
   const setStatus = async (id: string, status: string) => { await sb.from('goals').update({ status, completed_at: status === 'completed' ? new Date().toISOString() : null }).eq('id', id); q.reload(); };
   const addTask = async (goal: string, title: string) => { if (!title.trim()) return; await sb.from('goal_tasks').insert({ goal_id: goal, title: title.trim() }); q.reload(); };
   const toggle = async (task: Row) => { await sb.from('goal_tasks').update({ done: !task.done }).eq('id', task.id); q.reload(); };
-  async function ai(id: string) { const r = await sb.functions.invoke('ai', { task: 'goals', goal_id: id }); if (r.error) toast(errText(new Error(r.error.code ?? r.error.message)), 'err'); else { toast(`${(r.data as Row).created} tasks created`); q.reload(); } }
   const today = new Date().toISOString().slice(0, 10);
   const list = (q.data?.goals ?? []).filter((g) => (tab === 'active' ? g.status === 'active' : g.status !== 'active'));
   return <div><PageHeader title={t('nav.goals')} />
     <Card className="mb-4"><div className="grid gap-3 sm:grid-cols-4"><div className="sm:col-span-2"><Field label="New goal"><Input value={f.title} maxLength={120} onChange={(e) => setF({ ...f, title: e.target.value })} placeholder="Pass HSK 2 final exam" /></Field></div><Field label="Deadline"><Input type="date" value={f.deadline} onChange={(e) => setF({ ...f, deadline: e.target.value })} /></Field><div className="flex items-end"><Button className="w-full" onClick={add}>{t('common.add')}</Button></div></div></Card>
     <Tabs value={tab} onChange={setTab} tabs={[{ id: 'active', label: 'Active' }, { id: 'history', label: 'History' }]} />
-    {!caps.ai && <div className="mb-3"><NotConfigured what="AI goal assistant (AI provider)" /></div>}
     {q.loading ? <Loading /> : !list.length ? <Empty /> : <div className="space-y-3">{list.map((g) => { const tasks = q.data!.tasks.filter((x) => x.goal_id === g.id); const done = tasks.filter((x) => x.done).length; const late = g.status === 'active' && g.deadline && g.deadline < today;
       return <Card key={g.id}><div className="flex flex-wrap items-start justify-between gap-2"><div><h3 className="font-semibold text-royal">{g.title}</h3><p className="text-sm text-slate-500">{g.deadline ? `Due ${g.deadline}` : 'No deadline'} {late && <Badge tone="red">overdue</Badge>} {g.status !== 'active' && <Badge tone={g.status === 'completed' ? 'green' : 'gray'}>{g.status}</Badge>}</p></div>
-        {g.status === 'active' && <div className="flex gap-1">{caps.ai && <Button size="sm" variant="secondary" onClick={() => ai(g.id)}>🤖 Plan</Button>}<Button size="sm" onClick={() => setStatus(g.id, 'completed')}>✓ Complete</Button><Button size="sm" variant="ghost" onClick={() => setStatus(g.id, 'abandoned')}>Abandon</Button></div>}</div>
+        {g.status === 'active' && <div className="flex gap-1"><Button size="sm" onClick={() => setStatus(g.id, 'completed')}>✓ Complete</Button><Button size="sm" variant="ghost" onClick={() => setStatus(g.id, 'abandoned')}>Abandon</Button></div>}</div>
         {tasks.length > 0 && <div className="my-2 flex items-center gap-2"><ProgressBar value={(done * 100) / tasks.length} /><span className="text-xs text-slate-500">{done}/{tasks.length}</span></div>}
-        <ul className="space-y-1">{tasks.map((x) => <li key={x.id}><label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={x.done} onChange={() => toggle(x)} /> <span className={cn(x.done && 'line-through text-slate-400')}>{x.title}</span> {x.due_on && <span className="text-xs text-slate-400">{x.due_on}</span>} {x.generated_by === 'ai' && <Badge tone="gray">AI</Badge>}</label></li>)}</ul>
+        <ul className="space-y-1">{tasks.map((x) => <li key={x.id}><label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={x.done} onChange={() => toggle(x)} /> <span className={cn(x.done && 'line-through text-slate-400')}>{x.title}</span> {x.due_on && <span className="text-xs text-slate-400">{x.due_on}</span>} </label></li>)}</ul>
         {g.status === 'active' && <form className="mt-2 flex gap-2" onSubmit={(e) => { e.preventDefault(); const i = (e.currentTarget.elements.namedItem('task') as HTMLInputElement); addTask(g.id, i.value); i.value = ''; }}><Input name="task" placeholder="Add a task" className="!py-1.5" /><Button size="sm" variant="secondary">+</Button></form>}</Card>; })}</div>}</div>;
 }
 
@@ -90,7 +88,7 @@ function Bars({ data }: { data: { label: string; value: number }[] }) {
   return <div className="flex h-36 items-end gap-1" role="img" aria-label="Bar chart">{data.map((d, i) => <div key={i} className="flex flex-1 flex-col items-center justify-end gap-1"><div className="w-full rounded-t bg-royal" style={{ height: `${(d.value / max) * 100}%`, minHeight: d.value ? 3 : 0 }} title={`${d.label}: ${d.value}`} /><span className="text-[9px] text-slate-400">{d.label}</span></div>)}</div>;
 }
 export function StatsPage() {
-  const t = useT(); const { me } = useAuth(); const caps = useCapabilities(); const [rec, setRec] = useState('');
+  const t = useT(); const { me } = useAuth();
   const q = useQuery([me?.profile.id], async () => {
     const since = new Date(Date.now() - 14 * 864e5).toISOString().slice(0, 10);
     const xp = await unwrap(sb.from<Row[]>('xp_transactions').select('amount,created_at').gte('created_at', since));
@@ -113,7 +111,7 @@ export function StatsPage() {
         <Card><h3 className="mb-3 font-semibold text-royal">Skill scores (exams)</h3>{skills.size ? [...skills.entries()].map(([k, v]) => <div key={k} className="mb-2"><div className="flex justify-between text-sm"><span>{k}</span><b>{avg(v)}%</b></div><ProgressBar value={avg(v)} /></div>) : <Empty>Take an exam to see skill scores.</Empty>}
           <p className="mt-2 text-xs text-slate-500">Exercise average: {d!.ex.length ? avg(d!.ex.map((x) => Number(x.score_percent))) + '%' : '–'} · Speaking analysis: not available</p></Card>
         <Card><h3 className="mb-3 font-semibold text-royal">Recommendations</h3><p className="text-sm">{weakest ? `Rule-based: your weakest skill so far is ${weakest[0]} (${avg(weakest[1])}%). Practise it next.` : 'Rule-based: complete a placement test or exam to get skill-specific advice.'}</p>
-          {caps.ai ? <><Button size="sm" variant="secondary" className="mt-2" onClick={async () => { const r = await sb.functions.invoke<{ recommendations: string }>('ai', { task: 'recommend' }); if (r.error) toast(r.error.message, 'err'); else setRec(r.data!.recommendations); }}>🤖 AI recommendations</Button>{rec && <p className="mt-2 whitespace-pre-wrap text-sm">{rec}</p>}</> : <div className="mt-2"><NotConfigured what="AI provider for AI recommendations" /></div>}</Card>
+</Card>
         <Card className="lg:col-span-2"><h3 className="mb-3 font-semibold text-royal">Exam history</h3>{d!.attempts.length ? <Bars data={d!.attempts.slice(-14).map((a) => ({ label: a.exam_type[0].toUpperCase(), value: Math.round(a.score_percent) }))} /> : <Empty />}</Card></div></>}</div>;
 }
 
@@ -182,7 +180,7 @@ export function PremiumPage() {
     <Card className="space-y-3">{isPremium && <div className="rounded-xl bg-emerald-50 p-3 text-emerald-800">⭐ {t('premium.active')} {me?.premiumUntil ? new Date(me.premiumUntil).toLocaleDateString() : ''}</div>}
       <ol className="list-decimal space-y-1 pl-5 text-sm text-slate-700" data-testid="premium-steps"><li>{t('premium.step1')}</li><li>{t('premium.step2')}</li><li>{t('premium.step3')}</li><li>{t('premium.step4')}</li></ol>
       <div className="rounded-xl bg-mist p-3 text-sm"><b className="text-royal">{t('premium.alif')}:</b> <span className="font-mono text-base" data-testid="alif-number">{q.data?.alif ?? '757543300'}</span></div>
-      <p className="text-sm text-slate-600">Premium: {q.data?.plan?.price_amount ?? 49} {q.data?.plan?.currency ?? 'TJS'} / 30 days · <b>AI Teacher, Writing and Speaking</b> (Premium only) · Chinese Library · premium lessons. Premium never skips exams.</p>
+      <p className="text-sm text-slate-600">Premium: {q.data?.plan?.price_amount ?? 50} {q.data?.plan?.currency ?? 'TJS'} / 30 days · <b>all video lessons, homework and direct admin chat</b> · Chinese Library. Premium never skips exams.</p>
       <Button variant="red" size="lg" disabled={busy} onClick={request}>{t('common.getpremium')} — {t('premium.whatsapp')}</Button></Card>
     <h2 className="mb-2 mt-6 font-semibold text-royal">{t('premium.pending')} ({pending.length})</h2>
     {q.data?.pays.length ? <div className="space-y-2">{q.data.pays.map((p) => <Card key={p.id} className="flex items-center justify-between !p-3"><span className="font-mono text-sm">{p.request_code}</span><span className="text-sm text-slate-500">{new Date(p.created_at).toLocaleDateString()}</span><Badge tone={p.status === 'verified' ? 'green' : p.status === 'pending' ? 'blue' : 'red'}>{p.status}</Badge></Card>)}</div> : <Empty />}</div>;
