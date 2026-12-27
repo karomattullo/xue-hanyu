@@ -10,8 +10,8 @@ import { useStudyTimer } from '../lib/study-timer';
 
 export const Logo = ({ light, compact }: { light?: boolean; compact?: boolean }) => (
   <Link to="/" className="flex items-center gap-2 font-semibold" aria-label="Xue Hanyu 学汉语">
-    <span className="hanzi grid h-9 w-9 place-items-center rounded-xl bg-royal text-lg text-white">汉<i className="absolute ml-5 -mt-5 h-2 w-2 rounded-full bg-cred" /></span>
-    <span className={cn('tracking-tight', compact && 'hidden sm:inline', light ? 'text-white' : 'text-royal')}>Xue Hanyu <span className="hanzi text-cred">学汉语</span></span>
+    <span className="hanzi grid h-10 w-10 place-items-center rounded-[14px] bg-[#102344] text-xl font-bold text-white shadow-[0_5px_14px_rgba(16,35,68,.18)]">学<i className="absolute ml-5 -mt-5 h-2 w-2 rounded-full bg-[#4f9bff]" /></span>
+    <span className={cn('tracking-tight', compact && 'hidden sm:inline', light ? 'text-white' : 'text-[#14294b]')}>Xue Hanyu <span className="hanzi text-[#1769ff]">学汉语</span></span>
   </Link>
 );
 
