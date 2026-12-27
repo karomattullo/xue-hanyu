@@ -85,16 +85,15 @@ export function ExercisePage() {
       for (const question of qs) {
         const v = answers[question.id]; if (v === undefined) continue;
         if (question.type === 'free_writing') {
-          const sub = await unwrap(sb.from<{ id: string }[]>('writing_submissions').insert({ user_id: me!.profile.id, question_id: question.id, mode: pinyin ? 'pinyin' : 'no_pinyin', text_zh: String(v) }).select('id'));
-          toast('Writing submitted for review.');
+          await unwrap(sb.from('writing_submissions').insert({ user_id: me!.profile.id, question_id: question.id, mode: pinyin ? 'pinyin' : 'no_pinyin', text_zh: String(v) }));
         } else if (question.type === 'audio_response') {
           const path = `${me!.profile.id}/${crypto.randomUUID()}.webm`;
           await unwrap(sb.storage.upload('speaking', path, v as Blob));
-          const sub = await unwrap(sb.from<{ id: string }[]>('speaking_submissions').insert({ user_id: me!.profile.id, question_id: question.id, audio_path: path, status: 'recorded' }).select('id'));
-          toast('Speaking recording submitted.');
+          await unwrap(sb.from('speaking_submissions').insert({ user_id: me!.profile.id, question_id: question.id, audio_path: path, status: 'recorded' }));
         } else objective[question.id] = v;
       }
       setRes(await unwrap(sb.rpc('submit_exercise', { p_exercise: id, p_answers: objective })));
+      toast('Your responses have been saved. Automatic evaluation is disabled.');
     } catch (e) { toast(errText(e), 'err'); }
     setBusy(false);
   }
