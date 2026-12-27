@@ -159,7 +159,7 @@ Deno.serve(async (req) => {
           : lang === 'zh'
           ? [`AI 暂时没有生成个性化回答。以下是 7 天学习建议${level ? `（HSK ${level}）` : ''}：`, '1. 每天复习 10–15 个学过的词语。', '2. 听中文 10 分钟，并跟读句子。', '3. 阅读一篇短文，记录新词。', '4. 用中文写 5 个自己的句子。', weak.length ? `5. 多练习这些方面：${weak.join('、')}。` : '5. 复习学过的语法，并完成一道练习。']
           : [`AI ҳоло нақшаи шахсиро омода накард. Ин нақшаи эҳтиётӣ барои 7 рӯз аст${level ? ` (HSK ${level})` : ''}:`, '1. Ҳар рӯз 10–15 калимаи омӯхтаро такрор кун.', '2. 10 дақиқа аудио гӯш кун ва ҷумлаҳоро такрор намо.', '3. Матни кӯтоҳ хонда, калимаҳои навро навис.', '4. Бо забони чинӣ 5 ҷумлаи мустақил соз.', weak.length ? `5. Ба ин малакаҳо диққати бештар деҳ: ${weak.join(', ')}.` : '5. Грамматикаи омӯхтаро такрор карда, як машқ иҷро кун.'];
-        return json(req, { recommendations: fallback.join('\\n'), source: 'fallback', notice: 'AI response was empty; a non-AI study plan is shown.' });
+        return json(req, { recommendations: fallback.join('\n'), source: 'fallback', notice: 'AI response was empty; a non-AI study plan is shown.' });
       }
       return json(req, { recommendations: out.trim(), source: 'ai' });
     }
