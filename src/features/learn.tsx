@@ -22,36 +22,41 @@ export const useLevels = () => useQuery(['levels'], () => unwrap(sb.from<Level[]
 export const useCompleted = () => { const { me } = useAuth(); return useQuery(['completed', me?.profile.id], async () => new Set((await unwrap(sb.from<{ lesson_id: string }[]>('student_progress').select('lesson_id').eq('status', 'completed'))).map((r) => r.lesson_id))); };
 
 export function Dashboard() {
-  const t = useT(); const { me, isPremium } = useAuth(); const lang = useLang();
-  const q = useQuery([me?.profile.id], async () => {
-    const now = new Date().toISOString(); const today = new Date().toISOString().slice(0, 10);
-    const due = (await sb.from('review_schedule').select('vocabulary_id', { count: 'exact', head: true }).lte('due_at', now)).count ?? 0;
-    const goals = (await sb.from('goals').select('id', { count: 'exact', head: true }).eq('status', 'active')).count ?? 0;
-    const profile = await unwrap(sb.from('learning_profiles').select('estimated_level').maybeSingle());
-    const path = await unwrap(sb.from<{ id: string }>('learning_paths').select('id').eq('status', 'active').maybeSingle());
-    const items = path ? await unwrap(sb.from<{ id: string; label: string; item_type: string; item_id: string | null; scheduled_for: string }[]>('learning_path_items').select('*').eq('path_id', path.id).lte('scheduled_for', today).order('scheduled_for').limit(5)) : [];
-    return { due, goals, placed: !!profile, items };
-  });
-  if (!me) return null;
-  return <div>
-    <PageHeader title={`${t('dash.welcome')}, ${me.profile.display_name}`} sub={me.level ? `${t('common.level')}: ${tr(me.level.name_i18n, lang)}` : ''} />
-    <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-      <Stat label="XP" value={me.stats.xp_total} sub={`Level ${me.stats.student_level}`} />
-      <Stat label={t('dash.streak')} value={`🔥 ${me.stats.streak_current}`} sub={`best ${me.stats.streak_longest}`} />
-      <Stat label={t('dash.due')} value={q.data?.due ?? '–'} />
-      <Stat label={t('nav.goals')} value={q.data?.goals ?? '–'} />
-    </div>
-    {q.data && !q.data.placed && <Card className="mt-4 flex flex-wrap items-center justify-between gap-3 bg-mist"><div><b className="text-royal">{t('dash.placement')}</b><p className="text-sm text-slate-600">{t('exam.internal')}</p></div><LinkButton to="/app/exams">{t('common.start')}</LinkButton></Card>}
-    <div className="mt-4 grid gap-4 lg:grid-cols-3">
-      <Card className="lg:col-span-2"><h2 className="mb-3 font-semibold text-royal">{t('dash.today')}</h2>
-        {q.loading ? <Loading /> : q.data?.items.length ? <ul className="space-y-2">{q.data.items.map((i) => <li key={i.id} className="flex items-center justify-between rounded-xl bg-mist/60 px-3 py-2">
-          <span>{i.item_type === 'review' || i.item_type === 'revision' ? '🔁' : '📘'} {i.label}</span>
-          {(i.item_type === 'lesson' || i.item_type === 'revision') && i.item_id ? <Link to={`/app/courses/lesson/${i.item_id}`} className="text-sm text-royal underline">{t('common.open')}</Link> : <Link to="/app/vocabulary" className="text-sm text-royal underline">{t('common.open')}</Link>}</li>)}</ul>
-          : <Empty>{t('dash.noplan')} <Link to="/app/path" className="text-royal underline">{t('nav.path')}</Link></Empty>}</Card>
-      <Card><h2 className="mb-3 font-semibold text-royal">{t('nav.premium')}</h2>
-        {isPremium ? <p className="text-sm text-slate-700">{t('premium.active')} {me.premiumUntil ? new Date(me.premiumUntil).toLocaleDateString() : '∞'}</p>
-          : <><p className="mb-3 text-sm text-slate-700">{t('premium.price')}</p><LinkButton to="/app/premium" variant="red" size="sm">{t('common.getpremium')}</LinkButton></>}</Card>
-    </div></div>;
+ const t=useT(); const {me,isPremium}=useAuth(); const lang=useLang();
+ const q=useQuery([me?.profile.id],async()=>{
+  const now=new Date().toISOString();const today=new Date().toISOString().slice(0,10);
+  const due=(await sb.from('review_schedule').select('vocabulary_id',{count:'exact',head:true}).lte('due_at',now)).count??0;
+  const goals=(await sb.from('goals').select('id',{count:'exact',head:true}).eq('status','active')).count??0;
+  const profile=await unwrap(sb.from('learning_profiles').select('estimated_level').maybeSingle());
+  const path=await unwrap(sb.from<{id:string}>('learning_paths').select('id').eq('status','active').maybeSingle());
+  const items=path?await unwrap(sb.from<{id:string;label:string;item_type:string;item_id:string|null;scheduled_for:string}[]>('learning_path_items').select('*').eq('path_id',path.id).lte('scheduled_for',today).order('scheduled_for').limit(5)):[];
+  return {due,goals,placed:!!profile,items};
+ });
+ if(!me)return null;
+ return <div className="hy-dashboard space-y-5">
+  <section className="hy-welcome relative overflow-hidden rounded-[26px] p-5 text-white sm:p-7 lg:p-8"><div className="pointer-events-none absolute -right-8 -top-16 h-64 w-64 rounded-full border border-white/10"/><div className="pointer-events-none absolute -right-1 top-2 h-44 w-44 rounded-full border border-white/10"/>
+   <div className="relative z-10 max-w-2xl"><p className="mb-2 text-[11px] font-bold uppercase tracking-[.2em] text-white/65">HANYU ACADEMY · 汉语</p><p className="text-sm font-medium text-white/75">{t('dash.welcome')}</p>
+    <h1 className="mt-1 text-2xl font-semibold tracking-tight sm:text-3xl">{me.profile.display_name}</h1><p className="mt-3 max-w-lg text-sm leading-6 text-white/75">{me.level?t('common.level')+': '+tr(me.level.name_i18n,lang):'Ҳар рӯз як қадам ба сӯи забони чинӣ.'} · Идомаи омӯзиш аз ҳамин ҷо.</p>
+    <div className="mt-5 flex flex-wrap gap-2"><Link to="/app/path" className="inline-flex items-center rounded-xl bg-white px-4 py-2.5 text-sm font-semibold text-royal shadow-lg">{t('nav.path')} <span className="ml-2">→</span></Link><Link to="/app/courses" className="inline-flex items-center rounded-xl border border-white/25 bg-white/10 px-4 py-2.5 text-sm font-semibold text-white">{t('nav.courses')}</Link></div>
+   </div><div className="absolute bottom-4 right-6 hidden select-none text-[104px] font-semibold leading-none text-white/10 sm:block hanzi">汉</div>
+  </section>
+  <section className="grid grid-cols-2 gap-3 xl:grid-cols-4">
+   <div className="hy-metric"><span className="hy-metric-icon">✦</span><p className="hy-metric-label">XP</p><p className="hy-metric-value">{me.stats.xp_total.toLocaleString()}</p><p className="hy-metric-note">Level {me.stats.student_level}</p></div>
+   <div className="hy-metric"><span className="hy-metric-icon">↗</span><p className="hy-metric-label">{t('dash.streak')}</p><p className="hy-metric-value">{me.stats.streak_current} <small>рӯз</small></p><p className="hy-metric-note">Рекорд: {me.stats.streak_longest}</p></div>
+   <div className="hy-metric"><span className="hy-metric-icon">◷</span><p className="hy-metric-label">{t('dash.due')}</p><p className="hy-metric-value">{q.data?.due??'–'}</p><p className="hy-metric-note">Такрори калимаҳо</p></div>
+   <div className="hy-metric"><span className="hy-metric-icon">◎</span><p className="hy-metric-label">{t('nav.goals')}</p><p className="hy-metric-value">{q.data?.goals??'–'}</p><p className="hy-metric-note">Ҳадафҳои фаъол</p></div>
+  </section>
+  {q.data&&!q.data.placed&&<Card className="flex flex-wrap items-center justify-between gap-3 border border-blue-100 bg-[#eef5ff]"><div><b className="text-royal">{t('dash.placement')}</b><p className="text-sm text-slate-600">{t('exam.internal')}</p></div><LinkButton to="/app/exams">{t('common.start')}</LinkButton></Card>}
+  <div className="grid gap-4 xl:grid-cols-[1.55fr_1fr]">
+   <Card className="hy-panel"><div className="mb-4 flex items-center justify-between gap-3"><div><p className="hy-eyebrow">YOUR PLAN</p><h2 className="text-lg font-semibold text-royal">{t('dash.today')}</h2></div><Link to="/app/path" className="text-sm font-semibold text-royal hover:underline">Ҳамаи нақша →</Link></div>
+    {q.loading?<Loading/>:q.data?.items.length?<ul className="space-y-2">{q.data.items.map((i,idx)=><li key={i.id} className="hy-task-row"><span className="hy-task-index">{String(idx+1).padStart(2,'0')}</span><span className="min-w-0 flex-1"><span className="block truncate text-sm font-medium text-slate-800">{i.label}</span><span className="mt-0.5 block text-xs text-slate-400">{i.item_type==='review'||i.item_type==='revision'?'Такрор ва мустаҳкамкунӣ':'Дарси омӯзишӣ'}</span></span>{(i.item_type==='lesson'||i.item_type==='revision')&&i.item_id?<Link to={'/app/courses/lesson/'+i.item_id} className="rounded-lg bg-mist px-3 py-2 text-xs font-semibold text-royal">{t('common.open')}</Link>:<Link to="/app/vocabulary" className="rounded-lg bg-mist px-3 py-2 text-xs font-semibold text-royal">{t('common.open')}</Link>}</li>)}</ul>
+    :<div className="rounded-2xl border border-dashed border-slate-200 px-4 py-8 text-center"><p className="text-sm text-slate-500">{t('dash.noplan')}</p><Link to="/app/path" className="mt-2 inline-block text-sm font-semibold text-royal underline">{t('nav.path')}</Link></div>}</Card>
+   <Card className="hy-panel flex flex-col"><div className="mb-4"><p className="hy-eyebrow">MEMBERSHIP</p><h2 className="text-lg font-semibold text-royal">{t('nav.premium')}</h2></div>
+    {isPremium?<div className="rounded-2xl bg-emerald-50 p-4"><p className="font-semibold text-emerald-800">{t('premium.active')}</p><p className="mt-1 text-sm text-emerald-700">{me.premiumUntil?new Date(me.premiumUntil).toLocaleDateString():'∞'}</p></div>
+    :<><div className="flex-1 rounded-2xl bg-[#fbf4f1] p-4"><p className="text-3xl font-semibold tracking-tight text-royal">49 <span className="text-sm font-medium">TJS</span></p><p className="mt-1 text-sm text-slate-600">{t('premium.price')}</p><ul className="mt-3 space-y-2 text-xs text-slate-600"><li>✓ AI-учитель и персональные объяснения</li><li>✓ Расширенная практика и видеоуроки</li><li>✓ Больше возможностей обучения</li></ul></div><LinkButton to="/app/premium" variant="red" className="mt-4 w-full justify-center">{t('common.getpremium')}</LinkButton></>}</Card>
+  </div>
+  <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">{[{to:'/app/vocabulary',title:t('nav.vocabulary'),desc:'Калимаҳои навро омӯз ва такрор кун.',icon:'字'},{to:'/app/grammar',title:t('nav.grammar'),desc:'Қоидаҳоро бо мисолҳо фаҳм.',icon:'文'},{to:'/app/listening',title:t('nav.listening'),desc:'Гӯш кун ва фаҳмиши худро бисанҷ.',icon:'听'},{to:'/app/ai',title:t('nav.ai'),desc:'Аз муаллими AI савол пурс.',icon:'AI'}].map(x=><Link key={x.to} to={x.to} className="hy-shortcut"><span className="hy-shortcut-mark hanzi">{x.icon}</span><span className="min-w-0 flex-1"><b className="block text-sm text-royal">{x.title}</b><span className="mt-1 block text-xs leading-5 text-slate-500">{x.desc}</span></span><span className="text-slate-300">↗</span></Link>)}</section>
+ </div>;
 }
 
 export function LearningPath() {
