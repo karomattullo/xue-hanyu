@@ -5,7 +5,7 @@ import { extractJson, parseRubric } from '../_shared/ai/text.ts';
 import { teacherSystem, writingRubricSystem } from '../_shared/ai/prompts.ts';
 
 const MAX_INPUT = 2000;
-const ALWAYS_PREMIUM = ['chat', 'writing', 'grade_attempt'];   // confirmed Premium-only modules
+const ALWAYS_PREMIUM = ['chat', 'writing', 'grade_attempt'];
 
 Deno.serve(async (req) => {
   const pre = preflight(req); if (pre) return pre;
@@ -19,7 +19,6 @@ Deno.serve(async (req) => {
   if (!['chat', 'writing', 'explain', 'recommend', 'plan', 'goals', 'grade_attempt', 'revision'].includes(task)) return json(req, { error: 'UNKNOWN_TASK' }, 400);
 
   const admin = adminClient();
-  // 1. Premium check, evaluated now by the database
   const ent = await db.rpc('my_entitlements');
   if (ent.error) return json(req, { error: 'ENTITLEMENT_CHECK_FAILED' }, 503);
   const premium = !!ent.data?.premium;
@@ -27,18 +26,21 @@ Deno.serve(async (req) => {
     const free = await setting<string[]>(admin, 'ai.free_tasks', []);
     if (ALWAYS_PREMIUM.includes(task) || !free.includes(task)) return json(req, { error: 'PREMIUM_REQUIRED', message: 'This AI feature is part of Premium.' }, 403);
   }
-  // 2. provider configured?  (no provider => honest 501, never a made-up answer)
   let provider; try { provider = getChat(Deno.env.toObject()); } catch (e) { if (e instanceof AIError) return json(req, { error: e.code, message: e.message }, e.status); throw e; }
   if (!provider) return json(req, { error: 'NOT_CONFIGURED', message: 'No AI provider is configured on the server.' }, 501);
-  // 3. rate limits
   const blocked = await guard(req, admin, user.id, 'ai', 10); if (blocked) return blocked;
 
   const input = String(body.message ?? body.text ?? '').slice(0, MAX_INPUT);
-  const { data: settings } = await db.from('user_settings').select('ui_language').eq('user_id', user.id).maybeSingle();
-  const lang = settings?.ui_language ?? 'en';
+  const { data: settings } = await db.from('user_settings').select('ui_language,ai_response_language').eq('user_id', user.id).maybeSingle();
+  const supportedLanguages = ['zh', 'tg', 'ru'];
+  const requestedLanguage = typeof body.response_language === 'string' ? body.response_language : '';
+  const savedLanguage = settings?.ai_response_language;
+  const uiLanguage = settings?.ui_language;
+  const lang = supportedLanguages.includes(requestedLanguage) ? requestedLanguage
+    : supportedLanguages.includes(savedLanguage) ? savedLanguage
+    : supportedLanguages.includes(uiLanguage) ? uiLanguage : 'tg';
   const extra = String(await setting<string>(admin, 'ai.system_prompt_extra', ''));
 
-  // curriculum retrieval: only what THIS student may read (RLS applies through the user's JWT)
   async function context(q: string) {
     const words = [...new Set(q.split(/[\s,.;:!?，。！？]+/).filter((w) => w.length >= 2))].slice(0, 4);
     const parts: string[] = []; const sources: string[] = [];
@@ -56,7 +58,6 @@ Deno.serve(async (req) => {
     if (task === 'chat') {
       if (!input.trim()) return json(req, { error: 'EMPTY' }, 400);
       let convId: string | undefined = body.conversation_id;
-      // Validate an existing conversation before consuming the daily quota.
       if (convId) { const { data: c } = await db.from('ai_conversations').select('id').eq('id', convId).maybeSingle(); if (!c) return json(req, { error: 'NOT_FOUND' }, 404); }
       const limit = Number(await setting(admin, 'ai.limit.premium', 50));
       const used = await admin.rpc('consume_ai_message', { p_user: user.id, p_limit: limit });
@@ -142,7 +143,7 @@ Deno.serve(async (req) => {
       const parsed = extractJson(out) as { tasks?: { title: string; due_on: string | null }[] } | null;
       const tasks = (parsed?.tasks ?? []).slice(0, 8).filter((t) => typeof t.title === 'string' && t.title.trim());
       if (!tasks.length) return json(req, { error: 'BAD_RESPONSE', message: 'The model did not return usable tasks.' }, 502);
-      const { error: insertError } = await admin.from('goal_tasks').insert(tasks.map((t) => ({ goal_id: goal.id, title: t.title.slice(0, 200), due_on: /^\d{4}-\d{2}-\d{2}$/.test(String(t.due_on)) ? t.due_on : null, generated_by: 'ai' })));
+      const { error: insertError } = await admin.from('goal_tasks').insert(tasks.map((t) => ({ goal_id: goal.id, title: t.title.slice(0, 200), due_on: /^\\d{4}-\\d{2}-\\d{2}$/.test(String(t.due_on)) ? t.due_on : null, generated_by: 'ai' })));
       if (insertError) throw insertError;
       return json(req, { created: tasks.length });
     }
