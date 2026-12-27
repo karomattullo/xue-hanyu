@@ -74,7 +74,7 @@ export function AdminChatPage() {
   return <div className="mx-auto max-w-2xl"><PageHeader title="Chat with administrator" sub="Direct support is available to active Pro students." />
     <Card><div className="max-h-[55vh] space-y-3 overflow-y-auto">{q.loading ? <Loading /> : q.error ? <ErrorBox message={q.error} /> : !q.data?.length ? <Empty>Start a conversation with the administrator.</Empty> : q.data.map((m) =>
       <div key={m.id} className={'flex ' + (m.sender_role === 'student' ? 'justify-end' : 'justify-start')}><div className={'max-w-[85%] rounded-2xl px-4 py-3 ' + (m.sender_role === 'student' ? 'bg-royal text-white' : 'bg-mist text-ink')}><p className="whitespace-pre-wrap text-sm">{m.body}</p><p className={'mt-1 text-[10px] ' + (m.sender_role === 'student' ? 'text-white/65' : 'text-slate-400')}>{new Date(m.created_at).toLocaleString()}</p></div></div>
-    )}</div><div className="mt-4 space-y-2"><TextArea value={body} onChange={(e) => setBody(e.target.value)} placeholder="Write a message…" rows={3} maxLength={2000} /><Button block disabled={!body.trim()} onClick={send}>Send message</Button></div></Card>
+    )}</div><div className="mt-4 space-y-2"><TextArea value={body} onChange={(e) => setBody(e.target.value)} placeholder="Write a message…" rows={3} maxLength={2000} /><Button className="w-full" disabled={!body.trim()} onClick={send}>Send message</Button></div></Card>
   </div>;
 }
 
