@@ -69,7 +69,7 @@ await test('wrong password shows an error', async (page) => {
 await test('free student: courses, locked premium lesson, lesson completion', async (page) => {
   await login(page, 'newstudent@test.dev', 'LongEnough-123'); await page.goto(BASE + '/app/courses');
   await page.getByRole('heading', { name: '示范课程' }).waitFor(); assert.ok(await page.getByText('Premium lesson').isVisible());
-  await page.getByText('Free lesson').click(); await page.getByRole('tab', { name: /Vocabulary/ }).waitFor(); await page.getByText('你好').waitFor();
+  await page.getByText('免费课程').click(); await page.getByRole('tab', { name: /Vocabulary/ }).waitFor(); await page.getByText('你好').waitFor();
   await page.getByRole('button', { name: /Mark lesson complete/ }).click(); await page.getByText('✓ Completed').waitFor();
   await page.goto(BASE + '/app/courses/lesson/l2'); await page.getByText('This content is part of Premium').waitFor();
 });
@@ -124,7 +124,7 @@ await test('admin: dashboard, create a course, verify a payment', async (page) =
 });
 await test('admin: upload a presentation (PDF accepted, spoofed file rejected)', async (page) => {
   await login(page, 'admin@test.dev', 'AdminPass-12345'); await page.goto(BASE + '/admin/presentations');
-  await page.getByRole('combobox').selectOption(await page.locator('select option', { hasText: /Free lesson/ }).first().getAttribute('value')); await page.getByText('免费课件').waitFor();
+  await page.getByRole('combobox').selectOption(await page.locator('select option', { hasText: /免费课程/ }).first().getAttribute('value')); await page.getByText('免费课件').waitFor();
   await page.getByRole('button', { name: /New presentation/ }).click(); await page.getByRole('dialog').locator('input').first().fill('Uploaded deck');
   await page.getByRole('dialog').getByRole('button', { name: 'Save' }).click(); await page.getByText('Uploaded deck').waitFor();
   const good = '/tmp/e2e-good.pdf'; fs.writeFileSync(good, mock.pdf); const bad = '/tmp/e2e-bad.pdf'; fs.writeFileSync(bad, 'MZ this is not a pdf');
