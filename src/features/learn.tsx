@@ -137,6 +137,7 @@ export function LessonPage() {
       {tab === 'grammar' && (grammar.length ? <div className="space-y-3">{grammar.map((g) => <GrammarCard key={g.id} g={g} />)}</div> : <Empty />)}
       {tab === 'exercises' && (exercises.length ? <div className="space-y-2">{exercises.map((e) => <Card key={e.id} className="flex items-center justify-between !p-3"><span>{tr_(e.title_i18n)} <Badge tone="gray">{e.skill}</Badge></span><LinkButton size="sm" to={`/app/practice/${e.id}`}>{t('common.start')}</LinkButton></Card>)}</div> : <Empty />)}
       {tab === 'slides' && <LessonPresentations lessonId={id} />}
+      {isPremium && <Card className="mt-5 flex flex-wrap items-center justify-between gap-3"><div><b className="text-royal">Homework</b><p className="text-sm text-slate-500">Submit your work and wait for administrator approval before moving to the next lesson.</p></div><LinkButton to="/app/homework" variant="secondary">Open homework</LinkButton></Card>}
       <div className="mt-6 flex justify-end">{done.data?.has(id) ? <Badge tone="green">✓ Completed</Badge> : <Button onClick={complete} disabled={!me}>✓ Mark lesson complete</Button>}</div></>}
   </div>;
 }
