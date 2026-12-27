@@ -44,8 +44,12 @@ Speaking analysis = speech-to-text transcript, transcript-vs-target match, and g
 ## 4. Premium (49 TJS / 30 days)
 Student presses Get Premium → WhatsApp `https://wa.me/992757543300` with a request code → pays Alif Mobi **757543300** → sends receipt → Super Admin verifies in Admin → Payments → activates (30 days from activation). **AI Teacher, Writing and Speaking are Premium-only** (enforced by RLS and Edge Functions on every request; expiry is immediate). Library is Premium; the first two videos are Free. Exams and placement remain available to everyone (writing there is graded by the administrator's rubric).
 
-## 5. Curriculum
-No official HSK content is bundled. Add content in Admin (courses, lessons, vocabulary, grammar, exercises, questions with answer keys, exam blueprints, presentations) or Content import. Mark questions with a lesson/topic so weak-topic revision can point to it. An exam cannot start until its blueprint and enough questions exist.
+## 5. Curriculum and dictionary
+The HSK 3.0 (2025) dictionary contains 5,400 words across levels 1–6. It is searchable by Hanzi, Pinyin, English meaning, and HSK level. Course lessons, grammar, exercises, exam questions, and presentations remain intentionally empty until reviewed content is prepared.
+
+Dictionary data attribution:
+- HSK vocabulary dataset: https://github.com/marpalo/hsk-vocabulary-dataset (CC BY 4.0).
+- English dictionary definitions derive from CC-CEDICT: https://cc-cedict.org (CC BY-SA 4.0). The imported definitions are adapted into the app's dictionary records; retain this attribution and the CC BY-SA 4.0 terms when redistributing those definitions.
 
 ## 6. Open decisions (Admin → Settings, `is_confirmed = false`)
 Free/Premium defaults for other modules; unlinked-content access; exam eligibility scope; per-section pass mark; writing grader (admin/AI, AI never auto-passes a final); rubric weights; XP values/caps; badges; renewal while Premium is active; AI daily caps; free AI tasks; community rules; Android release signing key and final store metadata.
