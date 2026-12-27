@@ -33,7 +33,7 @@ Providers are chosen by server secrets and can be swapped without code changes (
 | Speech recognition | `workers-ai` (Whisper), `openai-compatible` (self-hosted faster-whisper) |
 | Text to speech | `http` (your MeloTTS/CosyVoice server), `workers-ai` (set a model) — otherwise the browser voice |
 
-**Google Gemini API:** set `AI_CHAT_PROVIDER=gemini`, `AI_CHAT_MODEL=gemini-helium` (or another model confirmed in the Google AI Studio model list), and `AI_API_KEY` from Google AI Studio. The adapter calls Google's official OpenAI-compatible endpoint; the key stays in Supabase secrets. Review current quotas and pricing in AI Studio before enabling usage.
+**Google Gemini API:** set `AI_CHAT_PROVIDER=gemini`, `AI_CHAT_MODEL=gemini-3.8-flash` (or another model currently available to this Google AI Studio project), and `AI_API_KEY` from Google AI Studio. The adapter calls Google's official OpenAI-compatible endpoint; the key stays in Supabase secrets. Review current quotas and pricing in AI Studio before enabling usage.
 
 **Cloudflare Workers AI (checked Dec 2026):** free pool of 10,000 Neurons/day for the whole account, reset 00:00 UTC; some models require the paid plan; model names change. `@cf/myshell-ai/melotts` was scheduled for removal on 2026-11-20 and its suggested replacement is English-only, so Chinese TTS on Workers AI cannot be relied on. Keep the account on the Workers **Free** plan so usage stops rather than being billed. Verify the current catalog before going live. Large models cannot run inside an ordinary Worker.
 
