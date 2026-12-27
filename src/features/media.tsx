@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { sb, unwrap } from '../lib/supabase';
-import { toast, useQuery } from '../lib/query';
+import { errText, toast, useQuery } from '../lib/query';
 import { useT, useLearningText } from '../lib/i18n';
 import { useAuth } from '../lib/auth';
 import { Link, useParams } from '../lib/router';
