@@ -115,6 +115,27 @@ export function StatsPage() {
         <Card className="lg:col-span-2"><h3 className="mb-3 font-semibold text-royal">Exam history</h3>{d!.attempts.length ? <Bars data={d!.attempts.slice(-14).map((a) => ({ label: a.exam_type[0].toUpperCase(), value: Math.round(a.score_percent) }))} /> : <Empty />}</Card></div></>}</div>;
 }
 
+export function AchievementsPage() {
+  const t = useT(); const tr_ = useTr(); const { me } = useAuth();
+  const q = useQuery([me?.profile.id], async () => {
+    const badges = await unwrap(sb.from<Row[]>('badges').select('*').order('code'));
+    const earned = await unwrap(sb.from<Row[]>('user_badges').select('badge_id,awarded_at'));
+    return { badges, earned };
+  });
+  const earned = new Map((q.data?.earned ?? []).map((x) => [x.badge_id, x.awarded_at]));
+  return <div><PageHeader title="Achievements" sub="Collect badges by studying, completing lessons and passing exams." />
+    {q.loading ? <Loading /> : q.error ? <ErrorBox message={q.error} /> : !q.data?.badges.length ? <Empty>No achievements have been configured yet.</Empty> :
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{q.data.badges.map((b) => {
+        const date = earned.get(b.id);
+        return <Card key={b.id} className={date ? 'ring-1 ring-emerald-300' : 'opacity-75'}>
+          <div className="flex items-center gap-3"><span className="grid h-12 w-12 place-items-center rounded-2xl bg-mist text-2xl">{b.icon || '🏅'}</span><div className="min-w-0"><h3 className="font-semibold text-royal">{tr_(b.name_i18n)}</h3><p className="text-xs text-slate-500">{date ? 'Earned ' + new Date(date).toLocaleDateString() : 'Not earned yet'}</p></div></div>
+          <p className="mt-3 text-sm text-slate-600">{tr_(b.description_i18n)}</p>
+          {date && <Badge color="green">Earned</Badge>}
+        </Card>;
+      })}</div>}
+  </div>;
+}
+
 export function ProfilePage() {
   const t = useT(); const tr_ = useTr(); const { me, reload } = useAuth(); const [name, setName] = useState(me!.profile.display_name); const [bio, setBio] = useState(me!.profile.bio ?? ''); const [country, setCountry] = useState(me!.profile.country ?? '');
   const q = useQuery([me?.profile.id], async () => ({
