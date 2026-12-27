@@ -22,6 +22,7 @@ export function ExamsPage() {
   const q = useQuery([me?.profile.id], async () => ({
     attempts: await unwrap(sb.from<Attempt[]>('exam_attempts').select('*').order('started_at', { ascending: false }).limit(50)),
     bps: await unwrap(sb.from<Row[]>('exam_blueprints').select('id,exam_type,level_id,title,duration_minutes').eq('status', 'published')),
+    placementQuestions: await unwrap(sb.from<Row[]>('questions').select('skill').eq('pool', 'placement').eq('status', 'published')),
   }));
   async function start(type: string, level: string | null) {
     setBusy(type + level);
@@ -30,11 +31,13 @@ export function ExamsPage() {
   }
   const active = q.data?.attempts.find((a) => a.status === 'in_progress');
   const hasBp = (type: string, lvl: string | null) => q.data?.bps.some((b) => b.exam_type === type && (b.level_id ?? null) === lvl);
+  const placementReady = ['listening', 'reading', 'writing', 'vocab_grammar'].every((skill) => (q.data?.placementQuestions.filter((x) => x.skill === skill).length ?? 0) >= 10);
   return <div><PageHeader title={t('nav.exams')} sub={t('exam.internal')} />
     {active && <Card className="mb-4 flex items-center justify-between bg-mist"><span>You have an exam in progress ({active.exam_type}).</span><LinkButton to={`/app/exams/${active.id}`}>Continue</LinkButton></Card>}
     {q.loading ? <Loading /> : q.error ? <ErrorBox message={q.error} /> : <div className="grid gap-4 md:grid-cols-2">
       <Card><h2 className="font-semibold text-royal">Placement test</h2><p className="my-2 text-sm text-slate-600">40 questions: 10 listening, 10 reading, 10 writing, 10 vocabulary &amp; grammar. Adaptive difficulty. It <b>recommends</b> a starting point and personalises your path — it does not unlock levels.</p>
-        <Button disabled={!!busy || !!active} onClick={() => start('placement', null)}>{t('common.start')}</Button></Card>
+        <Button disabled={!!busy || !!active || !placementReady} onClick={() => start('placement', null)}>{t('common.start')}</Button>
+        {!placementReady && <p className="mt-2 text-xs text-cred">Placement test unavailable: the administrator must publish at least 10 questions for each skill (listening, reading, writing and vocabulary &amp; grammar).</p>}</Card>
       <Card><h2 className="font-semibold text-royal">Final exam — {me?.level ? tr_(me.level.name_i18n) : ''}</h2><p className="my-2 text-sm text-slate-600">Mandatory to unlock the next level. Pass mark 70%. One attempt per day. Premium does not bypass it.</p>
         <Button disabled={!!busy || !!active || !me?.level} onClick={() => start('final', me!.level!.id)}>{t('common.start')}</Button>
         {me?.level && !hasBp('final', me.level.id) && <p className="mt-2 text-xs text-cred">This exam has not been configured by the administrator yet.</p>}</Card>
