@@ -60,6 +60,19 @@ test('ollama and openai-compatible adapters use the configured server', async ()
   const c = mk(json({ choices: [{ message: { content: 'ok' } }] })); await getChat({ AI_CHAT_PROVIDER: 'openai-compatible', AI_BASE_URL: 'https://my.server/v1', AI_CHAT_MODEL: 'm' }, c.f)!.chat([{ role: 'user', content: 'x' }], { maxTokens: 5 });
   assert.equal(c.calls[0]!.url, 'https://my.server/v1/chat/completions'); assert.equal((c.calls[0]!.init.headers as Record<string, string>).Authorization, undefined);
 });
+test('Gemini chat: official OpenAI-compatible endpoint, bearer key, and text response', async () => {
+  const a = mk(json({ choices: [{ message: { content: '你好！' } }] }));
+  const provider = getChat({ AI_CHAT_PROVIDER: 'gemini', AI_API_KEY: 'gemini-test-secret', AI_CHAT_MODEL: 'gemini-helium' }, a.f)!;
+  assert.equal(provider.id, 'gemini');
+  assert.equal(await provider.chat([{ role: 'system', content: 'Reply in Chinese.' }, { role: 'user', content: 'Say hello.' }], { maxTokens: 80 }), '你好！');
+  assert.equal(a.calls[0]!.url, 'https://generativelanguage.googleapis.com/v1beta/openai/chat/completions');
+  assert.equal((a.calls[0]!.init.headers as Record<string, string>).Authorization, 'Bearer gemini-test-secret');
+  const body = JSON.parse(a.calls[0]!.init.body as string);
+  assert.equal(body.model, 'gemini-helium'); assert.equal(body.max_tokens, 80);
+  const b = mk(json({ choices: [{ message: { content: [{ type: 'text', text: '你好' }] } }] }));
+  assert.equal(await getChat({ AI_CHAT_PROVIDER: 'gemini', AI_API_KEY: 'k', AI_CHAT_MODEL: 'gemini-helium' }, b.f)!.chat([{ role: 'user', content: 'hi' }], { maxTokens: 10 }), '你好');
+  assert.throws(() => getChat({ AI_CHAT_PROVIDER: 'gemini', AI_CHAT_MODEL: 'm' }), (e: AIError) => e.code === 'NOT_CONFIGURED' && /AI_API_KEY/.test(e.message));
+});
 test('speech to text: Whisper on Workers AI and self-hosted OpenAI-compatible', async () => {
   const w = mk(json({ result: { text: '  你好 ' } }));
   const stt = getStt({ STT_PROVIDER: 'workers-ai', CF_ACCOUNT_ID: 'ACC', CF_API_TOKEN: 't' }, w.f)!;
