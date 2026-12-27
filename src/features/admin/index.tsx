@@ -12,6 +12,34 @@ import type { Row } from '../../types';
 
 const dt = (s?: string | null) => (s ? new Date(s).toLocaleString() : '–');
 
+function AdminChat() {
+  const [selected, setSelected] = useState(''); const [body, setBody] = useState('');
+  const q = useQuery(['admin-chat-inbox'], async () => {
+    const messages = await unwrap(sb.from<Row[]>('admin_chat_messages').select('*').order('created_at').limit(1000));
+    const ids = [...new Set(messages.map((m) => m.user_id))];
+    const profiles = ids.length ? await unwrap(sb.from<Row[]>('profiles').select('id,display_name').in('id', ids)) : [];
+    return { messages, profiles };
+  });
+  const threads = [...new Set((q.data?.messages ?? []).map((m) => m.user_id))].map((id) => ({
+    id, profile: q.data?.profiles.find((x) => x.id === id),
+    latest: [...(q.data?.messages ?? [])].reverse().find((m) => m.user_id === id),
+  })).sort((x, y) => (y.latest?.created_at ?? '').localeCompare(x.latest?.created_at ?? ''));
+  const activeId = selected || threads[0]?.id || '';
+  const messages = (q.data?.messages ?? []).filter((m) => m.user_id === activeId);
+  async function send() {
+    const message = body.trim(); if (!message || !activeId) return;
+    const r = await sb.rpc('admin_reply_message', { p_user: activeId, p_body: message });
+    if (r.error) toast(r.error.message, 'err'); else { setBody(''); q.reload(); }
+  }
+  return <div><PageHeader title="Direct admin chat" sub="Messages from active Pro students." />
+    {q.loading ? <Loading /> : q.error ? <ErrorBox message={q.error} /> : !threads.length ? <Empty>No messages yet.</Empty> :
+      <div className="grid gap-3 lg:grid-cols-[250px_1fr]"><Card className="space-y-2">{threads.map((t) => <button key={t.id} onClick={() => setSelected(t.id)} className={'w-full rounded-xl p-3 text-left ' + (activeId === t.id ? 'bg-mist ring-1 ring-royal/20' : 'hover:bg-mist/60')}><b className="block truncate text-sm text-royal">{t.profile?.display_name ?? 'Student'}</b><span className="block truncate text-xs text-slate-500">{t.latest?.body ?? ''}</span></button>)}</Card>
+        <Card><div className="max-h-[55vh] space-y-3 overflow-y-auto">{messages.map((m) => <div key={m.id} className={'flex ' + (m.sender_role === 'admin' ? 'justify-end' : 'justify-start')}><div className={'max-w-[85%] rounded-2xl px-4 py-3 ' + (m.sender_role === 'admin' ? 'bg-royal text-white' : 'bg-mist text-ink')}><p className="whitespace-pre-wrap text-sm">{m.body}</p><p className={'mt-1 text-[10px] ' + (m.sender_role === 'admin' ? 'text-white/65' : 'text-slate-400')}>{new Date(m.created_at).toLocaleString()}</p></div></div>)}</div>
+          <div className="mt-4 space-y-2"><textarea value={body} onChange={(e) => setBody(e.target.value)} maxLength={2000} rows={3} placeholder="Reply to student…" className="w-full rounded-xl border border-royal/15 p-3 text-sm outline-none focus:border-royal"/><Button block disabled={!body.trim()} onClick={send}>Send reply</Button></div></Card>
+      </div>}
+  </div>;
+}
+
 function Dashboard() {
   const q = useQuery(['stats'], async () => ({
     s: await unwrap(sb.rpc<Row>('admin_stats')),
@@ -116,14 +144,14 @@ function MediaHub() {
 }
 
 const NAVA: { to: string; label: string; icon: string }[] = [
-  { to: '/admin', label: 'Dashboard', icon: '📊' }, { to: '/admin/students', label: 'Students', icon: '👥' }, { to: '/admin/courses', label: 'Courses & HSK', icon: '📚' }, { to: '/admin/grammar', label: 'Grammar', icon: '🧩' },
+  { to: '/admin', label: 'Dashboard', icon: '📊' }, { to: '/admin/students', label: 'Students', icon: '👥' }, { to: '/admin/chat', label: 'Direct chat', icon: '💬' }, { to: '/admin/courses', label: 'Courses & HSK', icon: '📚' }, { to: '/admin/grammar', label: 'Grammar', icon: '🧩' },
   { to: '/admin/vocabulary', label: 'Vocabulary', icon: '🔤' }, { to: '/admin/language', label: 'Dictionary & 汉字', icon: '🔍' }, { to: '/admin/videos', label: 'Video lessons', icon: '🎬' }, { to: '/admin/media', label: 'Library & Culture', icon: '🏛️' },
   { to: '/admin/exams', label: 'Exercises & Exams', icon: '📝' }, { to: '/admin/presentations', label: 'Presentations', icon: '🖼️' }, { to: '/admin/paths', label: 'Learning paths', icon: '🧭' },
   { to: '/admin/payments', label: 'Payments', icon: '💳' }, { to: '/admin/subscriptions', label: 'Subscriptions', icon: '⭐' }, { to: '/admin/moderation', label: 'Community', icon: '💬' }, { to: '/admin/analytics', label: 'Analytics', icon: '📈' },
   { to: '/admin/import', label: 'Content import', icon: '⬆️' }, { to: '/admin/audit', label: 'Audit log', icon: '🧾' }, { to: '/admin/settings', label: 'Settings', icon: '⚙️' },
 ];
 const routes: RouteDef[] = [
-  { path: '/admin', render: () => <Dashboard /> }, { path: '/admin/students', render: () => <Students /> }, { path: '/admin/courses', render: () => <CoursesHub /> },
+  { path: '/admin', render: () => <Dashboard /> }, { path: '/admin/students', render: () => <Students /> }, { path: '/admin/chat', render: () => <AdminChat /> }, { path: '/admin/courses', render: () => <CoursesHub /> },
   { path: '/admin/grammar', render: () => <AdminCrud res={R.grammar!} /> }, { path: '/admin/vocabulary', render: () => <AdminCrud res={R.vocabulary!} /> }, { path: '/admin/language', render: () => <LanguageHub /> },
   { path: '/admin/videos', render: () => <AdminCrud res={R.videos!} /> }, { path: '/admin/media', render: () => <MediaHub /> }, { path: '/admin/exams', render: () => <ExamsHub /> },
   { path: '/admin/presentations', render: () => <PresentationsAdmin /> }, { path: '/admin/paths', render: () => <Paths /> },
