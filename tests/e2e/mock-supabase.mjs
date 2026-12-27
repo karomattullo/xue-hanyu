@@ -37,8 +37,8 @@ export async function createMock(port = 54399) {
   const state = { aiConfigured: false, adminCalls: [], fnCalls: [] };
   T('subscriptions').push({ id: uid(), user_id: premId, plan_id: 'plan1', status: 'active', starts_at: now(), ends_at: new Date(Date.now() + 20 * 864e5).toISOString() });
   T('subscriptions').push({ id: uid(), user_id: expId, plan_id: 'plan1', status: 'active', starts_at: new Date(Date.now() - 40 * 864e5).toISOString(), ends_at: new Date(Date.now() - 10 * 864e5).toISOString() });
-  db.plans = [{ id: 'plan1', code: 'premium_30d', name_i18n: I('Premium'), price_amount: 49, currency: 'TJS', duration_days: 30, is_active: true }];
-  db.app_settings = [{ key: 'premium.whatsapp_url', value: 'https://wa.me/992757543300', is_confirmed: true }, { key: 'ai.limit.free', value: 0 }, { key: 'ai.limit.premium', value: 50 }, { key: 'premium.alif_number', value: '757543300' }];
+  db.plans = [{ id: 'plan1', code: 'premium_30d', name_i18n: I('Premium'), price_amount: 50, currency: 'TJS', duration_days: 30, is_active: true }];
+  db.app_settings = [{ key: 'premium.whatsapp_url', value: 'https://wa.me/992757543300', is_confirmed: true }, { key: 'premium.alif_number', value: '757543300' }];
   db.courses = [{ id: 'c1', level_id: 'lv1', title_i18n: I('Demo Course', undefined, '示范课程'), description_i18n: I('A demo course', undefined, '示范课程'), status: 'published', access_level: 'free', sort_order: 1, is_demo: true }];
   db.units = [{ id: 'u1', course_id: 'c1', title_i18n: I('Unit 1', undefined, '第一单元'), status: 'published', sort_order: 1 }];
   db.lessons = [
@@ -52,7 +52,7 @@ export async function createMock(port = 54399) {
     { id: 'f1', presentation_id: 'p1', kind: 'original_pdf', storage_path: 'p1/a.pdf', conversion: 'not_needed', is_current: true, size_bytes: pdf.length, page_count: 5 },
     { id: 'f2', presentation_id: 'p2', kind: 'original_pdf', storage_path: 'p2/b.pdf', conversion: 'not_needed', is_current: true, size_bytes: pdf.length, page_count: 5 }];
   db.video_lessons = [
-    { id: 'vd1', title_i18n: I('Free video'), description_i18n: I('First video'), level_id: 'lv1', category: 'intro', status: 'published', access_level: 'free', sort_order: 1, is_demo: true },
+    { id: 'vd1', title_i18n: I('First video'), description_i18n: I('First video'), level_id: 'lv1', category: 'intro', status: 'published', access_level: 'premium', sort_order: 1, is_demo: true },
     { id: 'vd2', title_i18n: I('Premium video'), description_i18n: I('Second video'), level_id: 'lv1', category: 'intro', status: 'published', access_level: 'premium', sort_order: 3, is_demo: true }];
   db.video_assets = [{ video_id: 'vd1', storage_path: 'files/free.mp4', external_url: null }, { video_id: 'vd2', storage_path: 'files/premium.mp4', external_url: null }];
   db.exercises = [
@@ -103,15 +103,16 @@ export async function createMock(port = 54399) {
   }
 
   const rpc = {
-    request_premium: (u) => { const code = 'HY-' + uid().slice(0, 6).toUpperCase(); T('payments').push({ id: uid(), user_id: u.id, plan_id: 'plan1', request_code: code, amount: 49, currency: 'TJS', status: 'pending', created_at: now() }); return { request_code: code, amount: 49, currency: 'TJS' }; },
+    request_premium: (u) => { const code = 'HY-' + uid().slice(0, 6).toUpperCase(); T('payments').push({ id: uid(), user_id: u.id, plan_id: 'plan1', request_code: code, amount: 50, currency: 'TJS', status: 'pending', created_at: now() }); return { request_code: code, amount: 49, currency: 'TJS' }; },
     complete_lesson: (u, a) => { const l = db.lessons.find((x) => x.id === a.p_lesson); if (!l || (l.access_level === 'premium' && !premium(u))) throw new Error('LESSON_NOT_AVAILABLE'); if (!T('student_progress').some((p) => p.user_id === u.id && p.lesson_id === l.id)) T('student_progress').push({ user_id: u.id, lesson_id: l.id, status: 'completed', completed_at: now() }); return null; },
     start_exam_attempt: (u, a) => { if (a.p_type === 'final') { const done = T('student_progress').filter((p) => p.user_id === u.id).length; if (done < 1) throw new Error('LESSONS_INCOMPLETE'); throw new Error('NO_BLUEPRINT'); } throw new Error('NO_BLUEPRINT'); },
     admin_stats: (u) => { if (!isAdmin(u)) throw new Error('FORBIDDEN'); return { students: users.length, active_premium: 1, pending_payments: T('payments').filter((p) => p.status === 'pending').length, lessons_published: 2, attempts_last_7d: 0, ai_messages_today: 0, open_reports: 0, ungraded_answers: 0, demo_rows: 4 }; },
     admin_list_students: (u) => { if (!isAdmin(u)) throw new Error('FORBIDDEN'); return T('profiles').map((p) => ({ ...p, email: users.find((x) => x.id === p.id)?.email, hsk_level: 1, xp: 0, premium_until: null })); },
     admin_activate_subscription: (u, a) => { if (!isAdmin(u)) throw new Error('FORBIDDEN'); const p = T('payments').find((x) => x.id === a.p_payment); p.status = 'verified'; T('subscriptions').push({ id: uid(), user_id: p.user_id, plan_id: 'plan1', status: 'active', starts_at: now(), ends_at: new Date(Date.now() + 30 * 864e5).toISOString() }); return null; },
+    can_open_lesson: (u, a) => lessonOk(a.p_lesson, u),
     get_exam_questions: (u, a) => ({ attempt: { id: a.p_attempt, exam_type: 'placement', status: 'graded', expires_at: null, level_id: null }, questions: [] }),
     my_entitlements: (u) => ({ premium: !!premium(u), is_admin: !!isAdmin(u), premium_until: null }),
-    get_attempt_review: (u, a) => { if (a.p_attempt !== 'att-prov') throw new Error('ATTEMPT_NOT_FOUND'); return { attempt: { id: 'att-prov', exam_type: 'placement', status: 'graded', provisional: true, pending_manual: 10, score_percent: 55, passed: null, estimated_level: 2, score_by_skill: { listening: 60, reading: 50, vocab_grammar: 55 }, weak_topics: [{ lesson_id: 'l1', topic: 'Greetings', section: 'reading', wrong: 3 }] }, items: [{ question: { id: 'q1', prompt: { hanzi: '你好' } }, section: 'reading', answer: 'a', is_correct: false, score: 0, max_score: 1, correct: { answer: 'b' } }, { question: { id: 'q-w', type: 'free_writing', prompt: { hanzi: '写' } }, section: 'writing', answer: 'x', is_correct: null, score: null, max_score: 4 }] }; },
+    get_attempt_review: (u, a) => { if (a.p_attempt !== 'att-prov') throw new Error('ATTEMPT_NOT_FOUND'); return { attempt: { id: 'att-prov', exam_type: 'placement', status: 'graded', provisional: false, pending_manual: 0, score_percent: 78, passed: null, estimated_level: 3, score_by_skill: { listening: 80, reading: 75, vocab_grammar: 79 }, weak_topics: [{ lesson_id: 'l1', topic: 'Greetings', section: 'reading', wrong: 3 }] }, items: [{ question: { id: 'q1', prompt: { hanzi: '你好' } }, section: 'reading', answer: 'a', is_correct: false, score: 0, max_score: 1, correct: { answer: 'b' } }] }; },
     admin_grade_answer: (u, a) => { if (!isAdmin(u)) throw new Error('FORBIDDEN'); state.adminCalls.push(a); const r = db.exam_answers.find((x) => x.question_id === a.p_question); if (r) { r.score = 3; r.needs_review = false; } return null; },
     get_leaderboard: () => [], generate_learning_path: () => null, get_public_learners: () => [], verify_certificate: (u, a) => (a.p_code === 'HYA-TEST12345678' ? [{ valid: true, level: 1, issued_at: now(), student_name: null, revoked: false }] : []),
   };
