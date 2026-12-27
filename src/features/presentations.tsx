@@ -26,7 +26,7 @@ export function LessonPresentations({ lessonId }: { lessonId: string }) {
 }
 
 export function PresentationPage() {
-  const t = useT(); const tr = useTr(); const { id = '' } = useParams(); const { me } = useAuth();
+  const t = useT(); const tr = useLearningText(); const { id = '' } = useParams(); const { me } = useAuth();
   const last = useRef<number>(0);
   const q = useQuery([id], async () => {
     const p = await unwrap(sb.from<Presentation>('presentations').select('*').eq('id', id).maybeSingle());
