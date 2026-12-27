@@ -115,8 +115,26 @@ export function StatsPage() {
         <Card className="lg:col-span-2"><h3 className="mb-3 font-semibold text-royal">Exam history</h3>{d!.attempts.length ? <Bars data={d!.attempts.slice(-14).map((a) => ({ label: a.exam_type[0].toUpperCase(), value: Math.round(a.score_percent) }))} /> : <Empty />}</Card></div></>}</div>;
 }
 
+export function WeeklyPlanPage() {
+  const t = useT(); const { me } = useAuth();
+  const monday = new Date(); monday.setHours(0, 0, 0, 0); monday.setDate(monday.getDate() - ((monday.getDay() + 6) % 7));
+  const start = monday.toISOString().slice(0, 10);
+  const sunday = new Date(monday); sunday.setDate(sunday.getDate() + 6);
+  const end = sunday.toISOString().slice(0, 10);
+  const q = useQuery([me?.profile.id, start], () => unwrap(sb.from<Row[]>('learning_path_items').select('*').gte('scheduled_for', start).lte('scheduled_for', end).order('scheduled_for')));
+  const days = Array.from({ length: 7 }, (_, i) => { const d = new Date(monday); d.setDate(d.getDate() + i); return d.toISOString().slice(0, 10); });
+  return <div><PageHeader title="Weekly Study Plan" sub={start + ' — ' + end} actions={<LinkButton to="/app/path" variant="secondary">Open Learning Path</LinkButton>} />
+    {q.loading ? <Loading /> : q.error ? <ErrorBox message={q.error} /> : <div className="space-y-3">{days.map((day) => {
+      const items = q.data?.filter((x) => x.scheduled_for === day) ?? [];
+      return <Card key={day}><div className="mb-2 flex items-center justify-between"><h3 className="font-semibold text-royal">{new Date(day + 'T12:00:00').toLocaleDateString(undefined, { weekday: 'long', month: 'short', day: 'numeric' })}</h3><Badge tone="gray">{items.length} tasks</Badge></div>
+        {!items.length ? <p className="text-sm text-slate-500">No study tasks scheduled.</p> : <ul className="space-y-2">{items.map((x) => <li key={x.id} className="flex items-center justify-between gap-3 rounded-xl bg-mist/60 px-3 py-2"><span className="min-w-0"><b className="block truncate text-sm">{x.label}</b><span className="text-xs text-slate-500">{x.item_type}</span></span>{x.item_id && (x.item_type === 'lesson' || x.item_type === 'revision') ? <LinkButton size="sm" variant="secondary" to={'/app/courses/lesson/' + x.item_id}>Open</LinkButton> : <LinkButton size="sm" variant="secondary" to="/app/vocabulary">Open</LinkButton>}</li>)}</ul>}
+      </Card>;
+    })}</div>}
+  </div>;
+}
+
 export function AchievementsPage() {
-  const t = useT(); const tr_ = useTr(); const { me } = useAuth();
+  const tr_ = useTr(); const { me } = useAuth();
   const q = useQuery([me?.profile.id], async () => {
     const badges = await unwrap(sb.from<Row[]>('badges').select('*').order('code'));
     const earned = await unwrap(sb.from<Row[]>('user_badges').select('badge_id,awarded_at'));
@@ -130,7 +148,7 @@ export function AchievementsPage() {
         return <Card key={b.id} className={date ? 'ring-1 ring-emerald-300' : 'opacity-75'}>
           <div className="flex items-center gap-3"><span className="grid h-12 w-12 place-items-center rounded-2xl bg-mist text-2xl">{b.icon || '🏅'}</span><div className="min-w-0"><h3 className="font-semibold text-royal">{tr_(b.name_i18n)}</h3><p className="text-xs text-slate-500">{date ? 'Earned ' + new Date(date).toLocaleDateString() : 'Not earned yet'}</p></div></div>
           <p className="mt-3 text-sm text-slate-600">{tr_(b.description_i18n)}</p>
-          {date && <Badge color="green">Earned</Badge>}
+          {date && <Badge tone="green">Earned</Badge>}
         </Card>;
       })}</div>}
   </div>;
