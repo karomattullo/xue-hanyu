@@ -62,7 +62,7 @@ must(/can_access\(v\.access_level\)/.test(pol('video_assets.video_assets_read'))
 must(/video_assets/.test(fn('app.can_read_object')) && !/v\.storage_path/.test(fn('app.can_read_object')), 'videos storage policy must use video_assets');
 const fin = fn('app.finalize_attempt');
 const placementBranch = fin.slice(fin.indexOf("elsif a.exam_type = 'placement'"));
-must(placementBranch.length > 50 && !/student_level_state/.test(placementBranch), 'placement must never change the verified level');
+must(placementBranch.length > 50 && /student_level_state/.test(placementBranch) && /generate_path/.test(placementBranch), 'placement must assign and open the detected HSK level');
 must(/x\.score is not null/.test(fin) && /v_passed := v_pct >= v_thr/.test(fin), 'finalize must score all graded answers and compare unrounded');
 must(/'free_writing','audio_response'/.test(fn('public.submit_exam_attempt')) && /needs_review = true/.test(fn('public.submit_exam_attempt')), 'writing and speaking answers must enter grading');
 must(/rubric_score/.test(fn('public.admin_grade_answer')), 'manual grading must use the rubric');
