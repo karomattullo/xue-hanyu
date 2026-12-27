@@ -109,19 +109,23 @@ export function ExamResult({ id }: { id: string }) {
   if (q.loading) return <Loading />;
   if (q.error || !q.data) return <div className="mx-auto max-w-xl"><Card className="text-center"><h2 className="text-lg font-semibold text-royal">Submitted</h2><p className="my-2 text-slate-600">Your writing and speaking answers are waiting for grading. The result will appear in your exam history once they are graded.</p><LinkButton to="/app/exams">{t('nav.exams')}</LinkButton></Card></div>;
   const a = q.data.attempt; const wrong = q.data.items.filter((i) => i.is_correct === false); const pending = q.data.items.filter((i) => i.score === null);
-  return <div className="mx-auto max-w-3xl"><PageHeader title="Result" sub={t('exam.internal')} />
-    {a.provisional && <div className="mb-4" role="status" data-testid="provisional"><ErrorBox message={`Provisional result: ${a.pending_manual ?? pending.length} writing/speaking answer(s) are not graded yet. Scores and the recommended level will update when they are graded.`} /></div>}
-    <Card className="mb-4 text-center"><div className="text-5xl font-semibold text-royal">{a.score_percent}%</div>
-      {a.passed === true && <p className="mt-2 text-lg text-emerald-700">✅ Passed — next level unlocked</p>}{a.passed === false && <p className="mt-2 text-lg text-cred">Not passed (70% required for a final exam). You can try again tomorrow.</p>}
+  return <div className="mx-auto max-w-3xl">
+    <PageHeader title="Result" sub={t('exam.internal')} />
+    {a.provisional && <div className="mb-4" role="status" data-testid="provisional"><ErrorBox message={`Provisional result: ${a.pending_manual ?? pending.length} writing/speaking answer(s) are not graded yet. The result will update after administrator review.`} /></div>}
+    <Card className="mb-4 text-center">
+      <div className="text-5xl font-semibold text-royal">{a.score_percent}%</div>
+      {a.passed === true && <p className="mt-2 text-lg text-emerald-700">✅ Passed — next level unlocked</p>}
+      {a.passed === false && <p className="mt-2 text-lg text-cred">Not passed (70% required for a final exam). You can try again tomorrow.</p>}
       {a.estimated_level && <div className="mt-2"><p className="text-lg">{a.exam_type === 'placement' ? 'Your HSK level — unlocked:' : 'Recommended level:'} <b>HSK {a.estimated_level}</b>{a.provisional ? ' (provisional)' : ''}</p><p className="mx-auto mt-1 max-w-md text-xs text-slate-600">{t('recommended.note')}</p></div>}
-      {a.score_by_skill && <div className="mt-4 flex flex-wrap justify-center gap-2">{Object.entries(a.score_by_skill).map(([k, v]) => <Badge key={k}>{k}: {v}%</Badge>)}</div>}</Card>
-    {pending.length > 0 && <Card className="mb-4"><h3 className="font-semibold text-royal">Waiting for grading ({pending.length})</h3><p className="text-sm text-slate-600">The administrator grades writing and speaking with a rubric (grammar, vocabulary, sentence structure, relevance).</p>
-
+      {a.score_by_skill && <div className="mt-4 flex flex-wrap justify-center gap-2">{Object.entries(a.score_by_skill).map(([k, v]) => <Badge key={k}>{k}: {v}%</Badge>)}</div>}
+    </Card>
+    {pending.length > 0 && <Card className="mb-4"><h3 className="font-semibold text-royal">Waiting for administrator review ({pending.length})</h3><p className="text-sm text-slate-600">Writing and speaking responses are reviewed by an administrator using the published rubric. No automated evaluation is used.</p></Card>}
     {!!a.weak_topics?.length && <Card className="mb-4" data-testid="weak-topics"><h3 className="font-semibold text-royal">Weak topics to revise</h3><p className="mb-2 text-xs text-slate-500">Detected from your wrong answers (rule-based).</p>
       <ul className="space-y-1 text-sm">{a.weak_topics.map((w, i) => { const l = lessons.data?.find((x) => x.id === w.lesson_id); return <li key={i} className="flex justify-between"><span>{w.topic ?? (l ? tr(l.title_i18n as never) : w.section)} <Badge tone="gray">{w.section}</Badge></span>{w.lesson_id ? <LinkButton size="sm" variant="ghost" to={`/app/courses/lesson/${w.lesson_id}`}>Revise</LinkButton> : <span>{w.wrong} wrong</span>}</li>; })}</ul>
-
+    </Card>}
     <h2 className="mb-2 font-semibold text-royal">Wrong-answer analysis ({wrong.length})</h2>
     {!wrong.length ? <Empty>No wrong answers 🎉</Empty> : <div className="space-y-3">{wrong.map((w, i) => <Card key={i} className="!p-4"><Badge tone="gray">{w.section}</Badge><p className="hanzi mt-1 text-xl">{w.question.prompt.hanzi ?? tr(w.question.prompt.text_i18n as never)}</p>
       <p className="mt-1 text-sm">Your answer: <b>{JSON.stringify(w.answer)}</b></p>{w.correct != null && <p className="text-sm">Correct: <b>{JSON.stringify((w.correct as Row | null)?.answer ?? (w.correct as Row | null)?.answers)}</b></p>}{w.feedback && <p className="mt-1 text-sm text-slate-600">{w.feedback}</p>}{w.explanation && <p className="mt-1 text-sm text-slate-600">{tr(w.explanation as never)}</p>}</Card>)}</div>}
-    <div className="mt-6 flex gap-2"><LinkButton to="/app/exams">{t('nav.exams')}</LinkButton><LinkButton variant="secondary" to="/app/courses">{t('nav.courses')}</LinkButton></div></div>;
+    <div className="mt-6 flex gap-2"><LinkButton to="/app/exams">{t('nav.exams')}</LinkButton><LinkButton variant="secondary" to="/app/courses">{t('nav.courses')}</LinkButton></div>
+  </div>;
 }
