@@ -14,14 +14,59 @@ export function VideosPage() {
   const q = useQuery([lvl], async () => {
     let b = sb.from<Row[]>('video_lessons').select('*').eq('status', 'published').order('sort_order');
     if (lvl) b = b.eq('level_id', lvl);
-    return { videos: await unwrap(b), prog: await unwrap(sb.from<Row[]>('video_progress').select('video_id,completed,position_seconds')) };
+    return { videos: await unwrap(b), prog: await unwrap(sb.from<Row[]>('video_progress').select('video_id,completed,position_seconds')), unlocks: await unwrap(sb.from<Row[]>('video_xp_unlocks').select('video_id,expires_at').gt('expires_at', new Date().toISOString())) };
   });
   return <div><PageHeader title={t('nav.videos')} actions={<Select aria-label="Level" value={lvl} onChange={(e) => setLvl(e.target.value)}><option value="">All levels</option>{levels.data?.map((l) => <option key={l.id} value={l.id}>{tr_(l.name_i18n)}</option>)}</Select>} />
     {q.loading ? <Loading /> : q.error ? <ErrorBox message={q.error} /> : !q.data?.videos.length ? <Empty>No video lessons published yet.</Empty> :
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{q.data.videos.map((v) => { const locked = v.access_level === 'premium' && !isPremium; const p = q.data!.prog.find((x) => x.video_id === v.id);
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{q.data.videos.map((v) => { const unlocked = q.data!.unlocks.some((x) => x.video_id === v.id); const locked = v.access_level === 'premium' && !isPremium && !unlocked; const p = q.data!.prog.find((x) => x.video_id === v.id);
         return <Card key={v.id} className="flex flex-col"><div className="mb-3 grid aspect-video place-items-center rounded-xl bg-royal text-4xl text-white">{locked ? '🔒' : p?.completed ? '✅' : '▶'}</div>
           <div className="flex items-start justify-between gap-2"><h3 className="font-semibold text-royal">{tr_(v.title_i18n)}</h3>{v.is_demo && <DemoBadge />}</div><p className="text-sm text-slate-600">{tr_(v.description_i18n)}</p>
-          <div className="mt-auto flex items-center justify-between pt-3"><Badge tone={v.access_level === 'premium' ? 'red' : 'green'}>{v.access_level === 'premium' ? 'Premium' : t('common.free')}</Badge>{locked ? <LinkButton size="sm" variant="red" to="/app/premium">{t('common.getpremium')}</LinkButton> : <LinkButton size="sm" to={`/app/videos/${v.id}`}>{t('common.open')}</LinkButton>}</div></Card>; })}</div>}</div>;
+          <div className="mt-auto flex items-center justify-between pt-3"><Badge tone={v.access_level === 'premium' ? 'red' : 'green'}>{v.access_level === 'premium' ? 'Premium' : t('common.free')}</Badge>{locked ? <LinkButton size="sm" variant="secondary" to={isPremium ? '/app/premium' : '/app/rewards'}>{isPremium ? t('common.getpremium') : 'Unlock with XP'}</LinkButton> : <LinkButton size="sm" to={`/app/videos/${v.id}`}>{t('common.open')}</LinkButton>}</div></Card>; })}</div>}</div>;
+}
+
+export function RewardsShopPage() {
+  const { isPremium } = useAuth();
+  const q = useQuery(['rewards-shop'], async () => {
+    const [videos, unlocks, balance, costRow, hoursRow] = await Promise.all([
+      unwrap(sb.from<Row[]>('video_lessons').select('id,title_i18n,description_i18n,level_id,access_level').eq('status', 'published').order('sort_order')),
+      unwrap(sb.from<Row[]>('video_xp_unlocks').select('video_id,expires_at').gt('expires_at', new Date().toISOString())),
+      unwrap(sb.rpc<number>('my_xp_balance')),
+      unwrap(sb.from<Row>('app_settings').select('value').eq('key', 'xp.video_unlock_cost').maybeSingle()),
+      unwrap(sb.from<Row>('app_settings').select('value').eq('key', 'xp.video_unlock_hours').maybeSingle()),
+    ]);
+    return { videos, unlocks, balance, cost: Number(costRow?.value ?? 500), hours: Number(hoursRow?.value ?? 24) };
+  });
+  async function unlock(videoId: string) {
+    try {
+      const result = await unwrap(sb.rpc<Row>('unlock_video_with_xp', { p_video: videoId }));
+      toast(result.already_accessible ? 'This video is already included in your access.' : result.already_unlocked ? 'This video is already unlocked.' : 'Video unlocked temporarily.', 'ok');
+      q.reload();
+    } catch (e) {
+      const message = errText(e);
+      if (message.includes('INSUFFICIENT_XP')) toast('Not enough XP for this reward.', 'err');
+      else if (message.includes('ACTIVE_VIDEO_UNLOCK_EXISTS')) toast('You already have one active video unlock. Wait until it expires.', 'err');
+      else toast(message, 'err');
+    }
+  }
+  const active = q.data?.unlocks[0];
+  return <div><PageHeader title="Rewards Shop" sub="Use XP to temporarily unlock one video lesson." />
+    {q.loading ? <Loading /> : q.error ? <ErrorBox message={q.error} /> : <div className="space-y-4">
+      <Card className="flex flex-wrap items-center justify-between gap-3"><div><p className="text-xs uppercase tracking-wide text-slate-500">Available balance</p><p className="text-3xl font-semibold text-royal">{q.data!.balance.toLocaleString()} XP</p></div><div className="text-right text-sm text-slate-600">Video unlock: <b>{q.data!.cost} XP</b><br/>Access duration: <b>{q.data!.hours} hours</b></div></Card>
+      {isPremium && <Card><Badge tone="green">Pro active</Badge><p className="mt-2 text-sm text-slate-600">All video lessons are already included in Pro. XP is not required to watch them.</p></Card>}
+      {!isPremium && active && <Card><Badge tone="blue">Active reward</Badge><p className="mt-2 text-sm">One video is currently unlocked until {new Date(active.expires_at).toLocaleString()}. A new video can be unlocked after this reward expires.</p><LinkButton className="mt-2" to={'/app/videos/' + active.video_id}>Watch unlocked video</LinkButton></Card>}
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{q.data!.videos.map((v) => {
+        const current = q.data!.unlocks.find((x) => x.video_id === v.id);
+        const free = v.access_level === 'free';
+        return <Card key={v.id} className="flex flex-col gap-2"><h3 className="font-semibold text-royal">{v.title_i18n?.tg ?? v.title_i18n?.ru ?? v.title_i18n?.en ?? 'Video lesson'}</h3>
+          <p className="text-sm text-slate-500">{v.description_i18n?.tg ?? v.description_i18n?.ru ?? v.description_i18n?.en ?? ''}</p>
+          <div className="mt-auto pt-2">{isPremium || free ? <LinkButton size="sm" to={'/app/videos/' + v.id}>Watch video</LinkButton>
+            : current ? <LinkButton size="sm" to={'/app/videos/' + v.id}>Watch · active</LinkButton>
+            : active ? <Button size="sm" disabled>Available after current unlock expires</Button>
+            : <Button size="sm" disabled={q.data!.balance < q.data!.cost} onClick={() => unlock(v.id)}>Unlock for {q.data!.cost} XP</Button>}</div>
+        </Card>;
+      })}</div>
+    </div>}
+  </div>;
 }
 
 export function VideoPage() {
