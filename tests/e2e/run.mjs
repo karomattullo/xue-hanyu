@@ -68,14 +68,14 @@ await test('wrong password shows an error', async (page) => {
 });
 await test('free student: courses, locked premium lesson, lesson completion', async (page) => {
   await login(page, 'newstudent@test.dev', 'LongEnough-123'); await page.goto(BASE + '/app/courses');
-  await page.getByRole('heading', { name: 'Demo Course' }).waitFor(); assert.ok(await page.getByText('Premium lesson').isVisible());
+  await page.getByRole('heading', { name: '示范课程' }).waitFor(); assert.ok(await page.getByText('Premium lesson').isVisible());
   await page.getByText('Free lesson').click(); await page.getByRole('tab', { name: /Vocabulary/ }).waitFor(); await page.getByText('你好').waitFor();
   await page.getByRole('button', { name: /Mark lesson complete/ }).click(); await page.getByText('✓ Completed').waitFor();
   await page.goto(BASE + '/app/courses/lesson/l2'); await page.getByText('This content is part of Premium').waitFor();
 });
 await test('presentation viewer: renders slides, navigation, keyboard, fullscreen', async (page) => {
   await login(page, 'newstudent@test.dev', 'LongEnough-123'); await page.goto(BASE + '/app/courses/lesson/l1');
-  await page.getByRole('tab', { name: 'Slides' }).click(); await page.getByText('Free slides').waitFor();
+  await page.getByRole('tab', { name: 'Slides' }).click(); await page.getByText('免费课件').waitFor();
   assert.ok(await page.getByRole('link', { name: /Get Premium/ }).count() >= 1, 'premium deck shows a lock/upgrade button');
   await page.getByRole('link', { name: 'Open' }).first().click(); await page.getByTestId('pdf-viewer').waitFor();
   await page.waitForFunction(() => { const c = document.querySelector('canvas[aria-label^="Slide"]'); return c && c.width > 100 && !c.classList.contains('hidden'); }, null, { timeout: 15000 });
@@ -124,7 +124,7 @@ await test('admin: dashboard, create a course, verify a payment', async (page) =
 });
 await test('admin: upload a presentation (PDF accepted, spoofed file rejected)', async (page) => {
   await login(page, 'admin@test.dev', 'AdminPass-12345'); await page.goto(BASE + '/admin/presentations');
-  await page.getByRole('combobox').selectOption(await page.locator('select option', { hasText: /Free lesson/ }).first().getAttribute('value')); await page.getByText('Free slides').waitFor();
+  await page.getByRole('combobox').selectOption(await page.locator('select option', { hasText: /Free lesson/ }).first().getAttribute('value')); await page.getByText('免费课件').waitFor();
   await page.getByRole('button', { name: /New presentation/ }).click(); await page.getByRole('dialog').locator('input').first().fill('Uploaded deck');
   await page.getByRole('dialog').getByRole('button', { name: 'Save' }).click(); await page.getByText('Uploaded deck').waitFor();
   const good = '/tmp/e2e-good.pdf'; fs.writeFileSync(good, mock.pdf); const bad = '/tmp/e2e-bad.pdf'; fs.writeFileSync(bad, 'MZ this is not a pdf');
