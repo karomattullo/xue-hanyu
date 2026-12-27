@@ -88,7 +88,7 @@ export function LearningPath() {
         <div className="space-y-2">{items.map((i) => <Card key={i.id} className="flex items-center justify-between !p-3"><span>{i.item_type === 'revision' ? '🔁' : done.data?.has(i.item_id ?? '') ? '✅' : i.item_type === 'review' ? '🔁' : '📘'} {i.label}</span>
           <LinkButton size="sm" variant="secondary" to={i.item_type === 'lesson' || i.item_type === 'revision' ? `/app/courses/lesson/${i.item_id}` : '/app/vocabulary'}>{t('common.open')}</LinkButton></Card>)}</div></div>)}
     <Card className="mt-6"><h3 className="mb-2 font-semibold text-royal">AI recommendations</h3>
-      {caps.ai ? <><Button variant="secondary" size="sm" onClick={ask} disabled={aiBusy}>{aiBusy ? 'Creating plan…' : 'Ask AI coach'}</Button>{rec && <p className="mt-3 whitespace-pre-wrap text-sm">{rec}</p>}</> : <NotConfigured what="AI provider (AI_CHAT_PROVIDER, CF_ACCOUNT_ID, CF_API_TOKEN, AI_CHAT_MODEL)" />}</Card></div>;
+      {caps.ai ? <><Button variant="secondary" size="sm" onClick={ask} disabled={aiBusy}>{aiBusy ? 'Creating plan…' : 'Ask AI coach'}</Button>{rec && <p className="mt-3 whitespace-pre-wrap text-sm">{rec}</p>}</> : <NotConfigured what="AI provider (AI_CHAT_PROVIDER, AI_CHAT_MODEL and provider API key)" />}</Card></div>;
 }
 
 export function Courses() {
