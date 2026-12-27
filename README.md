@@ -45,7 +45,7 @@ Speaking analysis = speech-to-text transcript, transcript-vs-target match, and g
 Student presses Get Premium → WhatsApp `https://wa.me/992757543300` with a request code → pays Alif Mobi **757543300** → sends receipt → Super Admin verifies in Admin → Payments → activates (30 days from activation). **AI Teacher, Writing and Speaking are Premium-only** (enforced by RLS and Edge Functions on every request; expiry is immediate). Library is Premium; the first two videos are Free. Exams and placement remain available to everyone (writing there is graded by the administrator's rubric).
 
 ## 5. Curriculum and dictionary
-The HSK 3.0 (2025) dictionary contains 5,400 words across levels 1–6. It is searchable by Hanzi, Pinyin, English meaning, and HSK level. Course lessons, grammar, exercises, exam questions, and presentations remain intentionally empty until reviewed content is prepared.
+The HSK 3.0 (2025) source lists 5,400 entries across levels 1–6; the app stores 5,399 unique dictionary entries after merging one duplicate item. It is searchable by Hanzi, Pinyin, English meaning, and HSK level. Course lessons, grammar, exercises, exam questions, and presentations remain intentionally empty until reviewed content is prepared.
 
 Dictionary data attribution:
 - HSK vocabulary dataset: https://github.com/marpalo/hsk-vocabulary-dataset (CC BY 4.0).
