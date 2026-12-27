@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { sb, unwrap } from '../lib/supabase';
 import { errText, fnError, toast, useQuery } from '../lib/query';
 import { CRITERIA, CRITERION_LABEL } from '../lib/grading';
-import { useT, useTr, useLang, tr } from '../lib/i18n';
+import { learningText as tr, useT, useLearningText as useTr } from '../lib/i18n';
 import { useAuth, useCapabilities } from '../lib/auth';
 import { useParams } from '../lib/router';
 import { Badge, Button, Card, Empty, ErrorBox, Loading, LinkButton, LockBanner, NotConfigured, PageHeader, PremiumGate, ProgressBar, Select, TextArea, cn, speak } from '../components/ui';
@@ -41,7 +41,7 @@ export function Recorder({ onDone }: { onDone: (b: Blob) => void }) {
 const typeLabel: Record<string, string> = { single_choice: 'Choose one', true_false: 'True / False', fill_blank: 'Fill in', ordering: 'Arrange', short_text: 'Short answer', dictation: 'Dictation', free_writing: 'Writing', audio_response: 'Speaking' };
 
 export function QuestionView({ q, value, onChange, pinyin, result }: { q: Question; value: unknown; onChange: (v: unknown) => void; pinyin: boolean; result?: { correct?: boolean; manual?: boolean; correct_answer?: unknown; explanation?: Record<string, string> } }) {
-  const tr_ = useTr(); const lang = useLang(); const p = q.prompt;
+  const tr_ = useTr(); const p = q.prompt;
   const opts = q.options ?? [];
   const chosen = Array.isArray(value) ? (value as string[]) : [];
   return <Card className={cn('space-y-3', result && (result.manual ? '' : result.correct ? 'ring-emerald-400' : 'ring-cred/50'))}>
@@ -57,7 +57,7 @@ export function QuestionView({ q, value, onChange, pinyin, result }: { q: Questi
     {q.type === 'free_writing' && <TextArea aria-label="Your text" value={(value as string) ?? ''} onChange={(e) => onChange(e.target.value)} maxLength={3000} className="hanzi" />}
     {q.type === 'audio_response' && <Recorder onDone={(b) => onChange(b)} />}
     {result && !result.manual && !result.correct && result.correct_answer != null && <p className="text-sm text-slate-600">Correct answer: <b className="hanzi">{JSON.stringify((result.correct_answer as Record<string, unknown>).answer ?? (result.correct_answer as Record<string, unknown>).answers)}</b></p>}
-    {result?.explanation && <p className="rounded-lg bg-mist/70 p-2 text-sm">{tr(result.explanation as never, lang)}</p>}</Card>;
+    {result?.explanation && <p className="rounded-lg bg-mist/70 p-2 text-sm">{tr(result.explanation as never)}</p>}</Card>;
 }
 
 interface WritingFb { rubric: Record<string, number>; comments?: Record<string, string>; corrected?: string | null; summary?: string | null; provider?: string; model?: string }
