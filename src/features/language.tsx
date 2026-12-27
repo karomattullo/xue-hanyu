@@ -123,11 +123,12 @@ export function DictionaryPage() {
   const favs = useQuery(['dfavs', term], async () => new Set((await unwrap(sb.from<{ target_id: string }[]>('favorites').select('target_id').eq('target_type', 'dictionary'))).map((f) => f.target_id)));
   const res = useQuery([term, hskLevel], async () => {
     const s = term.replace(/[,()*%]/g, ' ').trim(); const p = plainPinyin(s).replace(/\\s+/g, '');
-    const conds = [`hanzi.ilike.*${s}*`, `pinyin_plain.ilike.*${p || s}*`, ...['en', 'ru', 'tg'].map((l) => `translations->>${l}.ilike.*${s}*`)];
+    const conds = s ? [`hanzi.ilike.*${s}*`, `pinyin_plain.ilike.*${p || s}*`, ...['en', 'ru', 'tg'].map((l) => `translations->>${l}.ilike.*${s}*`)] : [];
     const base = sb.from<Dict[]>('dictionary_entries').select('*');
     const filtered = hskLevel ? base.eq('hsk_level', Number(hskLevel)) : base;
-    return unwrap(filtered.or(conds.join(',')).order('hsk_level').limit(40));
-  }, term.length > 0);  async function search(v: string) { const s = v.trim(); if (!s) return; setTerm(s); setText(s); if (me) await sb.from('search_history').insert({ user_id: me.profile.id, query: s.slice(0, 100) }); }
+    const matched = conds.length ? filtered.or(conds.join(',')) : filtered;
+    return unwrap(matched.order('hanzi').limit(40));
+  }, term.length > 0 || hskLevel.length > 0);  async function search(v: string) { const s = v.trim(); if (!s) return; setTerm(s); setText(s); if (me) await sb.from('search_history').insert({ user_id: me.profile.id, query: s.slice(0, 100) }); }
   async function fav(id: string) {
     const on = favs.data?.has(id);
     const r = on ? await sb.from('favorites').delete().match({ user_id: me!.profile.id, target_type: 'dictionary', target_id: id }) : await sb.from('favorites').insert({ user_id: me!.profile.id, target_type: 'dictionary', target_id: id });
@@ -138,7 +139,7 @@ export function DictionaryPage() {
     if (!speak(e.hanzi)) toast('No pronunciation audio available', 'err');
   }
   return <div><PageHeader title={t('nav.dictionary')} sub="Search by Hanzi, Pinyin (with or without tones) or a translation." />
-    <p className="mb-3 text-xs text-slate-500">HSK 3.0 (2025) · 5,400 words · English definitions: CC-CEDICT (CC BY-SA 4.0).</p>
+    <p className="mb-3 text-xs text-slate-500">HSK 3.0 (2025) · 5,399 unique words · English definitions: CC-CEDICT (CC BY-SA 4.0).</p>
     <div className="mb-4 flex flex-wrap gap-2"><form className="flex min-w-0 flex-1 gap-2" onSubmit={(e) => { e.preventDefault(); search(text); }}><Input aria-label="Search" placeholder="你好 / nihao / hello" value={text} onChange={(e) => setText(e.target.value)} /><Button>{t('common.search')}</Button></form>
       <Select aria-label="HSK level" value={hskLevel} onChange={(e) => setHskLevel(e.target.value)}><option value="">All HSK levels</option>{[1, 2, 3, 4, 5, 6].map((level) => <option key={level} value={String(level)}>HSK {level}</option>)}</Select>
     </div>
