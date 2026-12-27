@@ -2,6 +2,8 @@ name: Deploy test website
 
 on:
   workflow_dispatch:
+  push:
+    branches: [main]
 
 permissions:
   contents: read
