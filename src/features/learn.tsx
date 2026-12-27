@@ -165,7 +165,7 @@ export function DailyChallengePage() {
 }
 
 export function MistakeNotebook() {
-  const t = useT(); const tr_ = useTr(); const { me } = useAuth();
+  const tr_ = useTr(); const { me } = useAuth();
   const q = useQuery([me?.profile.id], async () => {
     const mistakes = await unwrap(sb.from<any[]>('mistake_history').select('*').order('last_wrong_at', { ascending: false }).limit(100));
     const qids = [...new Set(mistakes.map((m) => m.question_id).filter(Boolean))] as string[];
