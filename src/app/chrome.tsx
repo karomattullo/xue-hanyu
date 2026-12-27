@@ -44,8 +44,8 @@ export function StudentShell({ children }: { children: ReactNode }) {
   });
   const active = (to: string) => (to === '/app' ? path === '/app' : path.startsWith(to));
   return (
-    <div className="min-h-screen bg-[#F7FAFE]">
-      <header className="sticky top-0 z-30 flex items-center justify-between gap-2 border-b border-royal/10 bg-white/85 px-3 py-2.5 backdrop-blur-xl sm:px-4">
+    <div className="min-h-screen bg-[#F5F8FD] text-ink">
+      <header className="sticky top-0 z-30 flex items-center justify-between gap-2 border-b border-royal/10 bg-white/90 px-3 py-3 shadow-[0_5px_24px_-22px_rgba(18,59,114,.5)] backdrop-blur-2xl sm:px-6">
         <Logo compact />
         <div className="flex min-w-0 items-center gap-1 sm:gap-2">
           {isPremium ? <Badge tone="green">Premium</Badge> : <Link to="/app/premium" className="hidden rounded-full bg-cred px-3 py-1.5 text-sm font-medium text-white sm:block">{t('common.getpremium')}</Link>}
@@ -55,14 +55,14 @@ export function StudentShell({ children }: { children: ReactNode }) {
           <Button variant="ghost" size="sm" onClick={async () => { await signOut(); navigate('/'); }}>{t('nav.logout')}</Button>
         </div>
       </header>
-      <div className="mx-auto flex max-w-7xl gap-6 px-3 pb-24 pt-4 sm:px-6 lg:pb-8">
-        <nav aria-label="Main" className="sticky top-16 hidden h-[calc(100vh-5rem)] w-60 shrink-0 overflow-y-auto lg:block">
-          {NAV.map((n) => <Link key={n.to} to={n.to} className={cn('flex items-center gap-3 rounded-xl px-3 py-2 text-[15px] transition', active(n.to) ? 'bg-royal text-white' : 'text-slate-700 hover:bg-mist')}><span className="hanzi w-5 text-center">{n.icon}</span>{t(n.key)}</Link>)}
+      <div className="mx-auto flex max-w-[1480px] gap-7 px-3 pb-24 pt-5 sm:px-6 lg:px-8 lg:pb-10 lg:pt-7">
+        <nav aria-label="Main" className="sticky top-20 hidden h-[calc(100vh-6rem)] w-[250px] shrink-0 overflow-y-auto rounded-[26px] border border-royal/8 bg-white/90 p-3 shadow-[0_16px_44px_-36px_rgba(18,59,114,.4)] lg:block">
+          {NAV.map((n) => <Link key={n.to} to={n.to} className={cn('mb-1 flex items-center gap-3 rounded-xl px-3 py-2.5 text-[14px] font-medium transition', active(n.to) ? 'bg-royal text-white shadow-md shadow-royal/15' : 'text-slate-600 hover:bg-mist hover:text-royal')}><span className="hanzi w-5 text-center">{n.icon}</span>{t(n.key)}</Link>)}
           <Link to="/app/leaderboard" className="mt-2 flex items-center gap-3 rounded-xl px-3 py-2 text-[15px] text-slate-700 hover:bg-mist"><span className="w-5 text-center">🏆</span>{t('nav.leaderboard')}</Link>
         </nav>
         <main className="min-w-0 flex-1 fade-in">{children}</main>
       </div>
-      <nav aria-label="Tabs" className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-royal/10 bg-white/90 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl lg:hidden">
+      <nav aria-label="Tabs" className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-royal/10 bg-white/95 pb-[env(safe-area-inset-bottom)] shadow-[0_-12px_35px_-28px_rgba(18,59,114,.45)] backdrop-blur-2xl lg:hidden">
         {NAV.filter((n) => TABS.includes(n.to)).map((n) => <Link key={n.to} to={n.to} className={cn('flex flex-col items-center gap-0.5 py-2 text-[11px]', active(n.to) ? 'text-royal font-semibold' : 'text-slate-500')}><span className="hanzi text-lg">{n.icon}</span>{t(n.key).split(' ')[0]}</Link>)}
         <button onClick={() => setMore(true)} className="flex flex-col items-center gap-0.5 py-2 text-[11px] text-slate-500"><span className="text-lg">☰</span>{t('nav.more')}</button>
       </nav>
