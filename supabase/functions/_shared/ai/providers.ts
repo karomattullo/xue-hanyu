@@ -10,8 +10,11 @@ const unb64 = (s: string) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
 /** Maps HTTP failures to stable error codes. Messages never include credentials. */
 export function mapHttpError(provider: string, status: number, body: string): AIError {
   const snippet = body.replace(/\s+/g, ' ').slice(0, 200);
-  if (status === 429 || /neurons|quota|rate limit|4006|3040/i.test(snippet)) return new AIError('PROVIDER_QUOTA', `${provider}: capacity or free quota exhausted (Workers AI free pool resets 00:00 UTC)`, 503);
-  if (status === 403 && /5035/.test(snippet)) return new AIError('PROVIDER_UNAVAILABLE', `${provider}: this model needs a paid plan; choose a model available on the free plan`, 503);
+  if (status === 429 || /neurons|quota|rate limit|4006|3040/i.test(snippet)) {
+    const detail = provider === 'workers-ai' ? 'Workers AI capacity or free quota exhausted; its free pool resets at 00:00 UTC' : 'provider rate or usage limit reached';
+    return new AIError('PROVIDER_QUOTA', `${provider}: ${detail}`, 503);
+  }
+  if (provider === 'workers-ai' && status === 403 && /5035/.test(snippet)) return new AIError('PROVIDER_UNAVAILABLE', `${provider}: this model needs a paid plan; choose a model available on the free plan`, 503);
   if (status === 410 || /5028/.test(snippet)) return new AIError('PROVIDER_UNAVAILABLE', `${provider}: this model was removed by the provider; configure a different model`, 503);
   if (status === 401 || status === 403) return new AIError('PROVIDER_UNAVAILABLE', `${provider}: credentials rejected`, 503);
   return new AIError('PROVIDER_UNAVAILABLE', `${provider}: HTTP ${status}`, 503);
@@ -30,7 +33,12 @@ const cfHeaders = (env: Env) => ({ Authorization: `Bearer ${env.CF_API_TOKEN}`, 
 function textOf(j: any): string | null {
   const r = j?.result ?? j;
   const t = r?.response ?? r?.choices?.[0]?.message?.content ?? r?.output_text ?? r?.message?.content;
-  return typeof t === 'string' ? t : null;
+  if (typeof t === 'string') return t;
+  if (Array.isArray(t)) {
+    const joined = t.map((part: any) => typeof part === 'string' ? part : typeof part?.text === 'string' ? part.text : '').filter(Boolean).join('\n');
+    return joined || null;
+  }
+  return null;
 }
 
 // ---------- chat ----------
@@ -55,6 +63,22 @@ export function openaiCompatibleChat(env: Env, f: FetchFn = fetch): ChatProvider
     const headers: Record<string, string> = { 'content-type': 'application/json' }; if (env.AI_API_KEY) headers.Authorization = `Bearer ${env.AI_API_KEY}`;
     const r = await call(f, 'openai-compatible', `${base}/chat/completions`, { method: 'POST', headers, body: JSON.stringify({ model, messages, max_tokens: o.maxTokens, temperature: o.temperature ?? 0.3 }) });
     const t = textOf(await r.json()); if (!t) throw new AIError('BAD_RESPONSE', 'openai-compatible: empty response'); return t;
+  } };
+}
+
+
+/** Google Gemini Developer API through its official OpenAI-compatible Chat Completions endpoint. */
+export function geminiChat(env: Env, f: FetchFn = fetch): ChatProvider {
+  need(env, 'AI_API_KEY', 'AI_CHAT_MODEL'); const model = env.AI_CHAT_MODEL!;
+  return { id: 'gemini', model, async chat(messages, o) {
+    const r = await call(f, 'gemini', 'https://generativelanguage.googleapis.com/v1beta/openai/chat/completions', {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${env.AI_API_KEY}`, 'content-type': 'application/json' },
+      body: JSON.stringify({ model, messages, max_tokens: o.maxTokens, temperature: o.temperature ?? 0.3 }),
+    });
+    const t = textOf(await r.json());
+    if (!t?.trim()) throw new AIError('BAD_RESPONSE', 'gemini: empty response');
+    return t.trim();
   } };
 }
 
@@ -103,7 +127,7 @@ function build<T>(kind: string | undefined, table: Record<string, () => T>): T |
   const make = table[kind]; if (!make) throw new AIError('NOT_CONFIGURED', `unknown provider "${kind}"`, 501);
   return make();
 }
-export const getChat = (env: Env, f?: FetchFn) => build<ChatProvider>(env.AI_CHAT_PROVIDER, { 'workers-ai': () => workersAiChat(env, f), ollama: () => ollamaChat(env, f), 'openai-compatible': () => openaiCompatibleChat(env, f) });
+export const getChat = (env: Env, f?: FetchFn) => build<ChatProvider>(env.AI_CHAT_PROVIDER, { 'workers-ai': () => workersAiChat(env, f), gemini: () => geminiChat(env, f), ollama: () => ollamaChat(env, f), 'openai-compatible': () => openaiCompatibleChat(env, f) });
 export const getStt = (env: Env, f?: FetchFn) => build<SttProvider>(env.STT_PROVIDER, { 'workers-ai': () => workersAiStt(env, f), 'openai-compatible': () => openaiCompatibleStt(env, f) });
 export const getTts = (env: Env, f?: FetchFn) => build<TtsProvider>(env.TTS_PROVIDER, { http: () => httpTts(env, f), 'workers-ai': () => workersAiTts(env, f) });
 

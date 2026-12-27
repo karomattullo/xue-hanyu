@@ -61,7 +61,7 @@ export function Dashboard() {
 
 export function LearningPath() {
   const t = useT(); const { me } = useAuth(); const caps = useCapabilities(); const done = useCompleted();
-  const [rec, setRec] = useState(''); const [busy, setBusy] = useState(false);
+  const [rec, setRec] = useState(''); const [busy, setBusy] = useState(false); const [aiBusy, setAiBusy] = useState(false);
   const q = useQuery([me?.profile.id], async () => {
     const path = await unwrap(sb.from<{ id: string; generated_by: string; rationale: string }>('learning_paths').select('*').eq('status', 'active').maybeSingle());
     const items = path ? await unwrap(sb.from<{ id: string; label: string; item_type: string; item_id: string | null; scheduled_for: string }[]>('learning_path_items').select('*').eq('path_id', path.id).order('scheduled_for').order('position')) : [];
@@ -70,8 +70,14 @@ export function LearningPath() {
   });
   async function gen() { setBusy(true); try { await unwrap(sb.rpc('generate_learning_path')); toast('Path updated'); q.reload(); } catch (e) { toast(errText(e), 'err'); } setBusy(false); }
   async function ask() {
-    const { data, error } = await sb.functions.invoke<{ recommendations: string }>('ai', { task: 'recommend' });
-    if (error) toast(errText(new Error(error.code ?? error.message)), 'err'); else setRec(data?.recommendations ?? '');
+    if (aiBusy) return;
+    setAiBusy(true);
+    try {
+      const { data, error } = await sb.functions.invoke<{ recommendations: string }>('ai', { task: 'recommend' });
+      if (error) toast(errText(new Error(error.code ?? error.message)), 'err');
+      else setRec(data?.recommendations?.trim() || 'No recommendations were returned. Please try again.');
+    } catch (e) { toast(errText(e), 'err'); }
+    finally { setAiBusy(false); }
   }
   const grouped = new Map<string, NonNullable<typeof q.data>['items']>();
   q.data?.items.forEach((i) => grouped.set(i.scheduled_for, [...(grouped.get(i.scheduled_for) ?? []), i]));
@@ -82,7 +88,7 @@ export function LearningPath() {
         <div className="space-y-2">{items.map((i) => <Card key={i.id} className="flex items-center justify-between !p-3"><span>{i.item_type === 'revision' ? '🔁' : done.data?.has(i.item_id ?? '') ? '✅' : i.item_type === 'review' ? '🔁' : '📘'} {i.label}</span>
           <LinkButton size="sm" variant="secondary" to={i.item_type === 'lesson' || i.item_type === 'revision' ? `/app/courses/lesson/${i.item_id}` : '/app/vocabulary'}>{t('common.open')}</LinkButton></Card>)}</div></div>)}
     <Card className="mt-6"><h3 className="mb-2 font-semibold text-royal">AI recommendations</h3>
-      {caps.ai ? <><Button variant="secondary" size="sm" onClick={ask}>Ask AI coach</Button>{rec && <p className="mt-3 whitespace-pre-wrap text-sm">{rec}</p>}</> : <NotConfigured what="AI provider (AI_PROVIDER, AI_API_KEY, AI_MODEL)" />}</Card></div>;
+      {caps.ai ? <><Button variant="secondary" size="sm" onClick={ask} disabled={aiBusy}>{aiBusy ? 'Creating plan…' : 'Ask AI coach'}</Button>{rec && <p className="mt-3 whitespace-pre-wrap text-sm">{rec}</p>}</> : <NotConfigured what="AI provider (AI_CHAT_PROVIDER, AI_CHAT_MODEL and provider API key)" />}</Card></div>;
 }
 
 export function Courses() {

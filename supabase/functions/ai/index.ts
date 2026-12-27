@@ -130,10 +130,38 @@ Deno.serve(async (req) => {
     }
 
     if (task === 'recommend' || task === 'plan') {
-      const { data: lp } = await db.from('learning_profiles').select('skill_scores,weaknesses,estimated_level').eq('user_id', user.id).maybeSingle();
-      const { data: us } = await db.from('user_stats').select('xp_total,streak_current').eq('user_id', user.id).maybeSingle();
-      const out = await provider.chat([{ role: 'system', content: `You are a study coach for a Chinese learner. Give 3-5 short, concrete recommendations in ${lang} based only on the data given.` }, { role: 'user', content: JSON.stringify({ lp, us }) }], { maxTokens: 400 });
-      return json(req, { recommendations: out });
+      const { data: lp, error: lpError } = await db.from('learning_profiles').select('skill_scores,weaknesses,estimated_level').eq('user_id', user.id).maybeSingle();
+      const { data: us, error: statsError } = await db.from('user_stats').select('xp_total,streak_current').eq('user_id', user.id).maybeSingle();
+      if (lpError || statsError) {
+        console.error('study plan context error', lpError?.message ?? statsError?.message ?? 'unknown');
+        return json(req, { error: 'PLAN_CONTEXT_UNAVAILABLE', message: 'Could not load your learning progress. Please try again.' }, 503);
+      }
+      const contextData = { learning_profile: lp ?? null, statistics: us ?? null };
+      const system = `You are a practical Chinese-language study coach. Reply in ${lang}. Give exactly 5 short, actionable steps for the next 7 days. Use only the supplied progress data; never invent completed lessons, weaknesses, scores, or an HSK level. If data is missing, say so and give beginner-safe study actions.`;
+      let out = '';
+      try {
+        out = await provider.chat([{ role: 'system', content: system }, { role: 'user', content: JSON.stringify(contextData) }], { maxTokens: 600, temperature: 0.2 });
+      } catch (e) {
+        if (!(e instanceof AIError) || e.code !== 'BAD_RESPONSE') throw e;
+      }
+      if (!out.trim()) {
+        try {
+          out = await provider.chat([{ role: 'system', content: `In ${lang}, give 5 concise Chinese study actions for the next 7 days. Do not use JSON. Do not invent learner progress.` }, { role: 'user', content: JSON.stringify(contextData) }], { maxTokens: 500, temperature: 0.1 });
+        } catch (e) {
+          if (!(e instanceof AIError) || e.code !== 'BAD_RESPONSE') throw e;
+        }
+      }
+      if (!out.trim()) {
+        const weak = Array.isArray(lp?.weaknesses) ? lp.weaknesses.filter((x: unknown) => typeof x === 'string').slice(0, 3) : [];
+        const level = Number.isInteger(lp?.estimated_level) ? lp.estimated_level : null;
+        const fallback = lang === 'ru'
+          ? [`AI пока не сформировал персональный ответ. Вот безопасный план на 7 дней${level ? ` для HSK ${level}` : ''}:`, '1. Ежедневно повторяй 10–15 знакомых слов.', '2. Занимайся аудированием 10 минут и повторяй услышанные фразы.', '3. Прочитай короткий текст и выпиши новые слова.', '4. Составь 5 собственных предложений на китайском.', weak.length ? `5. Удели дополнительное внимание: ${weak.join(', ')}.` : '5. Повтори изученную грамматику и проверь себя небольшим упражнением.']
+          : lang === 'zh'
+          ? [`AI 暂时没有生成个性化回答。以下是 7 天学习建议${level ? `（HSK ${level}）` : ''}：`, '1. 每天复习 10–15 个学过的词语。', '2. 听中文 10 分钟，并跟读句子。', '3. 阅读一篇短文，记录新词。', '4. 用中文写 5 个自己的句子。', weak.length ? `5. 多练习这些方面：${weak.join('、')}。` : '5. 复习学过的语法，并完成一道练习。']
+          : [`AI ҳоло нақшаи шахсиро омода накард. Ин нақшаи эҳтиётӣ барои 7 рӯз аст${level ? ` (HSK ${level})` : ''}:`, '1. Ҳар рӯз 10–15 калимаи омӯхтаро такрор кун.', '2. 10 дақиқа аудио гӯш кун ва ҷумлаҳоро такрор намо.', '3. Матни кӯтоҳ хонда, калимаҳои навро навис.', '4. Бо забони чинӣ 5 ҷумлаи мустақил соз.', weak.length ? `5. Ба ин малакаҳо диққати бештар деҳ: ${weak.join(', ')}.` : '5. Грамматикаи омӯхтаро такрор карда, як машқ иҷро кун.'];
+        return json(req, { recommendations: fallback.join('\n'), source: 'fallback', notice: 'AI response was empty; a non-AI study plan is shown.' });
+      }
+      return json(req, { recommendations: out.trim(), source: 'ai' });
     }
 
     if (task === 'goals') {

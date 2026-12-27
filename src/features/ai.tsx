@@ -42,7 +42,7 @@ export function AITeacher() {
     setBusy(false);
   }
   return <div><PageHeader title={t('nav.ai')} sub="Answers use approved HanYu Academy materials first. AI can make mistakes; it is not an official HSK source." />
-    {!caps.ai && <div className="mb-4"><NotConfigured what="AI provider (set AI_PROVIDER, AI_API_KEY, AI_MODEL as Edge Function secrets)" /></div>}
+    {!caps.ai && <div className="mb-4"><NotConfigured what="AI provider (set AI_CHAT_PROVIDER, AI_CHAT_MODEL and the provider API key as Supabase Edge Function secrets)" /></div>}
     <div className="mb-4 flex flex-wrap items-center gap-3 rounded-xl border border-royal/10 bg-white px-4 py-3">
       <label htmlFor="ai-response-language" className="text-sm font-medium text-ink">AI response language</label>
       <Select id="ai-response-language" aria-label="AI response language" value={responseLanguage} disabled={busy} onChange={(e) => saveResponseLanguage(e.target.value as ResponseLanguage)} className="max-w-48">
