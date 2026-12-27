@@ -1,0 +1,196 @@
+import { useEffect, useMemo, useState } from 'react';
+import { sb, unwrap } from '../lib/supabase';
+import { errText, toast, useQuery } from '../lib/query';
+import { LANGS, setLang, useLang, useT, useTr } from '../lib/i18n';
+import { useAuth, useCapabilities } from '../lib/auth';
+import { navigate } from '../lib/router';
+import { headBytes, validateImage } from '../lib/files';
+import { Badge, Button, Card, Empty, ErrorBox, Field, Input, Loading, NotConfigured, PageHeader, ProgressBar, Select, Stat, Tabs, TextArea, cn } from '../components/ui';
+import { useLevels } from './learn';
+import type { Row, Settings } from '../types';
+
+export function GoalsPage() {
+  const t = useT(); const { me } = useAuth(); const caps = useCapabilities(); const [tab, setTab] = useState<'active' | 'history'>('active');
+  const [f, setF] = useState({ title: '', description: '', deadline: '' });
+  const q = useQuery([me?.profile.id], async () => {
+    const goals = await unwrap(sb.from<Row[]>('goals').select('*').order('created_at', { ascending: false }));
+    const tasks = goals.length ? await unwrap(sb.from<Row[]>('goal_tasks').select('*').in('goal_id', goals.map((g) => g.id)).order('due_on')) : [];
+    return { goals, tasks };
+  });
+  async function add() { if (!f.title.trim()) return; const r = await sb.from('goals').insert({ user_id: me!.profile.id, title: f.title.trim(), description: f.description || null, deadline: f.deadline || null }); if (r.error) toast(r.error.message, 'err'); else { setF({ title: '', description: '', deadline: '' }); q.reload(); } }
+  const setStatus = async (id: string, status: string) => { await sb.from('goals').update({ status, completed_at: status === 'completed' ? new Date().toISOString() : null }).eq('id', id); q.reload(); };
+  const addTask = async (goal: string, title: string) => { if (!title.trim()) return; await sb.from('goal_tasks').insert({ goal_id: goal, title: title.trim() }); q.reload(); };
+  const toggle = async (task: Row) => { await sb.from('goal_tasks').update({ done: !task.done }).eq('id', task.id); q.reload(); };
+  async function ai(id: string) { const r = await sb.functions.invoke('ai', { task: 'goals', goal_id: id }); if (r.error) toast(errText(new Error(r.error.code ?? r.error.message)), 'err'); else { toast(`${(r.data as Row).created} tasks created`); q.reload(); } }
+  const today = new Date().toISOString().slice(0, 10);
+  const list = (q.data?.goals ?? []).filter((g) => (tab === 'active' ? g.status === 'active' : g.status !== 'active'));
+  return <div><PageHeader title={t('nav.goals')} />
+    <Card className="mb-4"><div className="grid gap-3 sm:grid-cols-4"><div className="sm:col-span-2"><Field label="New goal"><Input value={f.title} maxLength={120} onChange={(e) => setF({ ...f, title: e.target.value })} placeholder="Pass HSK 2 final exam" /></Field></div><Field label="Deadline"><Input type="date" value={f.deadline} onChange={(e) => setF({ ...f, deadline: e.target.value })} /></Field><div className="flex items-end"><Button className="w-full" onClick={add}>{t('common.add')}</Button></div></div></Card>
+    <Tabs value={tab} onChange={setTab} tabs={[{ id: 'active', label: 'Active' }, { id: 'history', label: 'History' }]} />
+    {!caps.ai && <div className="mb-3"><NotConfigured what="AI goal assistant (AI provider)" /></div>}
+    {q.loading ? <Loading /> : !list.length ? <Empty /> : <div className="space-y-3">{list.map((g) => { const tasks = q.data!.tasks.filter((x) => x.goal_id === g.id); const done = tasks.filter((x) => x.done).length; const late = g.status === 'active' && g.deadline && g.deadline < today;
+      return <Card key={g.id}><div className="flex flex-wrap items-start justify-between gap-2"><div><h3 className="font-semibold text-royal">{g.title}</h3><p className="text-sm text-slate-500">{g.deadline ? `Due ${g.deadline}` : 'No deadline'} {late && <Badge tone="red">overdue</Badge>} {g.status !== 'active' && <Badge tone={g.status === 'completed' ? 'green' : 'gray'}>{g.status}</Badge>}</p></div>
+        {g.status === 'active' && <div className="flex gap-1">{caps.ai && <Button size="sm" variant="secondary" onClick={() => ai(g.id)}>🤖 Plan</Button>}<Button size="sm" onClick={() => setStatus(g.id, 'completed')}>✓ Complete</Button><Button size="sm" variant="ghost" onClick={() => setStatus(g.id, 'abandoned')}>Abandon</Button></div>}</div>
+        {tasks.length > 0 && <div className="my-2 flex items-center gap-2"><ProgressBar value={(done * 100) / tasks.length} /><span className="text-xs text-slate-500">{done}/{tasks.length}</span></div>}
+        <ul className="space-y-1">{tasks.map((x) => <li key={x.id}><label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={x.done} onChange={() => toggle(x)} /> <span className={cn(x.done && 'line-through text-slate-400')}>{x.title}</span> {x.due_on && <span className="text-xs text-slate-400">{x.due_on}</span>} {x.generated_by === 'ai' && <Badge tone="gray">AI</Badge>}</label></li>)}</ul>
+        {g.status === 'active' && <form className="mt-2 flex gap-2" onSubmit={(e) => { e.preventDefault(); const i = (e.currentTarget.elements.namedItem('task') as HTMLInputElement); addTask(g.id, i.value); i.value = ''; }}><Input name="task" placeholder="Add a task" className="!py-1.5" /><Button size="sm" variant="secondary">+</Button></form>}</Card>; })}</div>}</div>;
+}
+
+const ymd = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+export function CalendarPage() {
+  const t = useT(); const { me } = useAuth(); const [cur, setCur] = useState(() => { const d = new Date(); d.setDate(1); return d; }); const [sel, setSel] = useState(ymd(new Date())); const [title, setTitle] = useState('');
+  const from = ymd(cur); const to = ymd(new Date(cur.getFullYear(), cur.getMonth() + 1, 0));
+  const q = useQuery([from], async () => ({
+    ev: await unwrap(sb.from<Row[]>('calendar_events').select('*').gte('event_date', from).lte('event_date', to)),
+    goals: await unwrap(sb.from<Row[]>('goals').select('id,title,deadline,status').gte('deadline', from).lte('deadline', to)),
+    plan: await unwrap(sb.from<Row[]>('learning_path_items').select('label,scheduled_for,item_type').gte('scheduled_for', from).lte('scheduled_for', to)),
+    done: await unwrap(sb.from<Row[]>('student_progress').select('completed_at').gte('completed_at', from).lte('completed_at', to + 'T23:59:59')),
+    xp: await unwrap(sb.from<Row[]>('xp_transactions').select('created_at').gte('created_at', from).lte('created_at', to + 'T23:59:59')),
+  }));
+  const byDay = useMemo(() => {
+    const m = new Map<string, { label: string; kind: string; id?: string; done?: boolean }[]>(); const add = (d: string, x: { label: string; kind: string; id?: string; done?: boolean }) => m.set(d, [...(m.get(d) ?? []), x]);
+    q.data?.ev.forEach((e) => add(e.event_date, { label: e.title, kind: 'event', id: e.id, done: e.done })); q.data?.goals.forEach((g) => add(g.deadline, { label: `🎯 ${g.title}`, kind: 'goal' }));
+    q.data?.plan.forEach((p) => add(p.scheduled_for, { label: `📘 ${p.label}`, kind: 'plan' })); q.data?.done.forEach((p) => add(ymd(new Date(p.completed_at)), { label: '✅ Lesson completed', kind: 'done' }));
+    return m;
+  }, [q.data]);
+  const studyDays = new Set(q.data?.xp.map((x) => ymd(new Date(x.created_at))));
+  const first = (cur.getDay() + 6) % 7; const days = new Date(cur.getFullYear(), cur.getMonth() + 1, 0).getDate();
+  const cells = [...Array(first).fill(null), ...Array.from({ length: days }, (_, i) => i + 1)];
+  const wk = (() => { const d = new Date(); d.setDate(d.getDate() - 6); return ymd(d); })();
+  async function add() { if (!title.trim()) return; const r = await sb.from('calendar_events').insert({ user_id: me!.profile.id, title: title.trim(), event_date: sel }); if (r.error) toast(r.error.message, 'err'); else { setTitle(''); q.reload(); } }
+  return <div><PageHeader title={t('nav.calendar')} />
+    <div className="grid gap-4 lg:grid-cols-3"><Card className="lg:col-span-2"><div className="mb-3 flex items-center justify-between"><Button variant="ghost" size="sm" aria-label="Previous month" onClick={() => setCur(new Date(cur.getFullYear(), cur.getMonth() - 1, 1))}>‹</Button><b className="text-royal">{cur.toLocaleDateString(undefined, { month: 'long', year: 'numeric' })}</b><Button variant="ghost" size="sm" aria-label="Next month" onClick={() => setCur(new Date(cur.getFullYear(), cur.getMonth() + 1, 1))}>›</Button></div>
+      <div className="grid grid-cols-7 gap-1 text-center text-xs text-slate-400">{['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'].map((d) => <div key={d}>{d}</div>)}</div>
+      <div className="mt-1 grid grid-cols-7 gap-1">{cells.map((d, i) => { if (!d) return <div key={i} />; const key = ymd(new Date(cur.getFullYear(), cur.getMonth(), d)); const items = byDay.get(key) ?? [];
+        return <button key={i} onClick={() => setSel(key)} className={cn('relative aspect-square rounded-xl p-1 text-sm ring-1 ring-royal/10 hover:bg-mist', sel === key && 'bg-royal text-white hover:bg-royal', key === ymd(new Date()) && sel !== key && 'ring-2 ring-cred')}>{d}{studyDays.has(key) && <span className="absolute right-1 top-1 h-1.5 w-1.5 rounded-full bg-emerald-500" />}{items.length > 0 && <span className="absolute bottom-1 left-1/2 -translate-x-1/2 text-[10px] opacity-70">{items.length}</span>}</button>; })}</div>
+      <p className="mt-2 text-xs text-slate-500">🟢 study day · number = items that day</p></Card>
+      <div className="space-y-4"><Card><h3 className="mb-2 font-semibold text-royal">{sel}</h3>{(byDay.get(sel) ?? []).map((x, i) => <div key={i} className="flex items-center justify-between border-b border-royal/5 py-1.5 text-sm"><span className={x.done ? 'line-through' : ''}>{x.label}</span>{x.kind === 'event' && <button aria-label="Delete event" onClick={async () => { await sb.from('calendar_events').delete().eq('id', x.id!); q.reload(); }} className="text-slate-400 hover:text-cred">✕</button>}</div>)}{!(byDay.get(sel) ?? []).length && <p className="text-sm text-slate-500">Nothing planned.</p>}
+        <form className="mt-3 flex gap-2" onSubmit={(e) => { e.preventDefault(); add(); }}><Input aria-label="Event title" placeholder="Add event" value={title} onChange={(e) => setTitle(e.target.value)} className="!py-1.5" /><Button size="sm">+</Button></form></Card>
+        <Card><h3 className="mb-2 font-semibold text-royal">Progress</h3><p className="text-sm">This month: <b>{q.data?.done.length ?? 0}</b> lessons · <b>{studyDays.size}</b> study days</p><p className="text-sm">Last 7 days: <b>{q.data?.done.filter((x) => ymd(new Date(x.completed_at)) >= wk).length ?? 0}</b> lessons</p></Card></div></div></div>;
+}
+
+export function Reminders() {
+  const t = useT(); const { me, reload } = useAuth(); const [perm, setPerm] = useState(typeof Notification !== 'undefined' ? Notification.permission : 'unsupported');
+  const q = useQuery(['notifs'], () => unwrap(sb.from<Row[]>('notifications').select('*').order('created_at', { ascending: false }).limit(50)));
+  async function set(patch: Partial<Settings>) { const r = await sb.from('user_settings').update(patch).eq('user_id', me!.profile.id); if (r.error) toast(r.error.message, 'err'); else { toast('Saved'); reload(); } }
+  const s = me!.settings;
+  const sw = (key: keyof Settings, label: string) => <label className="flex items-center justify-between rounded-xl bg-mist/50 px-3 py-2.5 text-sm"><span>{label}</span><input type="checkbox" checked={!!s[key]} onChange={(e) => set({ [key]: e.target.checked })} className="h-5 w-5 accent-[#123B72]" /></label>;
+  async function readAll() { await sb.from('notifications').update({ read_at: new Date().toISOString() }).is('read_at', null); q.reload(); }
+  return <div><PageHeader title={t('nav.reminders')} sub="You control every reminder type." />
+    <div className="grid gap-4 lg:grid-cols-2"><Card className="space-y-2">{sw('notify_study', 'Study reminders')}{sw('notify_goals', 'Goal reminders')}{sw('notify_vocab', 'Vocabulary review reminders')}{sw('notify_unfinished', 'Unfinished task reminders')}
+      <Field label="Preferred study time"><Input type="time" value={s.preferred_study_time?.slice(0, 5) ?? ''} onChange={(e) => set({ preferred_study_time: e.target.value || null })} /></Field>
+      <p className="text-xs text-slate-500">Reminders appear here and in the bell icon. Push notifications to your phone need an FCM setup by the administrator (not configured).</p>
+      {perm === 'default' && <Button variant="secondary" size="sm" onClick={async () => setPerm(await Notification.requestPermission())}>Allow browser notifications</Button>}</Card>
+      <Card><div className="mb-2 flex items-center justify-between"><h3 className="font-semibold text-royal">Inbox</h3><Button size="sm" variant="ghost" onClick={readAll}>Mark all read</Button></div>
+        {q.loading ? <Loading /> : !q.data?.length ? <Empty /> : <ul className="space-y-2">{q.data.map((n) => <li key={n.id} className={cn('rounded-xl p-3 text-sm', n.read_at ? 'bg-slate-50' : 'bg-mist')}><b>{n.title}</b><p>{n.body}</p><span className="text-xs text-slate-400">{new Date(n.created_at).toLocaleString()}</span></li>)}</ul>}</Card></div></div>;
+}
+
+function Bars({ data }: { data: { label: string; value: number }[] }) {
+  const max = Math.max(1, ...data.map((d) => d.value));
+  return <div className="flex h-36 items-end gap-1" role="img" aria-label="Bar chart">{data.map((d, i) => <div key={i} className="flex flex-1 flex-col items-center justify-end gap-1"><div className="w-full rounded-t bg-royal" style={{ height: `${(d.value / max) * 100}%`, minHeight: d.value ? 3 : 0 }} title={`${d.label}: ${d.value}`} /><span className="text-[9px] text-slate-400">{d.label}</span></div>)}</div>;
+}
+export function StatsPage() {
+  const t = useT(); const { me } = useAuth(); const caps = useCapabilities(); const [rec, setRec] = useState('');
+  const q = useQuery([me?.profile.id], async () => {
+    const since = new Date(Date.now() - 14 * 864e5).toISOString().slice(0, 10);
+    const xp = await unwrap(sb.from<Row[]>('xp_transactions').select('amount,created_at').gte('created_at', since));
+    const time = await unwrap(sb.from<Row[]>('study_time').select('day,seconds'));
+    const attempts = await unwrap(sb.from<Row[]>('exam_attempts').select('*').eq('status', 'graded').order('started_at'));
+    const lessons = (await sb.from('student_progress').select('lesson_id', { count: 'exact', head: true })).count ?? 0;
+    const mastered = (await sb.from('review_schedule').select('vocabulary_id', { count: 'exact', head: true }).eq('is_mastered', true)).count ?? 0;
+    const ex = await unwrap(sb.from<Row[]>('exercise_results').select('score_percent'));
+    return { xp, time, attempts, lessons, mastered, ex };
+  });
+  const d = q.data; const days = Array.from({ length: 14 }, (_, i) => { const x = new Date(Date.now() - (13 - i) * 864e5); return ymd(x); });
+  const skills = new Map<string, number[]>(); d?.attempts.forEach((a) => Object.entries(a.score_by_skill ?? {}).forEach(([k, v]) => skills.set(k, [...(skills.get(k) ?? []), Number(v)])));
+  const avg = (a: number[]) => Math.round(a.reduce((x, y) => x + y, 0) / a.length);
+  const weakest = [...skills.entries()].sort((a, b) => avg(a[1]) - avg(b[1]))[0];
+  const totalMin = Math.round((d?.time.reduce((n, r) => n + r.seconds, 0) ?? 0) / 60);
+  return <div><PageHeader title={t('nav.stats')} />
+    {q.loading ? <Loading /> : q.error ? <ErrorBox message={q.error} /> : <><div className="grid grid-cols-2 gap-3 lg:grid-cols-4"><Stat label="Study time" value={`${totalMin} min`} /><Stat label="Lessons completed" value={d!.lessons} /><Stat label="Mastered words" value={d!.mastered} /><Stat label="Exam attempts graded" value={d!.attempts.length} /></div>
+      <div className="mt-4 grid gap-4 lg:grid-cols-2"><Card><h3 className="mb-3 font-semibold text-royal">XP — last 14 days</h3><Bars data={days.map((k) => ({ label: k.slice(8), value: d!.xp.filter((x) => String(x.created_at).startsWith(k)).reduce((n, x) => n + x.amount, 0) }))} /></Card>
+        <Card><h3 className="mb-3 font-semibold text-royal">Study minutes — last 14 days</h3><Bars data={days.map((k) => ({ label: k.slice(8), value: Math.round((d!.time.find((x) => x.day === k)?.seconds ?? 0) / 60) }))} /></Card>
+        <Card><h3 className="mb-3 font-semibold text-royal">Skill scores (exams)</h3>{skills.size ? [...skills.entries()].map(([k, v]) => <div key={k} className="mb-2"><div className="flex justify-between text-sm"><span>{k}</span><b>{avg(v)}%</b></div><ProgressBar value={avg(v)} /></div>) : <Empty>Take an exam to see skill scores.</Empty>}
+          <p className="mt-2 text-xs text-slate-500">Exercise average: {d!.ex.length ? avg(d!.ex.map((x) => Number(x.score_percent))) + '%' : '–'} · Speaking analysis: not available</p></Card>
+        <Card><h3 className="mb-3 font-semibold text-royal">Recommendations</h3><p className="text-sm">{weakest ? `Rule-based: your weakest skill so far is ${weakest[0]} (${avg(weakest[1])}%). Practise it next.` : 'Rule-based: complete a placement test or exam to get skill-specific advice.'}</p>
+          {caps.ai ? <><Button size="sm" variant="secondary" className="mt-2" onClick={async () => { const r = await sb.functions.invoke<{ recommendations: string }>('ai', { task: 'recommend' }); if (r.error) toast(r.error.message, 'err'); else setRec(r.data!.recommendations); }}>🤖 AI recommendations</Button>{rec && <p className="mt-2 whitespace-pre-wrap text-sm">{rec}</p>}</> : <div className="mt-2"><NotConfigured what="AI provider for AI recommendations" /></div>}</Card>
+        <Card className="lg:col-span-2"><h3 className="mb-3 font-semibold text-royal">Exam history</h3>{d!.attempts.length ? <Bars data={d!.attempts.slice(-14).map((a) => ({ label: a.exam_type[0].toUpperCase(), value: Math.round(a.score_percent) }))} /> : <Empty />}</Card></div></>}</div>;
+}
+
+export function ProfilePage() {
+  const t = useT(); const tr_ = useTr(); const { me, reload } = useAuth(); const [name, setName] = useState(me!.profile.display_name); const [bio, setBio] = useState(me!.profile.bio ?? ''); const [country, setCountry] = useState(me!.profile.country ?? '');
+  const q = useQuery([me?.profile.id], async () => ({
+    badges: await unwrap(sb.from<Row[]>('user_badges').select('awarded_at,badges(*)').order('awarded_at')).catch(() => [] as Row[]),
+    goals: (await sb.from('goals').select('id', { count: 'exact', head: true }).eq('status', 'completed')).count ?? 0,
+    certs: (await sb.from('certificates').select('id', { count: 'exact', head: true })).count ?? 0,
+    avatar: me!.profile.avatar_path ? await sb.storage.signedUrl('avatars', me!.profile.avatar_path).then((r) => r.data) : null,
+  }));
+  async function save() { const r = await sb.from('profiles').update({ display_name: name.trim(), bio: bio || null, country: country || null }).eq('id', me!.profile.id); if (r.error) toast(r.error.message, 'err'); else { toast('Saved'); reload(); } }
+  async function upload(file: File) {
+    const head = await headBytes(file, 16);
+    if (!validateImage(file.name, file.size, head, 2 * 1024 * 1024)) { toast('Use a PNG, JPG or WebP image up to 2 MB.', 'err'); return; }
+    const ext = file.name.split('.').pop()!.toLowerCase(); const path = `${me!.profile.id}/avatar.${ext}`;
+    const u = await sb.storage.upload('avatars', path, file, true); if (u.error) { toast(u.error.message, 'err'); return; }
+    await sb.from('profiles').update({ avatar_path: path }).eq('id', me!.profile.id); reload(); q.reload();
+  }
+  async function priv(patch: Partial<Settings>) { const r = await sb.from('user_settings').update(patch).eq('user_id', me!.profile.id); if (r.error) toast(r.error.message, 'err'); else reload(); }
+  const s = me!.settings;
+  return <div><PageHeader title={t('nav.profile')} />
+    <div className="grid gap-4 lg:grid-cols-3"><Card className="text-center"><div className="mx-auto mb-3 grid h-24 w-24 place-items-center overflow-hidden rounded-full bg-royal text-4xl text-white">{q.data?.avatar ? <img src={q.data.avatar} alt="" className="h-full w-full object-cover" /> : me!.profile.display_name[0]}</div>
+      <label className="cursor-pointer text-sm text-royal underline">Change photo<input type="file" accept="image/png,image/jpeg,image/webp" className="hidden" onChange={(e) => e.target.files?.[0] && upload(e.target.files[0])} /></label>
+      <h2 className="mt-2 text-lg font-semibold text-royal">{me!.profile.display_name}</h2><p className="text-sm text-slate-500">{me!.level ? tr_(me!.level.name_i18n) : ''} · XP {me!.stats.xp_total} · Level {me!.stats.student_level} · 🔥 {me!.stats.streak_current}</p>
+      <p className="mt-1 text-xs text-slate-500">Goals done {q.data?.goals ?? 0} · Certificates {q.data?.certs ?? 0}</p></Card>
+      <Card className="space-y-3 lg:col-span-2"><Field label="Name"><Input value={name} onChange={(e) => setName(e.target.value)} maxLength={60} /></Field><Field label="Country"><Input value={country} onChange={(e) => setCountry(e.target.value)} /></Field><Field label="About"><TextArea value={bio} maxLength={300} onChange={(e) => setBio(e.target.value)} /></Field><Button onClick={save}>{t('common.save')}</Button></Card>
+      <Card><h3 className="mb-2 font-semibold text-royal">Badges</h3>{q.data?.badges.length ? <div className="flex flex-wrap gap-2">{q.data.badges.map((b, i) => <span key={i} title={tr_(b.badges?.description_i18n)} className="rounded-full bg-mist px-3 py-1 text-sm">{b.badges?.icon} {tr_(b.badges?.name_i18n)}</span>)}</div> : <p className="text-sm text-slate-500">No badges yet.</p>}</Card>
+      <Card className="space-y-2 lg:col-span-2"><h3 className="font-semibold text-royal">Privacy</h3>
+        {([['privacy_leaderboard', 'Show me on leaderboards'], ['privacy_profile_visible', 'Public profile'], ['privacy_find_me', 'Let other learners find me'], ['privacy_show_badges', 'Show my badges']] as const).map(([k, l]) => <label key={k} className="flex items-center justify-between rounded-xl bg-mist/50 px-3 py-2.5 text-sm"><span>{l}</span><input type="checkbox" className="h-5 w-5 accent-[#123B72]" checked={!!s[k]} onChange={(e) => priv({ [k]: e.target.checked })} /></label>)}</Card></div></div>;
+}
+
+export function SettingsPage() {
+  const t = useT(); const lang = useLang(); const { me, reload, signOut } = useAuth(); const [pw, setPw] = useState(''); const [confirm, setConfirm] = useState('');
+  async function lng(l: string) { setLang(l as never); await sb.from('user_settings').update({ ui_language: l }).eq('user_id', me!.profile.id); reload(); }
+  async function prefs(patch: Partial<Settings>) { const r = await sb.from('user_settings').update(patch).eq('user_id', me!.profile.id); toast(r.error ? r.error.message : 'Saved', r.error ? 'err' : 'ok'); reload(); }
+  async function changePw() { if (pw.length < 10) { toast(t('auth.minpass'), 'err'); return; } const r = await sb.auth.updatePassword(pw); toast(r.error ? r.error.message : 'Password changed', r.error ? 'err' : 'ok'); setPw(''); }
+  async function del() { const r = await sb.functions.invoke('account-delete'); if (r.error) toast(errText(new Error(r.error.code ?? r.error.message)), 'err'); else { await signOut(); navigate('/'); } }
+  return <div className="max-w-2xl"><PageHeader title={t('nav.settings')} />
+    <div className="space-y-4"><Card className="space-y-3"><Field label="Interface language"><Select value={lang} onChange={(e) => lng(e.target.value)}>{LANGS.map((l) => <option key={l.code} value={l.code}>{l.label}</option>)}</Select></Field>
+      <label className="flex items-center justify-between text-sm"><span>Show Pinyin by default</span><input type="checkbox" className="h-5 w-5 accent-[#123B72]" checked={me!.settings.show_pinyin} onChange={(e) => prefs({ show_pinyin: e.target.checked })} /></label>
+      <Field label="Daily goal (minutes)"><Input type="number" min={5} max={600} defaultValue={me!.settings.daily_goal_minutes ?? ''} onBlur={(e) => prefs({ daily_goal_minutes: e.target.value ? Number(e.target.value) : null })} /></Field></Card>
+      <Card className="space-y-3"><Field label={t('auth.newpass')} hint={t('auth.minpass')}><Input type="password" autoComplete="new-password" value={pw} onChange={(e) => setPw(e.target.value)} /></Field><Button variant="secondary" onClick={changePw}>Change password</Button></Card>
+      <Card className="space-y-3 border border-cred/20"><h3 className="font-semibold text-cred">Delete account</h3><p className="text-sm text-slate-600">Removes your account and learning data permanently. Type DELETE to confirm.</p><Input value={confirm} onChange={(e) => setConfirm(e.target.value)} aria-label="Confirm" /><Button variant="danger" disabled={confirm !== 'DELETE'} onClick={del}>Delete my account</Button></Card></div></div>;
+}
+
+export function PremiumPage() {
+  const t = useT(); const { me, isPremium } = useAuth(); const [busy, setBusy] = useState(false);
+  const q = useQuery([me?.profile.id], async () => ({
+    pays: await unwrap(sb.from<Row[]>('payments').select('*').order('created_at', { ascending: false }).limit(10)),
+    url: (await unwrap(sb.from<Row>('app_settings').select('value').eq('key', 'premium.whatsapp_url').maybeSingle()))?.value as string | undefined,
+    plan: await unwrap(sb.from<Row>('plans').select('*').eq('code', 'premium_30d').maybeSingle()),
+    alif: (await unwrap(sb.from<Row>('app_settings').select('value').eq('key', 'premium.alif_number').maybeSingle()))?.value as string | undefined,
+  }));
+  async function request() {
+    setBusy(true);
+    try {
+      const r = await unwrap(sb.rpc<{ request_code: string; amount: number; currency: string }>('request_premium'));
+      const msg = `Hello! I want to activate HanYu Academy Premium (${r.amount} ${r.currency} / 30 days). Request code: ${r.request_code}. Name: ${me!.profile.display_name}. I will pay to Alif Mobi ${q.data?.alif ?? '757543300'} and send the receipt here.`;
+      window.open(`${q.data?.url ?? 'https://wa.me/992757543300'}?text=${encodeURIComponent(msg)}`, '_blank', 'noopener');
+      q.reload();
+    } catch (e) { toast(errText(e), 'err'); } setBusy(false);
+  }
+  const pending = q.data?.pays.filter((p) => p.status === 'pending') ?? [];
+  return <div className="mx-auto max-w-2xl"><PageHeader title={t('premium.title')} sub={t('premium.price')} />
+    <Card className="space-y-3">{isPremium && <div className="rounded-xl bg-emerald-50 p-3 text-emerald-800">⭐ {t('premium.active')} {me?.premiumUntil ? new Date(me.premiumUntil).toLocaleDateString() : ''}</div>}
+      <ol className="list-decimal space-y-1 pl-5 text-sm text-slate-700" data-testid="premium-steps"><li>{t('premium.step1')}</li><li>{t('premium.step2')}</li><li>{t('premium.step3')}</li><li>{t('premium.step4')}</li></ol>
+      <div className="rounded-xl bg-mist p-3 text-sm"><b className="text-royal">{t('premium.alif')}:</b> <span className="font-mono text-base" data-testid="alif-number">{q.data?.alif ?? '757543300'}</span></div>
+      <p className="text-sm text-slate-600">Premium: {q.data?.plan?.price_amount ?? 49} {q.data?.plan?.currency ?? 'TJS'} / 30 days · <b>AI Teacher, Writing and Speaking</b> (Premium only) · Chinese Library · premium lessons. Premium never skips exams.</p>
+      <Button variant="red" size="lg" disabled={busy} onClick={request}>{t('common.getpremium')} — {t('premium.whatsapp')}</Button></Card>
+    <h2 className="mb-2 mt-6 font-semibold text-royal">{t('premium.pending')} ({pending.length})</h2>
+    {q.data?.pays.length ? <div className="space-y-2">{q.data.pays.map((p) => <Card key={p.id} className="flex items-center justify-between !p-3"><span className="font-mono text-sm">{p.request_code}</span><span className="text-sm text-slate-500">{new Date(p.created_at).toLocaleDateString()}</span><Badge tone={p.status === 'verified' ? 'green' : p.status === 'pending' ? 'blue' : 'red'}>{p.status}</Badge></Card>)}</div> : <Empty />}</div>;
+}
+
+export function LeaderboardPage() {
+  const t = useT(); const levels = useLevels(); const [scope, setScope] = useState('global');
+  const q = useQuery([scope], () => unwrap(sb.rpc<Row[]>('get_leaderboard', { p_scope: scope === 'global' ? 'global' : 'hsk', p_level: scope === 'global' ? null : Number(scope) })));
+  return <div><PageHeader title={t('nav.leaderboard')} sub="Only students who opted in appear here (Profile → Privacy). XP is awarded by the server." actions={<Select aria-label="Board" value={scope} onChange={(e) => setScope(e.target.value)}><option value="global">Global</option>{levels.data?.map((l) => <option key={l.id} value={l.level}>HSK {l.level}</option>)}</Select>} />
+    {q.loading ? <Loading /> : !q.data?.length ? <Empty /> : <Card className="!p-2"><ol>{q.data.map((r) => <li key={r.rank} className={cn('flex items-center justify-between rounded-xl px-3 py-2', r.is_me && 'bg-mist')}><span><b className="mr-3 inline-block w-6 text-right text-royal">{r.rank}</b>{r.display_name} {r.is_me && <Badge>you</Badge>}</span><b>{r.xp} XP</b></li>)}</ol></Card>}</div>;
+}

@@ -1,0 +1,175 @@
+import { useState } from 'react';
+import { sb, unwrap } from '../../lib/supabase';
+import { errText, toast, useQuery } from '../../lib/query';
+import { CRITERIA, CRITERION_LABEL, isRubricComplete, rubricScore, type FreeType } from '../../lib/grading';
+import { AudioPlayer } from '../skills';
+import { LANGS, tr, useT, type Lang } from '../../lib/i18n';
+import { useAuth, useCapabilities } from '../../lib/auth';
+import { headBytes, validatePresentation } from '../../lib/files';
+import { plainPinyin } from '../../lib/pinyin';
+import { Badge, Button, Card, DemoBadge, Empty, ErrorBox, Field, Input, Loading, Modal, NotConfigured, PageHeader, Select, TextArea } from '../../components/ui';
+import type { PFile, Presentation, Row } from '../../types';
+
+const L: Lang[] = LANGS.map((l) => l.code);
+
+export function PresentationsAdmin() {
+  const caps = useCapabilities(); const { me } = useAuth();
+  const [lesson, setLesson] = useState(''); const [edit, setEdit] = useState<Row | null>(null); const [busy, setBusy] = useState('');
+  const lessons = useQuery(['lessons-all'], async () => {
+    const ls = await unwrap(sb.from<Row[]>('lessons').select('id,title_i18n,unit_id,status'));
+    const us = await unwrap(sb.from<Row[]>('units').select('id,title_i18n,course_id')); const cs = await unwrap(sb.from<Row[]>('courses').select('id,title_i18n'));
+    return ls.map((l) => { const u = us.find((x) => x.id === l.unit_id); const c = cs.find((x) => x.id === u?.course_id); return { id: l.id, label: `${tr(c?.title_i18n)} › ${tr(u?.title_i18n)} › ${tr(l.title_i18n)}` }; }).sort((a, b) => a.label.localeCompare(b.label));
+  });
+  const q = useQuery([lesson], async () => {
+    const ps = await unwrap(sb.from<Presentation[]>('presentations').select('*').eq('lesson_id', lesson).order('sort_order'));
+    const files = ps.length ? await unwrap(sb.from<PFile[]>('presentation_files').select('*').in('presentation_id', ps.map((p) => p.id)).order('created_at', { ascending: false })) : [];
+    return { ps, files };
+  }, !!lesson);
+
+  async function savePres() {
+    if (!edit) return; const isNew = !edit.id;
+    const row = { title_i18n: edit.title_i18n ?? {}, description_i18n: edit.description_i18n ?? {}, allow_download: !!edit.allow_download, status: edit.status ?? 'draft', is_demo: !!edit.is_demo, ...(edit.access_level ? { access_level: edit.access_level } : {}) };
+    if (!tr(row.title_i18n)) { toast('Title is required', 'err'); return; }
+    const r = isNew ? await sb.from('presentations').insert({ ...row, lesson_id: lesson, sort_order: (q.data?.ps.length ?? 0) + 1, created_by: me!.profile.id }) : await sb.from('presentations').update(row).eq('id', edit.id);
+    if (r.error) toast(r.error.message, 'err'); else { toast('Saved'); setEdit(null); q.reload(); }
+  }
+  async function move(p: Presentation, dir: -1 | 1) {
+    const list = q.data!.ps; const i = list.findIndex((x) => x.id === p.id); const o = list[i + dir]; if (!o) return;
+    await sb.from('presentations').update({ sort_order: -1 }).eq('id', p.id);
+    await sb.from('presentations').update({ sort_order: p.sort_order }).eq('id', o.id);
+    await sb.from('presentations').update({ sort_order: o.sort_order }).eq('id', p.id); q.reload();
+  }
+  async function remove(p: Presentation) {
+    if (!confirm('Delete this presentation and its files?')) return;
+    const paths = q.data!.files.filter((f) => f.presentation_id === p.id).map((f) => f.storage_path);
+    if (paths.length) await sb.storage.remove('presentations', paths);
+    const r = await sb.from('presentations').delete().eq('id', p.id); if (r.error) toast(r.error.message, 'err'); else q.reload();
+  }
+  async function pageCount(file: File): Promise<number | null> {
+    if (!file.name.toLowerCase().endsWith('.pdf')) return null;
+    try { const pdfjs: any = await import('pdfjs-dist'); pdfjs.GlobalWorkerOptions.workerSrc = '/pdf.worker.mjs'; const d = await pdfjs.getDocument({ data: new Uint8Array(await file.arrayBuffer()), cMapUrl: '/pdfjs/cmaps/', cMapPacked: true, standardFontDataUrl: '/pdfjs/standard_fonts/' }).promise; const n = d.numPages; d.destroy(); return n; } catch { return null; }
+  }
+  async function upload(p: Presentation, file: File) {
+    setBusy(p.id);
+    try {
+      const check = validatePresentation(file.name, file.size, await headBytes(file));
+      if (!check.ok) throw new Error(`Rejected: ${check.error}`);
+      const ext = check.kind === 'pdf' ? 'pdf' : 'pptx'; const path = `${p.id}/${crypto.randomUUID()}.${ext}`; const pages = await pageCount(file);
+      await unwrap(sb.storage.upload('presentations', path, file));
+      const r = await sb.functions.invoke<{ needs_companion_pdf: boolean }>('presentation-finalize', { presentation_id: p.id, path, name: file.name, page_count: pages });
+      if (r.error && (r.error.code === 'NETWORK' || r.error.status === 404)) {
+        // function not deployed (local dev): register the file directly; browser-side validation only
+        await unwrap(sb.from('presentation_files').update({ is_current: false }).eq('presentation_id', p.id).eq('kind', check.kind === 'pdf' ? 'original_pdf' : 'original_pptx'));
+        await unwrap(sb.from('presentation_files').insert({ presentation_id: p.id, kind: check.kind === 'pdf' ? 'original_pdf' : 'original_pptx', storage_path: path, size_bytes: file.size, page_count: pages, mime_type: check.kind === 'pdf' ? 'application/pdf' : 'application/vnd.openxmlformats-officedocument.presentationml.presentation', conversion: 'not_needed' }));
+        if (pages) await sb.from('presentations').update({ page_count: pages }).eq('id', p.id);
+        toast('Uploaded (validated in the browser only — deploy the presentation-finalize function for server validation)');
+      } else if (r.error) { await sb.storage.remove('presentations', [path]); throw new Error(r.error.message); }
+      else toast(r.data?.needs_companion_pdf ? 'PPTX uploaded. Also upload a PDF export of it so students can view the slides.' : 'Uploaded');
+      q.reload();
+    } catch (e) { toast((e as Error).message, 'err'); }
+    setBusy('');
+  }
+  async function delFile(f: PFile) { if (!confirm('Delete this file?')) return; await sb.storage.remove('presentations', [f.storage_path]); await sb.from('presentation_files').delete().eq('id', f.id); q.reload(); }
+  async function convert(f: PFile) { const r = await sb.functions.invoke('presentation-convert', { file_id: f.id }); toast(r.error ? `${r.error.code}: ${r.error.message}` : 'Conversion started', r.error ? 'err' : 'ok'); q.reload(); }
+  const setI = (k: string, l: Lang, v: string) => setEdit((e) => ({ ...(e ?? {}), [k]: { ...((e?.[k] as object) ?? {}), [l]: v } }));
+  return <div><PageHeader title="Presentations" sub="Attach PPTX/PDF slide decks to lesson topics. Students view them inside the site." actions={lesson ? <Button onClick={() => setEdit({ status: 'draft', allow_download: false })}>＋ New presentation</Button> : undefined} />
+    {!caps.converter && <div className="mb-4"><NotConfigured what="PPTX→PDF converter. PPTX files are stored, but slides are only viewable once you also upload a PDF export (or configure the converter service)" /></div>}
+    <Field label="Lesson topic"><Select value={lesson} onChange={(e) => setLesson(e.target.value)}><option value="">Select a lesson…</option>{lessons.data?.map((l) => <option key={l.id} value={l.id}>{l.label}</option>)}</Select></Field>
+    <div className="mt-4 space-y-3">{lesson && (q.loading ? <Loading /> : q.error ? <ErrorBox message={q.error} /> : !q.data?.ps.length ? <Empty>No presentations for this lesson yet.</Empty> : q.data.ps.map((p, i) => { const files = q.data!.files.filter((f) => f.presentation_id === p.id);
+      return <Card key={p.id}><div className="flex flex-wrap items-start justify-between gap-2"><div><b className="text-royal">{i + 1}. {tr(p.title_i18n)}</b> {p.is_demo && <DemoBadge />}<div className="mt-1 flex gap-1"><Badge tone={p.status === 'published' ? 'green' : 'gray'}>{p.status}</Badge><Badge tone={p.access_level === 'premium' ? 'red' : 'green'}>{p.access_level}</Badge><Badge tone="gray">download {p.allow_download ? 'on' : 'off'}</Badge></div></div>
+        <div className="flex flex-wrap gap-1"><Button size="sm" variant="ghost" aria-label="Move up" disabled={i === 0} onClick={() => move(p, -1)}>↑</Button><Button size="sm" variant="ghost" aria-label="Move down" disabled={i === q.data!.ps.length - 1} onClick={() => move(p, 1)}>↓</Button><Button size="sm" variant="secondary" onClick={() => setEdit(p as never)}>Edit</Button><Button size="sm" variant="danger" onClick={() => remove(p)}>Delete</Button></div></div>
+        <ul className="my-3 space-y-1 text-sm">{files.map((f) => <li key={f.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-mist/60 px-3 py-1.5"><span>{f.kind} · {(f.size_bytes / 1048576).toFixed(1)} MB · {f.is_current ? 'current' : 'old'} · {f.conversion}{f.conversion_error ? ` (${f.conversion_error})` : ''}</span><span>{f.kind === 'original_pptx' && caps.converter && <Button size="sm" variant="ghost" onClick={() => convert(f)}>Convert</Button>}<Button size="sm" variant="ghost" onClick={() => delFile(f)}>✕</Button></span></li>)}{!files.length && <li className="text-slate-500">No files yet.</li>}</ul>
+        <label className="inline-flex cursor-pointer items-center gap-2 rounded-full bg-royal px-4 py-2 text-sm font-medium text-white">{busy === p.id ? 'Uploading…' : files.length ? '⬆ Replace / add file (PPTX or PDF)' : '⬆ Upload PPTX or PDF'}<input type="file" className="hidden" accept=".pdf,.pptx,application/pdf" disabled={busy === p.id} onChange={(e) => { const f = e.target.files?.[0]; if (f) upload(p, f); e.target.value = ''; }} /></label></Card>; }))}</div>
+    {edit && <Modal title={edit.id ? 'Edit presentation' : 'New presentation'} onClose={() => setEdit(null)}><div className="space-y-4">
+      <Field label="Title"><div className="grid gap-2 sm:grid-cols-2">{L.map((l) => <div key={l}><span className="text-xs uppercase text-slate-400">{l}</span><Input value={(edit.title_i18n as Row | undefined)?.[l] ?? ''} onChange={(e) => setI('title_i18n', l, e.target.value)} /></div>)}</div></Field>
+      <Field label="Description"><div className="grid gap-2 sm:grid-cols-2">{L.map((l) => <div key={l}><span className="text-xs uppercase text-slate-400">{l}</span><TextArea value={(edit.description_i18n as Row | undefined)?.[l] ?? ''} onChange={(e) => setI('description_i18n', l, e.target.value)} /></div>)}</div></Field>
+      <div className="grid gap-3 sm:grid-cols-3"><Field label="Access"><Select value={edit.access_level ?? ''} onChange={(e) => setEdit({ ...edit, access_level: e.target.value })}><option value="">(default)</option><option value="free">free</option><option value="premium">premium</option></Select></Field>
+        <Field label="Status"><Select value={edit.status ?? 'draft'} onChange={(e) => setEdit({ ...edit, status: e.target.value })}><option>draft</option><option>published</option><option>archived</option></Select></Field>
+        <label className="mt-6 flex items-center gap-2 text-sm"><input type="checkbox" checked={!!edit.allow_download} onChange={(e) => setEdit({ ...edit, allow_download: e.target.checked })} /> Allow download</label></div>
+      <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={!!edit.is_demo} onChange={(e) => setEdit({ ...edit, is_demo: e.target.checked })} /> DEMO content</label>
+      <div className="flex justify-end gap-2"><Button variant="secondary" onClick={() => setEdit(null)}>Cancel</Button><Button onClick={savePres}>Save</Button></div></div></Modal>}</div>;
+}
+
+export function GradingAdmin() {
+  const q = useQuery(['grading'], async () => {
+    const ans = await unwrap(sb.from<Row[]>('exam_answers').select('*').eq('needs_review', true).is('score', null).limit(100));
+    const qs = ans.length ? await unwrap(sb.from<Row[]>('questions').select('id,prompt,skill,type').in('id', [...new Set(ans.map((a) => a.question_id))])) : [];
+    const w = await unwrap(sb.from<Row>('app_settings').select('value').eq('key', 'grading.weights').maybeSingle());
+    return { rows: ans.map((a): Row => ({ ...a, q: qs.find((x) => x.id === a.question_id) })), weights: (w?.value ?? {}) as Record<string, number> };
+  });
+  const [rub, setRub] = useState<Record<string, Record<string, number>>>({}); const [fb, setFb] = useState<Record<string, string>>({});
+  async function grade(a: Row, type: FreeType) {
+    const k = a.attempt_id + a.question_id;
+    try { await unwrap(sb.rpc('admin_grade_answer', { p_attempt: a.attempt_id, p_question: a.question_id, p_rubric: rub[k] ?? {}, p_feedback: fb[k] ?? '' })); toast('Graded'); q.reload(); }
+    catch (e) { toast(errText(e), 'err'); }
+    void type;
+  }
+  return <div><PageHeader title="Writing & speaking grading" sub="Score each criterion 0–5. The score is the weighted mean of the criteria (weights: Settings → grading.weights). AI suggestions are advice only — you decide." />
+    {q.loading ? <Loading /> : !q.data?.rows.length ? <Empty>Nothing to grade.</Empty> : <div className="space-y-3">{q.data.rows.map((a) => {
+      const k = a.attempt_id + a.question_id; const type = (a.q?.type ?? 'free_writing') as FreeType; const r = rub[k] ?? {}; const ready = isRubricComplete(type, r);
+      const preview = ready ? rubricScore(type, r, Number(a.max_score), q.data!.weights) : null; const audio = a.answer && typeof a.answer === 'object' ? (a.answer as Row).audio_path as string | undefined : undefined;
+      return <Card key={k}><div className="flex items-center gap-2"><Badge tone="gray">{a.q?.skill}</Badge><Badge>{type}</Badge></div><p className="hanzi mt-1 text-lg">{a.q?.prompt?.hanzi ?? tr(a.q?.prompt?.text_i18n)}</p>
+        {audio ? <div className="mt-2"><AudioPlayer bucket="speaking" path={audio} /></div> : <p className="hanzi mt-2 whitespace-pre-wrap rounded-xl bg-mist/60 p-3">{typeof a.answer === 'string' ? a.answer : '(no text answer)'}</p>}
+        {a.ai_rubric && <div className="mt-2 rounded-xl bg-cred/5 p-3 text-sm" data-testid="ai-suggestion"><b>AI suggestion</b> (not final): {Object.entries(a.ai_rubric as Row).map(([c, v]) => `${c} ${v}`).join(' · ')}{a.ai_feedback ? <p className="text-slate-600">{a.ai_feedback}</p> : null}<Button size="sm" variant="secondary" className="mt-1" onClick={() => setRub({ ...rub, [k]: { ...(a.ai_rubric as Record<string, number>) } })}>Use these scores</Button></div>}
+        <div className="mt-3 grid gap-2 sm:grid-cols-4">{CRITERIA[type].map((c) => <label key={c} className="text-xs text-slate-500">{CRITERION_LABEL[c]}<Input type="number" min={0} max={5} step={0.5} aria-label={`${c} score`} value={r[c] ?? ''} onChange={(e) => setRub({ ...rub, [k]: { ...r, [c]: e.target.value === '' ? (undefined as never) : Number(e.target.value) } })} /></label>)}</div>
+        <div className="mt-2 grid gap-2 sm:grid-cols-4"><div className="sm:col-span-3"><Input placeholder="Feedback to the student" value={fb[k] ?? ''} onChange={(e) => setFb({ ...fb, [k]: e.target.value })} /></div><Button disabled={!ready} onClick={() => grade(a, type)}>Save grade{preview !== null ? ` (${preview} / ${a.max_score})` : ''}</Button></div></Card>; })}</div>}</div>;
+}
+
+const IMPORTS: Record<string, { table: string; label: string; needsLevel?: boolean; sample: Row }> = {
+  vocabulary: { table: 'vocabulary_items', label: 'Vocabulary', needsLevel: true, sample: { level: 1, hanzi: '你好', pinyin: 'nǐ hǎo', 'translations.en': 'hello', 'translations.ru': 'привет', 'translations.tg': 'салом' } },
+  dictionary: { table: 'dictionary_entries', label: 'Dictionary', sample: { hanzi: '谢谢', pinyin: 'xièxie', 'translations.en': 'thank you', 'translations.ru': 'спасибо', 'translations.tg': 'ташаккур', tones: '[4,5]' } },
+  characters: { table: 'characters', label: 'Characters', sample: { hanzi: '人', pinyin: 'rén', 'meaning_i18n.en': 'person', radical: '人', stroke_count: 2, strokes: '[]' } },
+};
+function parseCsv(text: string): Row[] {
+  const rows: string[][] = []; let cur = ''; let row: string[] = []; let q = false;
+  for (let i = 0; i < text.length; i++) { const c = text[i]!;
+    if (q) { if (c === '"' && text[i + 1] === '"') { cur += '"'; i++; } else if (c === '"') q = false; else cur += c; }
+    else if (c === '"') q = true; else if (c === ',') { row.push(cur); cur = ''; } else if (c === '\n' || c === '\r') { if (c === '\r' && text[i + 1] === '\n') i++; row.push(cur); cur = ''; if (row.some((x) => x !== '')) rows.push(row); row = []; } else cur += c; }
+  if (cur || row.length) { row.push(cur); rows.push(row); }
+  const head = rows.shift() ?? []; return rows.map((r) => Object.fromEntries(head.map((h, i) => [h.trim(), r[i] ?? ''])));
+}
+export function expandRow(flat: Row): Row {
+  const out: Row = {};
+  for (const [k, raw] of Object.entries(flat)) {
+    let v: unknown = raw; if (typeof raw === 'string') { const s = raw.trim(); if (s === '') continue; if (/^[[{]/.test(s)) { try { v = JSON.parse(s); } catch { v = raw; } } else if (/^-?\d+(\.\d+)?$/.test(s) && !['hanzi', 'pinyin'].includes(k)) v = Number(s); else if (s === 'true' || s === 'false') v = s === 'true'; }
+    const path = k.split('.'); let o = out; path.slice(0, -1).forEach((p) => { o[p] = o[p] ?? {}; o = o[p]; }); o[path[path.length - 1]!] = v;
+  }
+  return out;
+}
+export function ImportAdmin() {
+  const t = useT(); const [kind, setKind] = useState('vocabulary'); const [rows, setRows] = useState<Row[]>([]); const [demo, setDemo] = useState(true); const [errs, setErrs] = useState<string[]>([]); const [busy, setBusy] = useState(false); const [name, setName] = useState('');
+  const levels = useQuery(['lvl'], () => unwrap(sb.from<Row[]>('hsk_levels').select('id,level')));
+  const cfg = IMPORTS[kind]!;
+  async function load(file: File) {
+    const text = await file.text(); setName(file.name);
+    try { const parsed: Row[] = file.name.endsWith('.json') ? JSON.parse(text) : parseCsv(text); setRows(parsed.map(expandRow)); setErrs([]); } catch (e) { setRows([]); setErrs([`Could not parse file: ${(e as Error).message}`]); }
+  }
+  function prepare(): { ok: Row[]; bad: string[] } {
+    const ok: Row[] = []; const bad: string[] = [];
+    rows.forEach((r, i) => {
+      const x = { ...r };
+      if (!x.hanzi) { bad.push(`Row ${i + 1}: hanzi is required`); return; } if (!x.pinyin) { bad.push(`Row ${i + 1}: pinyin is required`); return; }
+      if (cfg.needsLevel) { const l = levels.data?.find((v) => v.level === Number(x.level)); if (!l) { bad.push(`Row ${i + 1}: level must be 1-6`); return; } x.level_id = l.id; delete x.level; x.status = x.status ?? 'draft'; }
+      if (kind === 'characters') x.status = x.status ?? 'draft';
+      if (kind === 'dictionary') x.pinyin_plain = plainPinyin(String(x.pinyin)).replace(/\s+/g, '');
+      x.is_demo = demo; x.source = demo ? 'demo' : (x.source ?? 'admin_authored'); ok.push(x);
+    });
+    return { ok, bad };
+  }
+  async function run() {
+    const { ok, bad } = prepare(); setErrs(bad); if (!ok.length) return; setBusy(true);
+    let done = 0;
+    for (let i = 0; i < ok.length; i += 100) { const r = await sb.from(cfg.table).insert(ok.slice(i, i + 100)); if (r.error) { setErrs((e) => [...e, `Rows ${i + 1}-${i + 100}: ${r.error!.message}`]); break; } done += ok.slice(i, i + 100).length; }
+    setBusy(false); toast(`Imported ${done} of ${ok.length} rows`, done === ok.length ? 'ok' : 'err');
+  }
+  function sample() { const blob = new Blob([JSON.stringify([cfg.sample], null, 2)], { type: 'application/json' }); const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `${kind}-sample.json`; a.click(); }
+  async function removeDemo() { if (!confirm('Delete ALL content marked DEMO? This cannot be undone.')) return; try { await unwrap(sb.rpc('admin_remove_demo_content')); toast('Demo content removed'); } catch (e) { toast((e as Error).message, 'err'); } }
+  return <div><PageHeader title="Content import" sub="Add curriculum from JSON or CSV. Nothing is imported unless you provide it — the platform ships with no official HSK content." />
+    <Card className="space-y-4"><div className="grid gap-3 sm:grid-cols-3"><Field label="Content type"><Select value={kind} onChange={(e) => { setKind(e.target.value); setRows([]); }}>{Object.entries(IMPORTS).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}</Select></Field>
+      <Field label="File (.json or .csv)"><input type="file" accept=".json,.csv" onChange={(e) => e.target.files?.[0] && load(e.target.files[0])} /></Field><div className="flex items-end"><Button variant="secondary" onClick={sample}>Download sample</Button></div></div>
+      <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={demo} onChange={(e) => setDemo(e.target.checked)} /> Mark imported rows as DEMO (labelled and removable)</label>
+      <p className="text-xs text-slate-500">CSV columns use dot notation for translations (<code>translations.en</code>) and JSON text for lists (<code>examples</code>). Imported rows are created as drafts; publish them in the matching admin page.</p>
+      {rows.length > 0 && <div><p className="text-sm">{name}: <b>{rows.length}</b> rows. Preview:</p><pre className="max-h-48 overflow-auto rounded-xl bg-mist/60 p-3 text-xs">{JSON.stringify(rows.slice(0, 3), null, 1)}</pre><Button className="mt-2" disabled={busy} onClick={run}>Import {rows.length} rows</Button></div>}
+      {errs.map((e, i) => <ErrorBox key={i} message={e} />)}</Card>
+    <Card className="mt-4 flex flex-wrap items-center justify-between gap-3"><div><b className="text-royal">Remove DEMO content</b><p className="text-sm text-slate-600">Deletes every course, lesson, vocabulary, exercise, presentation… that is marked DEMO.</p></div><Button variant="danger" onClick={removeDemo}>Remove all DEMO content</Button></Card><span className="sr-only">{t('nav.admin')}</span></div>;
+}

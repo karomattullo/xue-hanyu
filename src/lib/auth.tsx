@@ -1,0 +1,72 @@
+import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { sb, unwrap, type Session } from './supabase';
+import { setLang } from './i18n';
+import { config } from './config';
+import type { Level, Profile, Settings, Stats } from '../types';
+
+export interface Me { profile: Profile; settings: Settings; stats: Stats; role: 'student' | 'super_admin'; level: Level | null; premiumUntil: string | null }
+interface AuthCtx { ready: boolean; session: Session | null; me: Me | null; isAdmin: boolean; isPremium: boolean; recovery: boolean; reload: () => Promise<void>; signOut: () => Promise<void> }
+const Ctx = createContext<AuthCtx>(null as never);
+export const useAuth = () => useContext(Ctx);
+
+export interface ProviderInfo { configured: boolean; provider: string | null; model: string | null; error: string | null }
+export interface Capabilities { ai: boolean; chat: boolean; stt: boolean; tts: boolean; speech: boolean; converter: boolean; push: boolean; providers?: { chat: ProviderInfo; stt: ProviderInfo; tts: ProviderInfo } }
+const NONE: Capabilities = { ai: false, chat: false, stt: false, tts: false, speech: false, converter: false, push: false };
+let capsPromise: Promise<Capabilities> | null = null;
+export function useCapabilities(): Capabilities {
+  const [c, setC] = useState<Capabilities>(NONE);
+  useEffect(() => {
+    capsPromise ??= fetch(config.url + '/functions/v1/capabilities', { headers: { apikey: config.anonKey } }).then((r) => (r.ok ? r.json() : NONE)).catch(() => NONE);
+    capsPromise.then(setC);
+  }, []);
+  return c;
+}
+
+async function loadMe(uid: string): Promise<Me | null> {
+  const [profile, settings, stats, role, state, subs] = await Promise.all([
+    unwrap(sb.from<Profile>('profiles').select('*').eq('id', uid).maybeSingle()),
+    unwrap(sb.from<Settings>('user_settings').select('*').eq('user_id', uid).maybeSingle()),
+    unwrap(sb.from<Stats>('user_stats').select('*').eq('user_id', uid).maybeSingle()),
+    unwrap(sb.from<{ role: 'student' | 'super_admin' }>('user_roles').select('role').eq('user_id', uid).maybeSingle()),
+    unwrap(sb.from<{ current_level_id: string }>('student_level_state').select('current_level_id').eq('user_id', uid).maybeSingle()),
+    unwrap(sb.from<{ ends_at: string }[]>('subscriptions').select('ends_at').eq('user_id', uid).eq('status', 'active').gt('ends_at', new Date().toISOString()).order('ends_at', { ascending: false }).limit(1)),
+  ]);
+  if (!profile || !settings || !stats) return null;
+  const level = state ? await unwrap(sb.from<Level>('hsk_levels').select('*').eq('id', state.current_level_id).maybeSingle()) : null;
+  return { profile, settings, stats, role: role?.role ?? 'student', level, premiumUntil: subs?.[0]?.ends_at ?? null };
+}
+
+export function AuthProvider({ children }: { children: ReactNode }) {
+  const [session, setSession] = useState<Session | null>(null);
+  const [me, setMe] = useState<Me | null>(null);
+  const [ready, setReady] = useState(false);
+  const [recovery, setRecovery] = useState(false);
+
+  const load = useCallback(async () => {
+    const s = sb.session();
+    if (!s) { setMe(null); return; }
+    try { const m = await loadMe(s.user.id); setMe(m); if (m) setLang(m.settings.ui_language); } catch { setMe(null); }
+  }, []);
+
+  useEffect(() => {
+    let alive = true;
+    (async () => {
+      const r = await sb.auth.init();
+      if (!alive) return;
+      setRecovery(r.recovery); setSession(sb.session());
+      await load(); if (alive) setReady(true);
+    })();
+    // re-check entitlements regularly so an expired subscription locks the UI quickly (the server already enforces it on every request)
+    const timer = setInterval(() => { if (sb.session()) load(); }, 5 * 60 * 1000);
+    const onVis = () => { if (document.visibilityState === 'visible' && sb.session()) load(); };
+    document.addEventListener('visibilitychange', onVis);
+    const off = sb.onAuthChange(async (s) => { setSession(s); if (s) await load(); else setMe(null); });
+    return () => { alive = false; off(); clearInterval(timer); document.removeEventListener('visibilitychange', onVis); };
+  }, [load]);
+
+  const value = useMemo<AuthCtx>(() => ({
+    ready, session, me, recovery, isAdmin: me?.role === 'super_admin', isPremium: (!!me?.premiumUntil && new Date(me.premiumUntil).getTime() > Date.now()) || me?.role === 'super_admin',
+    reload: load, signOut: async () => { await sb.auth.signOut(); },
+  }), [ready, session, me, recovery, load]);
+  return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
+}

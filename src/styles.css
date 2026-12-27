@@ -1,0 +1,27 @@
+@import "tailwindcss";
+
+@theme {
+  --color-royal: #123B72;
+  --color-royal-700: #0D2C57;
+  --color-mist: #EAF1FA;
+  --color-cred: #C62828;
+  --color-ink: #0F1B2D;
+  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", "Segoe UI", Roboto, "Noto Sans", "Noto Sans SC", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+  --font-hanzi: "Noto Sans SC", "PingFang SC", "Microsoft YaHei", "Source Han Sans SC", "Noto Sans CJK SC", sans-serif;
+  --radius-card: 1.25rem;
+}
+
+@layer base {
+  html { color-scheme: light; -webkit-tap-highlight-color: transparent; }
+  body { @apply bg-white text-ink antialiased; font-family: var(--font-sans); padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+  :focus-visible { @apply outline-2 outline-offset-2 outline-royal; }
+}
+.hanzi { font-family: var(--font-hanzi); }
+@media (prefers-reduced-motion: no-preference) {
+  .fade-in { animation: fade .25s ease-out; }
+  @keyframes fade { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+}
+@media print {
+  .no-print { display: none !important; }
+  body { padding: 0; }
+}

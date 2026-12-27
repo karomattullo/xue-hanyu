@@ -1,0 +1,33 @@
+project_id = "xue-hanyu"
+
+[api]
+enabled = true
+port = 54321
+schemas = ["public"]
+
+[db]
+port = 54322
+major_version = 15
+
+[auth]
+enabled = true
+site_url = "http://localhost:5173"
+additional_redirect_urls = ["http://localhost:5173/auth/reset", "https://localhost/auth/reset"]
+jwt_expiry = 3600
+enable_signup = true
+enable_refresh_token_rotation = true
+minimum_password_length = 10
+
+[auth.email]
+enable_signup = true
+enable_confirmations = false   # set true in production once SMTP is configured (U-23)
+
+[storage]
+enabled = true
+file_size_limit = "50MiB"
+
+[functions.presentation-convert-callback]
+verify_jwt = false   # authenticated by HMAC signature instead
+
+[functions.capabilities]
+verify_jwt = false

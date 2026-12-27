@@ -1,0 +1,70 @@
+# HanYu Academy 汉语 — v2
+
+HSK 1–6 learning platform: React + TypeScript + Tailwind (website and Capacitor Android app, one account and database) on Supabase (Auth, Postgres with RLS, Storage, Edge Functions), hosted as Cloudflare Workers static assets. See `TEST_REPORT.md` for what has and has not been verified.
+
+## 1. Install and run
+```bash
+npm install
+cp .env.example .env          # VITE_SUPABASE_URL, VITE_SUPABASE_ANON_KEY (public), optional VITE_TELEGRAM_URL
+npm run dev                   # http://localhost:5173
+```
+Without a configured backend the site loads but sign-in is unavailable. Without AI credentials everything else works and AI features say they are unavailable.
+
+## 2. Supabase (use a new project for testing — never production data)
+```bash
+npm i -g supabase
+supabase start && supabase db reset                 # LOCAL check of all 13 migrations — do this before any real project
+supabase link --project-ref <ref> && supabase db push
+supabase functions deploy ai capabilities speech-analyze tts presentation-finalize presentation-convert presentation-convert-callback account-delete
+cp supabase/functions/.env.example supabase/functions/.env   # fill in, never commit
+supabase secrets set --env-file supabase/functions/.env
+```
+* Sign up in the app, then run `supabase/scripts/promote_super_admin.sql` (SQL editor) with your email.
+* Reminders: enable `pg_cron`, then `select cron.schedule('hy-reminders','0 * * * *','select app.dispatch_reminders()');`
+* Set Auth Site URL / redirect URLs, SMTP, and consider email confirmation and CAPTCHA.
+* Migrations 0011 (access/grading fixes), 0012 (Premium-only modules), and 0013 (storage, lesson progression, grading and quota hardening) must be tested locally before production. Back up first.
+
+## 3. AI without mandatory paid APIs
+Providers are chosen by server secrets and can be swapped without code changes (`supabase/functions/_shared/ai/providers.ts`). There is **no paid default** and no automatic fallback to a paid service.
+
+| Function | Options |
+|---|---|
+| Chat (AI Teacher, writing rubric, goal assistant) | `workers-ai`, `ollama` (local Qwen), `openai-compatible` (your own server) |
+| Speech recognition | `workers-ai` (Whisper), `openai-compatible` (self-hosted faster-whisper) |
+| Text to speech | `http` (your MeloTTS/CosyVoice server), `workers-ai` (set a model) — otherwise the browser voice |
+
+**Cloudflare Workers AI (checked Dec 2026):** free pool of 10,000 Neurons/day for the whole account, reset 00:00 UTC; some models require the paid plan; model names change. `@cf/myshell-ai/melotts` was scheduled for removal on 2026-11-20 and its suggested replacement is English-only, so Chinese TTS on Workers AI cannot be relied on. Keep the account on the Workers **Free** plan so usage stops rather than being billed. Verify the current catalog before going live. Large models cannot run inside an ordinary Worker.
+
+**Local development (Windows 11):** install Ollama, `ollama pull qwen2.5:7b`, then in `supabase/functions/.env` set `AI_CHAT_PROVIDER=ollama`, `OLLAMA_BASE_URL=http://host.docker.internal:11434`, `AI_CHAT_MODEL=qwen2.5:7b`, and run `supabase functions serve --env-file supabase/functions/.env`.
+
+**Self-hosted TTS contract:** `POST TTS_URL` with `{"text":"你好","lang":"zh"}` → `audio/*` bytes or `{"audio":"<base64>","mime":"audio/mpeg"}`.
+
+Speaking analysis = speech-to-text transcript, transcript-vs-target match, and grammar/vocabulary feedback. **Pronunciation and tones are never scored.**
+
+## 4. Premium (49 TJS / 30 days)
+Student presses Get Premium → WhatsApp `https://wa.me/992757543300` with a request code → pays Alif Mobi **757543300** → sends receipt → Super Admin verifies in Admin → Payments → activates (30 days from activation). **AI Teacher, Writing and Speaking are Premium-only** (enforced by RLS and Edge Functions on every request; expiry is immediate). Library is Premium; the first two videos are Free. Exams and placement remain available to everyone (writing there is graded by the administrator's rubric).
+
+## 5. Curriculum
+No official HSK content is bundled. Add content in Admin (courses, lessons, vocabulary, grammar, exercises, questions with answer keys, exam blueprints, presentations) or Content import. Mark questions with a lesson/topic so weak-topic revision can point to it. An exam cannot start until its blueprint and enough questions exist.
+
+## 6. Open decisions (Admin → Settings, `is_confirmed = false`)
+Free/Premium defaults for other modules; unlinked-content access; exam eligibility scope; per-section pass mark; writing grader (admin/AI, AI never auto-passes a final); rubric weights; XP values/caps; badges; renewal while Premium is active; AI daily caps; free AI tasks; community rules; Android release signing key and final store metadata.
+
+## 7. Checks
+```bash
+npm run typecheck && npm run lint && npm run check:db && npm test && npm run build
+npx playwright install chromium && npm run test:e2e   # browser tests against a MOCK backend
+```
+
+## 8. Deploy (only when you decide)
+Cloudflare Pages: build `npm run build`, output `dist`, variables `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`, optional `VITE_TELEGRAM_URL`. `public/_redirects` and `_headers` are included. Never put service-role or AI keys in Pages/Vite variables.
+
+## 9. Android
+Needs JDK 21 and the Android SDK (Android Studio). Set `ANDROID_HOME` or `android/local.properties` (`sdk.dir=...`).
+```bash
+npm install
+VITE_APP_TARGET=android npm run build        # PowerShell: $env:VITE_APP_TARGET="android"; npm run build
+npx cap sync android                         # regenerates Capacitor gradle files
+cd android && ./gradlew assembleDebug        # Windows: gradlew.bat assembleDebug
+```
+`gradlew` / `gradlew.bat` are a bootstrap (not the official wrapper JAR, which is a binary not included here): they download Gradle 8.11.1, verify its SHA-256 and run it. To switch to the official wrapper run `gradle wrapper --gradle-version 8.11.1`. The provisional Android application id is `com.xuehanyu.app`; confirm it is unused before publishing. No APK has been built.

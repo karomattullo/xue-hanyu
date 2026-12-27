@@ -1,0 +1,97 @@
+import { useEffect, useRef, useState } from 'react';
+import { sb, unwrap } from '../lib/supabase';
+import { toast, useQuery } from '../lib/query';
+import { useLang, useT, useTr } from '../lib/i18n';
+import { useAuth, useCapabilities } from '../lib/auth';
+import { Link, useParams } from '../lib/router';
+import { Badge, Button, Card, DemoBadge, Empty, ErrorBox, Loading, LinkButton, LockBanner, NotConfigured, PageHeader, Select, Tabs } from '../components/ui';
+import { AudioPlayer } from './skills';
+import { useLevels } from './learn';
+import type { Exercise, Row } from '../types';
+
+export function VideosPage() {
+  const t = useT(); const tr_ = useTr(); const { isPremium } = useAuth(); const levels = useLevels(); const [lvl, setLvl] = useState('');
+  const q = useQuery([lvl], async () => {
+    let b = sb.from<Row[]>('video_lessons').select('*').eq('status', 'published').order('sort_order');
+    if (lvl) b = b.eq('level_id', lvl);
+    return { videos: await unwrap(b), prog: await unwrap(sb.from<Row[]>('video_progress').select('video_id,completed,position_seconds')) };
+  });
+  return <div><PageHeader title={t('nav.videos')} actions={<Select aria-label="Level" value={lvl} onChange={(e) => setLvl(e.target.value)}><option value="">All levels</option>{levels.data?.map((l) => <option key={l.id} value={l.id}>{tr_(l.name_i18n)}</option>)}</Select>} />
+    {q.loading ? <Loading /> : q.error ? <ErrorBox message={q.error} /> : !q.data?.videos.length ? <Empty>No video lessons published yet.</Empty> :
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{q.data.videos.map((v) => { const locked = v.access_level === 'premium' && !isPremium; const p = q.data!.prog.find((x) => x.video_id === v.id);
+        return <Card key={v.id} className="flex flex-col"><div className="mb-3 grid aspect-video place-items-center rounded-xl bg-royal text-4xl text-white">{locked ? '🔒' : p?.completed ? '✅' : '▶'}</div>
+          <div className="flex items-start justify-between gap-2"><h3 className="font-semibold text-royal">{tr_(v.title_i18n)}</h3>{v.is_demo && <DemoBadge />}</div><p className="text-sm text-slate-600">{tr_(v.description_i18n)}</p>
+          <div className="mt-auto flex items-center justify-between pt-3"><Badge tone={v.access_level === 'premium' ? 'red' : 'green'}>{v.access_level === 'premium' ? 'Premium' : t('common.free')}</Badge>{locked ? <LinkButton size="sm" variant="red" to="/app/premium">{t('common.getpremium')}</LinkButton> : <LinkButton size="sm" to={`/app/videos/${v.id}`}>{t('common.open')}</LinkButton>}</div></Card>; })}</div>}</div>;
+}
+
+export function VideoPage() {
+  const tr_ = useTr(); const { id = '' } = useParams(); const { me } = useAuth(); const ref = useRef<HTMLVideoElement>(null); const lastSave = useRef(0);
+  const q = useQuery([id], async () => {
+    const v = await unwrap(sb.from<Row>('video_lessons').select('*').eq('id', id).maybeSingle());
+    if (!v) return null;
+    const asset = await unwrap(sb.from<Row>('video_assets').select('*').eq('video_id', id).maybeSingle());   // empty for locked Premium videos (row-level security)
+    const url = asset?.storage_path ? await unwrap(sb.storage.signedUrl('videos', asset.storage_path, 7200)).catch(() => null) : null;
+    const p = await unwrap(sb.from<Row>('video_progress').select('*').eq('video_id', id).maybeSingle());
+    return { v, url, p, external: asset?.external_url as string | null | undefined };
+  });
+  const save = (done = false) => { if (!me || !ref.current) return; sb.from('video_progress').upsert({ user_id: me.profile.id, video_id: id, position_seconds: Math.floor(ref.current.currentTime), completed: done, updated_at: new Date().toISOString() }, { onConflict: 'user_id,video_id' }).then(() => {}); };
+  if (q.loading) return <Loading />;
+  if (q.error || !q.data) return <ErrorBox message={q.error ?? 'Video not found'} />;
+  const { v, url, p, external } = q.data;
+  return <div><PageHeader title={tr_(v.title_i18n)} sub={tr_(v.description_i18n)} actions={<LinkButton variant="secondary" size="sm" to="/app/videos">Back</LinkButton>} />
+    {url ? <video ref={ref} src={url} controls playsInline className="w-full rounded-2xl bg-black" onLoadedMetadata={() => { if (p?.position_seconds && !p.completed && ref.current) ref.current.currentTime = p.position_seconds; }}
+      onTimeUpdate={() => { const n = Date.now(); if (n - lastSave.current > 10000) { lastSave.current = n; save(); } }} onPause={() => save()} onEnded={() => { save(true); toast('Video completed'); }} />
+      : external ? <Card><a className="text-royal underline" href={external} target="_blank" rel="noopener noreferrer">Open video ↗</a></Card> : <LockBanner />}</div>;
+}
+
+const KINDS = ['book', 'graded_reader', 'story_short', 'story_long', 'audio_story', 'audiobook'];
+export function LibraryPage() {
+  const t = useT(); const tr_ = useTr(); const { isPremium } = useAuth(); const [kind, setKind] = useState(''); const [lvl, setLvl] = useState(''); const levels = useLevels();
+  const q = useQuery([kind, lvl], () => { let b = sb.from<Row[]>('library_items').select('*').eq('status', 'published').order('created_at'); if (kind) b = b.eq('kind', kind); if (lvl) b = b.eq('level_id', lvl); return unwrap(b); });
+  return <div><PageHeader title={t('nav.library')} sub="Graded reading, stories, audiobooks. Premium by default." actions={<><Select aria-label="Type" value={kind} onChange={(e) => setKind(e.target.value)}><option value="">All types</option>{KINDS.map((k) => <option key={k} value={k}>{k.replace('_', ' ')}</option>)}</Select><Select aria-label="Level" value={lvl} onChange={(e) => setLvl(e.target.value)}><option value="">All levels</option>{levels.data?.map((l) => <option key={l.id} value={l.id}>{tr_(l.name_i18n)}</option>)}</Select></>} />
+    {!isPremium && <div className="mb-4"><LockBanner compact /></div>}
+    {q.loading ? <Loading /> : !q.data?.length ? <Empty>No library items published yet.</Empty> : <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{q.data.map((i) => { const locked = i.access_level === 'premium' && !isPremium;
+      return <Card key={i.id} className="flex flex-col gap-1"><div className="flex justify-between"><Badge tone="gray">{String(i.kind).replace('_', ' ')}</Badge>{i.is_demo && <DemoBadge />}</div><h3 className="font-semibold text-royal">{tr_(i.title_i18n)}</h3><p className="text-sm text-slate-500">{i.author}</p>
+        <div className="mt-auto pt-2">{locked ? <LinkButton size="sm" variant="red" to="/app/premium">🔒 {t('common.getpremium')}</LinkButton> : <LinkButton size="sm" to={`/app/library/${i.id}`}>{t('common.open')}</LinkButton>}</div></Card>; })}</div>}</div>;
+}
+
+interface Tok { h: string; p?: string }
+export function LibraryReader() {
+  const tr_ = useTr(); const lang = useLang(); const { id = '' } = useParams(); const { me } = useAuth(); const caps = useCapabilities();
+  const [ch, setCh] = useState(0); const [pinyin, setPinyin] = useState(true); const [word, setWord] = useState<{ h: string; entry: Row | null } | null>(null); const [expl, setExpl] = useState('');
+  const q = useQuery([id], async () => ({ item: await unwrap(sb.from<Row>('library_items').select('*').eq('id', id).maybeSingle()), texts: await unwrap(sb.from<Row[]>('library_texts').select('*').eq('item_id', id).order('chapter_no')) }));
+  if (q.loading) return <Loading />;
+  if (!q.data?.item) return <ErrorBox message="Not found" />;
+  const text = q.data.texts[ch]; const tokens: Tok[] = text?.tokens ?? [];
+  async function lookup(h: string) {
+    if (!/[\u3400-\u9fff]/.test(h)) return;
+    const e = await unwrap(sb.from<Row[]>('dictionary_entries').select('*').eq('hanzi', h).limit(1)); setWord({ h, entry: e[0] ?? null });
+  }
+  async function fav() { if (!word?.entry || !me) return; const r = await sb.from('favorites').upsert({ user_id: me.profile.id, target_type: 'dictionary', target_id: word.entry.id }, { onConflict: 'user_id,target_type,target_id' }); toast(r.error ? r.error.message : 'Saved to favorites', r.error ? 'err' : 'ok'); }
+  async function explain() { const plain = tokens.map((x) => x.h).join(''); const r = await sb.functions.invoke<{ explanation: string }>('ai', { task: 'explain', text: plain.slice(0, 1500) }); if (r.error) toast(r.error.message, 'err'); else setExpl(r.data!.explanation); }
+  return <div><PageHeader title={tr_(q.data.item.title_i18n)} sub={q.data.item.author} actions={<><label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={pinyin} onChange={(e) => setPinyin(e.target.checked)} /> Pinyin</label><LinkButton size="sm" variant="secondary" to="/app/library">Back</LinkButton></>} />
+    {q.data.texts.length > 1 && <Tabs value={String(ch)} onChange={(v) => setCh(Number(v))} tabs={q.data.texts.map((x, i) => ({ id: String(i), label: x.title || `Ch. ${x.chapter_no}` }))} />}
+    {!text ? <Empty>No text in this item yet.</Empty> : <div className="grid gap-4 lg:grid-cols-3"><Card className="hanzi text-2xl leading-[2.6] lg:col-span-2">{text.audio_path && <div className="mb-3 font-sans"><AudioPlayer path={text.audio_path} /></div>}
+      {tokens.map((k, i) => <button key={i} onClick={() => lookup(k.h)} className="rounded px-px hover:bg-mist">{pinyin && k.p ? <ruby>{k.h}<rt className="font-sans text-[0.5em] text-royal/70">{k.p}</rt></ruby> : k.h}</button>)}</Card>
+      <div className="space-y-3"><Card><h3 className="mb-2 font-semibold text-royal">Word lookup</h3>{!word ? <p className="text-sm text-slate-500">Click a word in the text.</p> : <div><div className="hanzi text-3xl">{word.h}</div>{word.entry ? <><div className="text-royal/80">{word.entry.pinyin}</div><p className="mt-1">{word.entry.translations?.[lang] ?? word.entry.translations?.en}</p><Button size="sm" variant="secondary" className="mt-2" onClick={fav}>☆ Save</Button></> : <p className="text-sm text-slate-500">Not in the dictionary yet.</p>}</div>}</Card>
+        <Card><h3 className="mb-2 font-semibold text-royal">AI text explanation</h3>{caps.ai ? <><Button size="sm" variant="secondary" onClick={explain}>Explain this text</Button>{expl && <p className="mt-2 whitespace-pre-wrap text-sm">{expl}</p>}</> : <NotConfigured what="AI provider" />}</Card></div></div>}</div>;
+}
+
+const CATS = ['history', 'traditions', 'festivals', 'geography', 'daily_life', 'etiquette', 'video'];
+export function CulturePage() {
+  const t = useT(); const tr_ = useTr(); const { isPremium } = useAuth(); const [cat, setCat] = useState('history');
+  const q = useQuery([cat], () => unwrap(sb.from<Row[]>('culture_articles').select('*').eq('status', 'published').eq('category', cat).order('created_at')));
+  return <div><PageHeader title={t('nav.culture')} /><Tabs value={cat} onChange={setCat} tabs={CATS.map((c) => ({ id: c, label: c.replace('_', ' ') }))} />
+    {q.loading ? <Loading /> : !q.data?.length ? <Empty>No articles in this category yet.</Empty> : <div className="grid gap-3 sm:grid-cols-2">{q.data.map((a) => { const locked = a.access_level === 'premium' && !isPremium;
+      return <Card key={a.id}><div className="flex justify-between"><h3 className="font-semibold text-royal">{tr_(a.title_i18n)}</h3>{a.is_demo && <DemoBadge />}</div><p className="my-1 text-sm text-slate-600">{tr_(a.summary_i18n)}</p>{locked ? <LinkButton size="sm" variant="red" to="/app/premium">🔒 {t('common.getpremium')}</LinkButton> : <LinkButton size="sm" to={`/app/culture/${a.id}`}>{t('common.open')}</LinkButton>}</Card>; })}</div>}</div>;
+}
+export function CultureArticle() {
+  const tr_ = useTr(); const { id = '' } = useParams(); const t = useT();
+  const q = useQuery([id], async () => ({ a: await unwrap(sb.from<Row>('culture_articles').select('*').eq('id', id).maybeSingle()), body: await unwrap(sb.from<Row>('culture_bodies').select('*').eq('article_id', id).maybeSingle()), quiz: await unwrap(sb.from<Exercise[]>('exercises').select('*').eq('culture_article_id', id).eq('status', 'published')) }));
+  if (q.loading) return <Loading />;
+  if (!q.data?.a) return <ErrorBox message="Not found" />;
+  return <div className="mx-auto max-w-3xl"><PageHeader title={tr_(q.data.a.title_i18n)} actions={<LinkButton size="sm" variant="secondary" to="/app/culture">{t('common.back')}</LinkButton>} />
+    {q.data.body ? <Card><div className="whitespace-pre-wrap leading-relaxed">{tr_(q.data.body.body_i18n)}</div>{q.data.body.video_url && <p className="mt-3"><a className="text-royal underline" href={q.data.body.video_url} target="_blank" rel="noopener noreferrer">Watch video ↗</a></p>}</Card> : <LockBanner />}
+    {q.data.quiz.map((e) => <Card key={e.id} className="mt-3 flex items-center justify-between"><span>Quiz: {tr_(e.title_i18n)}</span><LinkButton size="sm" to={`/app/practice/${e.id}`}>{t('common.start')}</LinkButton></Card>)}
+    <Link to="/app/culture" className="sr-only">back</Link></div>;
+}

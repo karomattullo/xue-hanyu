@@ -1,0 +1,36 @@
+import { adminClient, json, preflight, requireAdmin } from '../_shared/http.ts';
+import { validatePresentation } from '../_shared/files.ts';
+
+// Called by the admin UI after a direct upload to the private "presentations" bucket.
+Deno.serve(async (req) => {
+  const pre = preflight(req); if (pre) return pre;
+  if (req.method !== 'POST') return json(req, { error: 'METHOD_NOT_ALLOWED' }, 405);
+  const auth = await requireAdmin(req);
+  if (auth instanceof Response) return auth;
+  const { presentation_id, path, name, page_count } = await req.json().catch(() => ({}));
+  if (!presentation_id || !path || !name || !String(path).startsWith(presentation_id + '/')) return json(req, { error: 'BAD_REQUEST' }, 400);
+  const admin = adminClient();
+  const { data: signed } = await admin.storage.from('presentations').createSignedUrl(path, 60);
+  if (!signed) return json(req, { error: 'OBJECT_NOT_FOUND' }, 404);
+  const head = await fetch(signed.signedUrl, { headers: { range: 'bytes=0-65535' } });
+  const bytes = new Uint8Array(await head.arrayBuffer());
+  const total = Number((head.headers.get('content-range') ?? '').split('/')[1] ?? head.headers.get('content-length') ?? 0);
+  const check = validatePresentation(String(name), total, bytes);
+  if (!check.ok) {
+    await admin.storage.from('presentations').remove([path]);
+    return json(req, { error: check.error }, 422);
+  }
+  const kind = check.kind === 'pdf' ? 'original_pdf' : 'original_pptx';
+  await admin.from('presentation_files').update({ is_current: false }).eq('presentation_id', presentation_id).eq('kind', kind);
+  const converterOn = !!(Deno.env.get('CONVERTER_URL') && Deno.env.get('CONVERTER_HMAC_SECRET'));
+  const { data: row, error } = await admin.from('presentation_files').insert({
+    presentation_id, kind, storage_path: path, size_bytes: total,
+    mime_type: check.kind === 'pdf' ? 'application/pdf' : 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+    page_count: check.kind === 'pdf' ? (Number(page_count) || null) : null,
+    conversion: check.kind === 'pdf' ? 'not_needed' : converterOn ? 'queued' : 'not_needed',
+  }).select('*').single();
+  if (error) return json(req, { error: 'DB_ERROR', detail: error.message }, 500);
+  if (check.kind === 'pdf') await admin.from('presentations').update({ page_count: Number(page_count) || null }).eq('id', presentation_id);
+  await admin.from('audit_logs').insert({ actor_id: auth.user.id, action: 'presentation.upload', entity_type: 'presentations', entity_id: presentation_id, detail: { kind, size: total } });
+  return json(req, { file: row, needs_companion_pdf: check.kind === 'pptx' && !converterOn });
+});

@@ -1,0 +1,150 @@
+import { useState } from 'react';
+import { Link, Switch, usePath, type RouteDef } from '../../lib/router';
+import { sb, unwrap } from '../../lib/supabase';
+import { toast, useQuery } from '../../lib/query';
+
+import { useCapabilities, useAuth } from '../../lib/auth';
+import { Badge, Button, Card, Empty, ErrorBox, Input, Loading, LinkButton, NotConfigured, PageHeader, Select, Stat, Table, Tabs, cn } from '../../components/ui';
+import { Logo } from '../../app/chrome';
+import { AdminCrud, R } from './crud';
+import { GradingAdmin, ImportAdmin, PresentationsAdmin } from './content';
+import type { Row } from '../../types';
+
+const dt = (s?: string | null) => (s ? new Date(s).toLocaleString() : '–');
+
+function Dashboard() {
+  const q = useQuery(['stats'], async () => ({
+    s: await unwrap(sb.rpc<Row>('admin_stats')),
+    un: (await sb.from('app_settings').select('key', { count: 'exact', head: true }).eq('is_confirmed', false)).count ?? 0,
+    up: (await sb.from('access_policies').select('module', { count: 'exact', head: true }).eq('is_confirmed', false)).count ?? 0,
+  }));
+  const caps = useCapabilities();
+  if (q.loading) return <Loading />; if (q.error) return <ErrorBox message={q.error} />;
+  const s = q.data!.s;
+  return <div><PageHeader title="Dashboard" />
+    <div className="grid grid-cols-2 gap-3 lg:grid-cols-4"><Stat label="Students" value={s.students} /><Stat label="Active Premium" value={s.active_premium} /><Stat label="Pending payments" value={s.pending_payments} /><Stat label="Published lessons" value={s.lessons_published} /><Stat label="Exam attempts (7d)" value={s.attempts_last_7d} /><Stat label="AI messages today" value={s.ai_messages_today} /><Stat label="Open reports" value={s.open_reports} /><Stat label="Answers to grade" value={s.ungraded_answers} /></div>
+    {(q.data!.un > 0 || q.data!.up > 0) && <Card className="mt-4 bg-cred/5 ring-cred/20"><b className="text-cred">Decisions pending</b><p className="text-sm">{q.data!.un} settings and {q.data!.up} access-policy defaults are placeholders (not confirmed). Review them in <Link to="/admin/settings" className="underline">Settings</Link> before launch.</p></Card>}
+    {s.demo_rows > 0 && <Card className="mt-4"><b className="text-royal">DEMO content present</b> <span className="text-sm text-slate-600">({s.demo_rows} rows) — remove it under Content import before launch.</span></Card>}
+    <Card className="mt-4"><h3 className="mb-2 font-semibold text-royal">Integrations</h3><div className="flex flex-wrap gap-2">{([['AI provider', caps.ai], ['Speech analysis', caps.speech], ['PPTX converter', caps.converter], ['Push (FCM)', caps.push]] as const).map(([n, ok]) => <Badge key={n} tone={ok ? 'green' : 'gray'}>{n}: {ok ? 'configured' : 'not configured'}</Badge>)}</div></Card></div>;
+}
+
+function Students() {
+  const [text, setText] = useState('');
+  const q = useQuery(['students'], () => unwrap(sb.rpc<Row[]>('admin_list_students')));
+  const list = (q.data ?? []).filter((s) => !text || `${s.display_name} ${s.email}`.toLowerCase().includes(text.toLowerCase()));
+  return <div><PageHeader title="Students" actions={<Input placeholder="Search name or email" value={text} onChange={(e) => setText(e.target.value)} />} />
+    {q.loading ? <Loading /> : q.error ? <ErrorBox message={q.error} /> : !list.length ? <Empty /> : <Table head={['Name', 'Email', 'HSK', 'XP', 'Premium until', 'Joined']}>{list.map((s) => <tr key={s.id}><td className="px-3 py-2">{s.display_name}</td><td className="px-3 py-2">{s.email}</td><td className="px-3 py-2">{s.hsk_level}</td><td className="px-3 py-2">{s.xp}</td><td className="px-3 py-2">{s.premium_until ? <Badge tone="green">{new Date(s.premium_until).toLocaleDateString()}</Badge> : '–'}</td><td className="px-3 py-2">{new Date(s.created_at).toLocaleDateString()}</td></tr>)}</Table>}</div>;
+}
+
+function Payments() {
+  const [f, setF] = useState('pending');
+  const q = useQuery([f], async () => {
+    let b = sb.from<Row[]>('payments').select('*').order('created_at', { ascending: false }).limit(200); if (f) b = b.eq('status', f);
+    const pays = await unwrap(b); const pr = pays.length ? await unwrap(sb.from<Row[]>('profiles').select('id,display_name').in('id', [...new Set(pays.map((p) => p.user_id))])) : [];
+    return pays.map((p): Row => ({ ...p, name: pr.find((x) => x.id === p.user_id)?.display_name }));
+  });
+  async function act(p: Row, kind: 'activate' | 'reject') {
+    try {
+      if (kind === 'activate') { if (!confirm(`Activate 30 days of Premium for ${p.name}? Make sure you have verified the receipt (${p.request_code}).`)) return; await unwrap(sb.rpc('admin_activate_subscription', { p_payment: p.id })); toast('Premium activated'); }
+      else { const note = prompt('Reason for rejecting?') ?? ''; await unwrap(sb.rpc('admin_reject_payment', { p_payment: p.id, p_note: note })); toast('Rejected'); }
+      q.reload();
+    } catch (e) { toast((e as Error).message === 'ALREADY_ACTIVE' ? 'This student already has an active subscription — revoke it first (renewal rule not decided yet).' : (e as Error).message, 'err'); }
+  }
+  return <div><PageHeader title="Payments" sub="Students pay via WhatsApp. Verify the receipt, then activate." actions={<Select value={f} onChange={(e) => setF(e.target.value)}><option value="">All</option><option>pending</option><option>verified</option><option>rejected</option></Select>} />
+    {q.loading ? <Loading /> : !q.data?.length ? <Empty /> : <Table head={['Code', 'Student', 'Amount', 'Requested', 'Status', '']}>{q.data.map((p) => <tr key={p.id}><td className="px-3 py-2 font-mono">{p.request_code}</td><td className="px-3 py-2">{p.name}</td><td className="px-3 py-2">{p.amount} {p.currency}</td><td className="px-3 py-2">{dt(p.created_at)}</td><td className="px-3 py-2"><Badge tone={p.status === 'verified' ? 'green' : p.status === 'pending' ? 'blue' : 'red'}>{p.status}</Badge></td>
+      <td className="whitespace-nowrap px-3 py-2 text-right">{p.status === 'pending' && <><Button size="sm" onClick={() => act(p, 'activate')}>Verify &amp; activate</Button> <Button size="sm" variant="danger" onClick={() => act(p, 'reject')}>Reject</Button></>}</td></tr>)}</Table>}</div>;
+}
+
+function Subscriptions() {
+  const q = useQuery(['subs'], async () => { const s = await unwrap(sb.from<Row[]>('subscriptions').select('*').order('created_at', { ascending: false }).limit(200)); const pr = s.length ? await unwrap(sb.from<Row[]>('profiles').select('id,display_name').in('id', [...new Set(s.map((x) => x.user_id))])) : []; return s.map((x): Row => ({ ...x, name: pr.find((p) => p.id === x.user_id)?.display_name })); });
+  async function revoke(s: Row) { const reason = prompt('Reason for revoking?'); if (reason === null) return; try { await unwrap(sb.rpc('admin_revoke_subscription', { p_sub: s.id, p_reason: reason })); toast('Revoked'); q.reload(); } catch (e) { toast((e as Error).message, 'err'); } }
+  return <div><PageHeader title="Subscriptions" />{q.loading ? <Loading /> : !q.data?.length ? <Empty /> : <Table head={['Student', 'Starts', 'Ends', 'Status', '']}>{q.data.map((s) => { const live = s.status === 'active' && new Date(s.ends_at) > new Date(); return <tr key={s.id}><td className="px-3 py-2">{s.name}</td><td className="px-3 py-2">{dt(s.starts_at)}</td><td className="px-3 py-2">{dt(s.ends_at)}</td><td className="px-3 py-2"><Badge tone={live ? 'green' : 'gray'}>{s.status === 'revoked' ? 'revoked' : live ? 'active' : 'expired'}</Badge></td><td className="px-3 py-2 text-right">{live && <Button size="sm" variant="danger" onClick={() => revoke(s)}>Revoke</Button>}</td></tr>; })}</Table>}</div>;
+}
+
+function Moderation() {
+  const q = useQuery(['reports'], async () => {
+    const rs = await unwrap(sb.from<Row[]>('community_reports').select('*').eq('status', 'open').order('created_at'));
+    return Promise.all(rs.map(async (r): Promise<Row> => ({ ...r, target: await unwrap(sb.from<Row>(r.target_type === 'post' ? 'community_posts' : 'community_comments').select('*').eq('id', r.target_id).maybeSingle()) })));
+  });
+  async function act(r: Row, status: string) { try { await unwrap(sb.rpc('admin_moderate', { p_type: r.target_type, p_id: r.target_id, p_status: status, p_report: r.id })); toast('Done'); q.reload(); } catch (e) { toast((e as Error).message, 'err'); } }
+  return <div><PageHeader title="Community moderation" />{q.loading ? <Loading /> : !q.data?.length ? <Empty>No open reports.</Empty> : <div className="space-y-3">{q.data.map((r) => <Card key={r.id}><Badge tone="red">{r.target_type}</Badge> <span className="text-sm text-slate-500">reported: “{r.reason}”</span><p className="my-2 whitespace-pre-wrap rounded-xl bg-mist/60 p-3 text-sm">{r.target?.title ? <b>{r.target.title}<br /></b> : null}{r.target?.body ?? '(content deleted)'}</p><div className="flex gap-2"><Button size="sm" variant="secondary" onClick={() => act(r, 'visible')}>Keep (dismiss)</Button><Button size="sm" variant="secondary" onClick={() => act(r, 'hidden')}>Hide</Button><Button size="sm" variant="danger" onClick={() => act(r, 'removed')}>Remove</Button></div></Card>)}</div>}</div>;
+}
+
+function Audit() {
+  const q = useQuery(['audit'], () => unwrap(sb.from<Row[]>('audit_logs').select('*').order('created_at', { ascending: false }).limit(200)));
+  return <div><PageHeader title="Audit log" sub="Append-only record of privileged actions." />{q.loading ? <Loading /> : !q.data?.length ? <Empty /> : <Table head={['When', 'Action', 'Entity', 'Detail']}>{q.data.map((a) => <tr key={a.id}><td className="whitespace-nowrap px-3 py-2">{dt(a.created_at)}</td><td className="px-3 py-2">{a.action}</td><td className="px-3 py-2">{a.entity_type} {a.entity_id}</td><td className="max-w-xs truncate px-3 py-2 font-mono text-xs">{JSON.stringify(a.detail)}</td></tr>)}</Table>}</div>;
+}
+
+function Analytics() {
+  const q = useQuery(['analytics'], async () => {
+    const since = new Date(Date.now() - 30 * 864e5).toISOString();
+    return { users: await unwrap(sb.from<Row[]>('profiles').select('created_at').gte('created_at', since)), att: await unwrap(sb.from<Row[]>('exam_attempts').select('exam_type,passed,status').gte('started_at', since)), prog: await unwrap(sb.from<Row[]>('student_progress').select('completed_at').gte('completed_at', since)) };
+  });
+  const days = Array.from({ length: 30 }, (_, i) => new Date(Date.now() - (29 - i) * 864e5).toISOString().slice(0, 10));
+  const bars = (rows: Row[], key: string) => { const max = Math.max(1, ...days.map((d) => rows.filter((r) => String(r[key]).startsWith(d)).length)); return <div className="flex h-28 items-end gap-0.5" role="img" aria-label="chart">{days.map((d) => { const n = rows.filter((r) => String(r[key]).startsWith(d)).length; return <div key={d} title={`${d}: ${n}`} className="flex-1 rounded-t bg-royal" style={{ height: `${(n / max) * 100}%`, minHeight: n ? 3 : 0 }} />; })}</div>; };
+  if (q.loading) return <Loading />; if (q.error) return <ErrorBox message={q.error} />;
+  const d = q.data!; const finals = d.att.filter((a) => a.exam_type === 'final' && a.status === 'graded');
+  return <div><PageHeader title="Analytics (last 30 days)" /><div className="grid gap-4 lg:grid-cols-2"><Card><h3 className="mb-2 font-semibold text-royal">New students per day ({d.users.length})</h3>{bars(d.users, 'created_at')}</Card><Card><h3 className="mb-2 font-semibold text-royal">Lessons completed per day ({d.prog.length})</h3>{bars(d.prog, 'completed_at')}</Card>
+    <Card><h3 className="mb-2 font-semibold text-royal">Exams</h3><p className="text-sm">Attempts: <b>{d.att.length}</b> · Final exams graded: <b>{finals.length}</b> · pass rate: <b>{finals.length ? Math.round((finals.filter((a) => a.passed).length * 100) / finals.length) + '%' : '–'}</b></p></Card></div></div>;
+}
+
+function AISettings() {
+  const caps = useCapabilities();
+  const row = (name: string, p?: { configured: boolean; provider: string | null; model: string | null; error: string | null }) => <tr><td className="px-3 py-2 font-medium">{name}</td><td className="px-3 py-2"><Badge tone={p?.configured ? 'green' : 'gray'}>{p?.configured ? 'configured' : 'not configured'}</Badge></td><td className="px-3 py-2">{p?.provider ?? '–'}</td><td className="px-3 py-2 font-mono text-xs">{p?.model ?? '–'}</td><td className="px-3 py-2 text-xs text-cred">{p?.error ?? ''}</td></tr>;
+  return <div><PageHeader title="AI Teacher settings" sub="AI Teacher, Writing and Speaking are Premium-only. Provider credentials are Edge Function secrets — never stored in the database or sent to browsers." />
+    <Table head={['Service', 'Status', 'Provider', 'Model', 'Problem']}>{row('Chat (AI Teacher, writing, goals)', caps.providers?.chat)}{row('Speech recognition (Speaking)', caps.providers?.stt)}{row('Text to speech (correct pronunciation)', caps.providers?.tts)}</Table>
+    {!caps.chat && <div className="mt-4"><NotConfigured what="a chat provider. Set AI_CHAT_PROVIDER (workers-ai | ollama | openai-compatible) and its variables; see supabase/functions/.env.example" /></div>}
+    <Card className="mt-4 space-y-2 text-sm"><h3 className="font-semibold text-royal">Free-tier notes</h3><ul className="list-disc space-y-1 pl-5 text-slate-700"><li>Cloudflare Workers AI free pool: 10,000 Neurons per day for the whole account, reset at 00:00 UTC. Keep the account on the Workers <b>Free</b> plan so usage stops instead of being billed.</li><li>Models change and some require the paid plan: if the status shows a model error, pick another model from the Workers AI catalog.</li><li>Chinese text-to-speech is not guaranteed on Workers AI (MeloTTS was scheduled for removal on 2026-11-20). Use a self-hosted TTS server or the browser voice fallback.</li><li>The platform never switches to a paid service automatically. Daily caps: Settings → <code>ai.global_daily_calls</code>, <code>ai.limit.*</code>.</li></ul><LinkButton to="/admin/settings" variant="secondary">Open settings</LinkButton></Card></div>;
+}
+
+function Paths() {
+  const q = useQuery(['paths'], async () => { const ps = await unwrap(sb.from<Row[]>('learning_paths').select('*').order('created_at', { ascending: false }).limit(100)); const pr = ps.length ? await unwrap(sb.from<Row[]>('profiles').select('id,display_name').in('id', [...new Set(ps.map((p) => p.user_id))])) : []; const lp = await unwrap(sb.from<Row[]>('learning_profiles').select('*')); return { ps: ps.map((p): Row => ({ ...p, name: pr.find((x) => x.id === p.user_id)?.display_name })), lp }; });
+  return <div><PageHeader title="Learning paths" sub="Paths are generated per student from placement results and progress. Rules (XP, placement accuracy) are configured in Settings." />
+    {q.loading ? <Loading /> : !q.data?.ps.length ? <Empty /> : <Table head={['Student', 'Status', 'Generated by', 'Created', 'Estimated level']}>{q.data.ps.map((p) => <tr key={p.id}><td className="px-3 py-2">{p.name}</td><td className="px-3 py-2">{p.status}</td><td className="px-3 py-2">{p.generated_by}</td><td className="px-3 py-2">{dt(p.created_at)}</td><td className="px-3 py-2">{q.data!.lp.find((x) => x.user_id === p.user_id)?.estimated_level ?? '–'}</td></tr>)}</Table>}</div>;
+}
+
+function SettingsHub() {
+  const [tab, setTab] = useState('settings');
+  const tabs = [['settings', 'App settings'], ['policies', 'Access policies'], ['plans', 'Plans'], ['levels', 'HSK levels'], ['studentLevels', 'Student levels'], ['badges', 'Badges'], ['groups', 'Community groups']];
+  return <div><Tabs value={tab} onChange={setTab} tabs={tabs.map(([id, label]) => ({ id: id!, label: label! }))} /><AdminCrud key={tab} res={R[tab]!} /></div>;
+}
+function ExamsHub() {
+  const [tab, setTab] = useState('blueprints');
+  return <div><Tabs value={tab} onChange={setTab} tabs={[{ id: 'blueprints', label: 'Blueprints' }, { id: 'questions', label: 'Questions' }, { id: 'exercises', label: 'Exercises' }, { id: 'grading', label: 'Grading' }]} />{tab === 'grading' ? <GradingAdmin /> : <AdminCrud key={tab} res={R[tab]!} />}</div>;
+}
+function CoursesHub() {
+  const [tab, setTab] = useState('levels');
+  return <div><Tabs value={tab} onChange={setTab} tabs={[{ id: 'levels', label: 'HSK levels' }, { id: 'courses', label: 'Courses' }, { id: 'units', label: 'Units' }, { id: 'lessons', label: 'Lessons' }]} /><AdminCrud key={tab} res={R[tab]!} /></div>;
+}
+function LanguageHub() {
+  const [tab, setTab] = useState('dictionary');
+  return <div><Tabs value={tab} onChange={setTab} tabs={[{ id: 'dictionary', label: 'Dictionary' }, { id: 'characters', label: 'Characters' }]} /><AdminCrud key={tab} res={R[tab]!} /></div>;
+}
+function MediaHub() {
+  const [tab, setTab] = useState('library');
+  return <div><Tabs value={tab} onChange={setTab} tabs={[{ id: 'library', label: 'Library items' }, { id: 'libraryTexts', label: 'Library texts' }, { id: 'culture', label: 'Culture articles' }, { id: 'cultureBodies', label: 'Culture text' }]} /><AdminCrud key={tab} res={R[tab]!} /></div>;
+}
+
+const NAVA: { to: string; label: string; icon: string }[] = [
+  { to: '/admin', label: 'Dashboard', icon: '📊' }, { to: '/admin/students', label: 'Students', icon: '👥' }, { to: '/admin/courses', label: 'Courses & HSK', icon: '📚' }, { to: '/admin/grammar', label: 'Grammar', icon: '🧩' },
+  { to: '/admin/vocabulary', label: 'Vocabulary', icon: '🔤' }, { to: '/admin/language', label: 'Dictionary & 汉字', icon: '🔍' }, { to: '/admin/videos', label: 'Video lessons', icon: '🎬' }, { to: '/admin/media', label: 'Library & Culture', icon: '🏛️' },
+  { to: '/admin/exams', label: 'Exercises & Exams', icon: '📝' }, { to: '/admin/presentations', label: 'Presentations', icon: '🖼️' }, { to: '/admin/ai', label: 'AI Teacher', icon: '🤖' }, { to: '/admin/paths', label: 'Learning paths', icon: '🧭' },
+  { to: '/admin/payments', label: 'Payments', icon: '💳' }, { to: '/admin/subscriptions', label: 'Subscriptions', icon: '⭐' }, { to: '/admin/moderation', label: 'Community', icon: '💬' }, { to: '/admin/analytics', label: 'Analytics', icon: '📈' },
+  { to: '/admin/import', label: 'Content import', icon: '⬆️' }, { to: '/admin/audit', label: 'Audit log', icon: '🧾' }, { to: '/admin/settings', label: 'Settings', icon: '⚙️' },
+];
+const routes: RouteDef[] = [
+  { path: '/admin', render: () => <Dashboard /> }, { path: '/admin/students', render: () => <Students /> }, { path: '/admin/courses', render: () => <CoursesHub /> },
+  { path: '/admin/grammar', render: () => <AdminCrud res={R.grammar!} /> }, { path: '/admin/vocabulary', render: () => <AdminCrud res={R.vocabulary!} /> }, { path: '/admin/language', render: () => <LanguageHub /> },
+  { path: '/admin/videos', render: () => <AdminCrud res={R.videos!} /> }, { path: '/admin/media', render: () => <MediaHub /> }, { path: '/admin/exams', render: () => <ExamsHub /> },
+  { path: '/admin/presentations', render: () => <PresentationsAdmin /> }, { path: '/admin/ai', render: () => <AISettings /> }, { path: '/admin/paths', render: () => <Paths /> },
+  { path: '/admin/payments', render: () => <Payments /> }, { path: '/admin/subscriptions', render: () => <Subscriptions /> }, { path: '/admin/moderation', render: () => <Moderation /> },
+  { path: '/admin/analytics', render: () => <Analytics /> }, { path: '/admin/import', render: () => <ImportAdmin /> }, { path: '/admin/audit', render: () => <Audit /> }, { path: '/admin/settings', render: () => <SettingsHub /> },
+];
+
+export default function AdminApp() {
+  const path = usePath(); const { signOut } = useAuth();
+  return <div className="min-h-screen bg-[#F7FAFE]"><header className="sticky top-0 z-30 flex items-center justify-between border-b border-royal/10 bg-white/90 px-4 py-2.5 backdrop-blur-xl"><div className="flex items-center gap-3"><Logo /><Badge tone="red">Super Admin</Badge></div><div className="flex gap-2"><LinkButton to="/app" variant="secondary" size="sm">Student view</LinkButton><Button size="sm" variant="ghost" onClick={() => signOut()}>Log out</Button></div></header>
+    <div className="mx-auto flex max-w-[88rem] gap-5 px-3 py-4 sm:px-6"><nav aria-label="Admin" className="hidden w-56 shrink-0 lg:block">{NAVA.map((n) => <Link key={n.to} to={n.to} className={cn('flex items-center gap-2 rounded-xl px-3 py-2 text-sm', (n.to === '/admin' ? path === '/admin' : path.startsWith(n.to)) ? 'bg-royal text-white' : 'text-slate-700 hover:bg-mist')}><span>{n.icon}</span>{n.label}</Link>)}</nav>
+      <main className="min-w-0 flex-1"><div className="mb-3 lg:hidden"><Select aria-label="Admin section" value={NAVA.find((n) => (n.to === '/admin' ? path === '/admin' : path.startsWith(n.to)))?.to ?? '/admin'} onChange={(e) => { history.pushState(null, '', e.target.value); window.dispatchEvent(new Event('hy:nav')); }}>{NAVA.map((n) => <option key={n.to} value={n.to}>{n.label}</option>)}</Select></div>
+        <Switch routes={routes} fallback={<Empty>Not found</Empty>} /></main></div></div>;
+}

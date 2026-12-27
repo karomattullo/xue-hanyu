@@ -1,0 +1,127 @@
+import { useEffect, useRef, useState } from 'react';
+import { sb, unwrap } from '../lib/supabase';
+import { errText, fnError, toast, useQuery } from '../lib/query';
+import { useT, useTr, useLang, tr } from '../lib/i18n';
+import { useAuth, useCapabilities } from '../lib/auth';
+import { navigate, useParams } from '../lib/router';
+import { Badge, Button, Card, Empty, ErrorBox, Loading, LinkButton, PageHeader, Table } from '../components/ui';
+import { useLevels } from './learn';
+import { QuestionView } from './skills';
+import type { Question, Row } from '../types';
+
+/** Audio answers are uploaded to storage; the exam stores only the path. */
+async function prepareAnswer(v: unknown, uid: string): Promise<unknown> {
+  if (v instanceof Blob) { const path = `${uid}/exam/${crypto.randomUUID()}.webm`; await unwrap(sb.storage.upload('speaking', path, v)); return { audio_path: path }; }
+  return v;
+}
+
+interface Attempt { id: string; exam_type: string; level_id: string | null; status: string; started_at: string; score_percent: number | null; passed: boolean | null; estimated_level: number | null; score_by_skill: Record<string, number> | null; provisional?: boolean; pending_manual?: number; weak_topics?: { lesson_id: string | null; topic: string | null; section: string; wrong: number }[] | null }
+
+export function ExamsPage() {
+  const t = useT(); const tr_ = useTr(); const { me } = useAuth(); const levels = useLevels(); const [busy, setBusy] = useState('');
+  const q = useQuery([me?.profile.id], async () => ({
+    attempts: await unwrap(sb.from<Attempt[]>('exam_attempts').select('*').order('started_at', { ascending: false }).limit(50)),
+    bps: await unwrap(sb.from<Row[]>('exam_blueprints').select('id,exam_type,level_id,title,duration_minutes').eq('status', 'published')),
+  }));
+  async function start(type: string, level: string | null) {
+    setBusy(type + level);
+    try { const id = await unwrap(sb.rpc<string>('start_exam_attempt', { p_type: type, p_level: level })); navigate(`/app/exams/${id}`); }
+    catch (e) { toast(errText(e), 'err'); } setBusy('');
+  }
+  const active = q.data?.attempts.find((a) => a.status === 'in_progress');
+  const hasBp = (type: string, lvl: string | null) => q.data?.bps.some((b) => b.exam_type === type && (b.level_id ?? null) === lvl);
+  return <div><PageHeader title={t('nav.exams')} sub={t('exam.internal')} />
+    {active && <Card className="mb-4 flex items-center justify-between bg-mist"><span>You have an exam in progress ({active.exam_type}).</span><LinkButton to={`/app/exams/${active.id}`}>Continue</LinkButton></Card>}
+    {q.loading ? <Loading /> : q.error ? <ErrorBox message={q.error} /> : <div className="grid gap-4 md:grid-cols-2">
+      <Card><h2 className="font-semibold text-royal">Placement test</h2><p className="my-2 text-sm text-slate-600">40 questions: 10 listening, 10 reading, 10 writing, 10 vocabulary &amp; grammar. Adaptive difficulty. It <b>recommends</b> a starting point and personalises your path — it does not unlock levels.</p>
+        <Button disabled={!!busy || !!active} onClick={() => start('placement', null)}>{t('common.start')}</Button></Card>
+      <Card><h2 className="font-semibold text-royal">Final exam — {me?.level ? tr_(me.level.name_i18n) : ''}</h2><p className="my-2 text-sm text-slate-600">Mandatory to unlock the next level. Pass mark 70%. One attempt per day. Premium does not bypass it.</p>
+        <Button disabled={!!busy || !!active || !me?.level} onClick={() => start('final', me!.level!.id)}>{t('common.start')}</Button>
+        {me?.level && !hasBp('final', me.level.id) && <p className="mt-2 text-xs text-cred">This exam has not been configured by the administrator yet.</p>}</Card>
+      <Card className="md:col-span-2"><h2 className="font-semibold text-royal">HSK mock exams &amp; progress tests</h2><div className="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">{levels.data?.filter((l) => me?.level && l.level <= me.level.level).map((l) => <div key={l.id} className="flex items-center justify-between rounded-xl bg-mist/60 p-2.5"><span className="text-sm font-medium">{tr_(l.name_i18n)}</span>
+        <span className="flex gap-1"><Button size="sm" variant="secondary" disabled={!!busy || !!active || !hasBp('mock', l.id)} onClick={() => start('mock', l.id)}>Mock</Button><Button size="sm" variant="secondary" disabled={!!busy || !!active || !hasBp('progress', l.id)} onClick={() => start('progress', l.id)}>Progress</Button></span></div>)}</div>
+        <p className="mt-2 text-xs text-slate-500">Buttons are enabled when the administrator has published a blueprint for that exam.</p></Card></div>}
+    <h2 className="mb-2 mt-8 font-semibold text-royal">Exam history</h2>
+    {q.data?.attempts.length ? <Table head={['Date', 'Type', 'Status', 'Score', 'Result', '']}>{q.data.attempts.map((a) => <tr key={a.id}><td className="px-3 py-2">{new Date(a.started_at).toLocaleString()}</td><td className="px-3 py-2">{a.exam_type}</td><td className="px-3 py-2"><Badge tone={a.status === 'graded' ? 'green' : 'gray'}>{a.status}</Badge></td><td className="px-3 py-2">{a.score_percent != null ? `${a.score_percent}%` : '–'}</td><td className="px-3 py-2">{a.passed === true ? '✅ passed' : a.passed === false ? '❌ not passed' : a.estimated_level ? `HSK ${a.estimated_level}` : '–'}</td><td className="px-3 py-2"><LinkButton size="sm" variant="ghost" to={`/app/exams/${a.id}`}>Open</LinkButton></td></tr>)}</Table> : <Empty />}</div>;
+}
+
+function Countdown({ to, onEnd }: { to: string; onEnd: () => void }) {
+  const [left, setLeft] = useState(Math.max(0, new Date(to).getTime() - Date.now()));
+  useEffect(() => { const i = setInterval(() => { const l = Math.max(0, new Date(to).getTime() - Date.now()); setLeft(l); if (l === 0) { clearInterval(i); onEnd(); } }, 1000); return () => clearInterval(i); }, [to, onEnd]);
+  const m = Math.floor(left / 60000), s = Math.floor((left % 60000) / 1000);
+  return <span className={left < 60000 ? 'font-semibold text-cred' : 'font-medium text-royal'} aria-live="off">⏱ {m}:{String(s).padStart(2, '0')}</span>;
+}
+
+interface Payload { attempt: { id: string; exam_type: string; status: string; expires_at: string | null; level_id: string | null }; questions: (Question & { position: number; section: string; answer: unknown })[] }
+
+export function ExamAttemptPage() {
+  const t = useT(); const { id = '' } = useParams(); const { reload, me } = useAuth();
+  const q = useQuery([id], () => unwrap(sb.rpc<Payload>('get_exam_questions', { p_attempt: id })));
+  const [answers, setAnswers] = useState<Record<string, unknown>>({}); const [pending, setPending] = useState<Question | null | undefined>(undefined); const [busy, setBusy] = useState(false);
+  const seeded = useRef(false);
+  const data = q.data; const placement = data?.attempt.exam_type === 'placement';
+  useEffect(() => { if (data && !seeded.current) { seeded.current = true; setAnswers(Object.fromEntries(data.questions.filter((x) => x.answer != null).map((x) => [x.id, x.answer]))); } }, [data]);
+  useEffect(() => {
+    if (!data || data.attempt.status !== 'in_progress' || !placement) return;
+    const unanswered = data.questions.find((x) => x.answer == null);
+    if (unanswered) { setPending(unanswered); return; }
+    unwrap(sb.rpc<Question | null>('next_placement_question', { p_attempt: id })).then((nq) => { setPending(nq); if (nq) q.reload(); }).catch((e) => toast(errText(e), 'err'));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [data?.questions.length, data?.questions.filter((x) => x.answer != null).length]);
+  const [done, setDone] = useState<string | null>(null);
+  const submit = async () => {
+    setBusy(true);
+    try { const r = await unwrap(sb.rpc<string>('submit_exam_attempt', { p_attempt: id })); setDone(r); await reload(); }
+    catch (e) { toast(errText(e), 'err'); } setBusy(false);
+  };
+  if (q.loading) return <Loading />;
+  if (q.error || !data) return <ErrorBox message={errText(new Error(q.error ?? ''))} />;
+  if (data.attempt.status !== 'in_progress' || done) return <ExamResult id={id} />;
+  async function save(qid: string, v: unknown) {
+    setAnswers((a) => ({ ...a, [qid]: v }));
+    if (!placement || v === undefined) { try { await unwrap(sb.rpc('save_exam_answer', { p_attempt: id, p_question: qid, p_answer: await prepareAnswer(v, me!.profile.id) })); } catch (e) { toast(errText(e), 'err'); } }
+  }
+  async function placementNext() {
+    const cur = pending!; setBusy(true);
+    try { await unwrap(sb.rpc('save_exam_answer', { p_attempt: id, p_question: cur.id, p_answer: (await prepareAnswer(answers[cur.id], me!.profile.id)) ?? null })); q.reload(); }
+    catch (e) { toast(errText(e), 'err'); } setBusy(false);
+  }
+  const list = placement ? [] : data.questions;
+  const answered = placement ? data.questions.filter((x) => x.answer != null).length : Object.keys(answers).length;
+  return <div className="mx-auto max-w-3xl">
+    <PageHeader title={placement ? 'Placement test' : `Exam: ${data.attempt.exam_type}`} sub={t('exam.internal')} actions={data.attempt.expires_at ? <Countdown to={data.attempt.expires_at} onEnd={submit} /> : undefined} />
+    {placement ? (pending === undefined ? <Loading /> : pending ? <div><p className="mb-2 text-sm text-slate-500">Question {data.questions.length} / 40 · {pending.skill}</p>
+        <QuestionView q={pending} value={answers[pending.id]} onChange={(v) => setAnswers((a) => ({ ...a, [pending.id]: v }))} pinyin />
+        <div className="mt-4 flex justify-end"><Button size="lg" disabled={busy} onClick={placementNext}>{t('common.next')}</Button></div></div>
+        : <Card className="text-center"><p className="mb-3">All questions answered.</p><Button size="lg" disabled={busy} onClick={submit}>Finish &amp; see result</Button></Card>)
+      : <><div className="mb-3 text-sm text-slate-500">{answered} / {list.length} answered</div>
+        <div className="space-y-3">{list.map((x, i) => <div key={x.id}><div className="mb-1 text-xs text-slate-500">#{i + 1} · {x.section}</div><QuestionView q={x} value={answers[x.id]} onChange={(v) => save(x.id, v)} pinyin /></div>)}</div>
+        <div className="mt-4 flex justify-end"><Button size="lg" disabled={busy} onClick={submit}>{t('common.submit')}</Button></div></>}</div>;
+}
+
+export function ExamResult({ id }: { id: string }) {
+  const t = useT(); const lang = useLang(); const { isPremium } = useAuth(); const caps = useCapabilities(); const [advice, setAdvice] = useState(''); const [busy, setBusy] = useState(false);
+  const q = useQuery([id], () => unwrap(sb.rpc<{ attempt: Attempt; items: { question: Question; section: string; answer: unknown; is_correct: boolean | null; score: number | null; max_score: number | null; feedback: string | null; correct: unknown; explanation: Record<string, string> | null }[] }>('get_attempt_review', { p_attempt: id })));
+  const lessons = useQuery([id, q.data?.attempt.weak_topics?.length], async () => { const ids = (q.data?.attempt.weak_topics ?? []).map((w) => w.lesson_id).filter(Boolean) as string[]; return ids.length ? unwrap(sb.from<Row[]>('lessons').select('id,title_i18n').in('id', ids)) : []; }, !!q.data);
+  if (q.loading) return <Loading />;
+  if (q.error || !q.data) return <div className="mx-auto max-w-xl"><Card className="text-center"><h2 className="text-lg font-semibold text-royal">Submitted</h2><p className="my-2 text-slate-600">Your writing and speaking answers are waiting for grading. The result will appear in your exam history once they are graded.</p><LinkButton to="/app/exams">{t('nav.exams')}</LinkButton></Card></div>;
+  const a = q.data.attempt; const wrong = q.data.items.filter((i) => i.is_correct === false); const pending = q.data.items.filter((i) => i.score === null);
+  const aiPending = pending.some((i) => i.question.type === 'free_writing');
+  async function aiEvaluate() { setBusy(true); const r = await sb.functions.invoke('ai', { task: 'grade_attempt', attempt_id: id }); setBusy(false); if (r.error) toast(fnError(r.error), 'err'); else { toast('AI suggestions saved for the administrator'); q.reload(); } }
+  async function aiRevision() { setBusy(true); const r = await sb.functions.invoke<{ advice: string }>('ai', { task: 'revision', attempt_id: id }); setBusy(false); if (r.error) toast(fnError(r.error), 'err'); else setAdvice(r.data!.advice); }
+  return <div className="mx-auto max-w-3xl"><PageHeader title="Result" sub={t('exam.internal')} />
+    {a.provisional && <div className="mb-4" role="status" data-testid="provisional"><ErrorBox message={`Provisional result: ${a.pending_manual ?? pending.length} writing/speaking answer(s) are not graded yet. Scores and the recommended level will update when they are graded.`} /></div>}
+    <Card className="mb-4 text-center"><div className="text-5xl font-semibold text-royal">{a.score_percent}%</div>
+      {a.passed === true && <p className="mt-2 text-lg text-emerald-700">✅ Passed — next level unlocked</p>}{a.passed === false && <p className="mt-2 text-lg text-cred">Not passed (70% required for a final exam). You can try again tomorrow.</p>}
+      {a.estimated_level && <div className="mt-2"><p className="text-lg">Recommended level: <b>HSK {a.estimated_level}</b>{a.provisional ? ' (provisional)' : ''}</p><p className="mx-auto mt-1 max-w-md text-xs text-slate-600">{t('recommended.note')}</p></div>}
+      {a.score_by_skill && <div className="mt-4 flex flex-wrap justify-center gap-2">{Object.entries(a.score_by_skill).map(([k, v]) => <Badge key={k}>{k}: {v}%</Badge>)}{aiPending && <Badge tone="gray">writing: pending</Badge>}</div>}</Card>
+    {pending.length > 0 && <Card className="mb-4"><h3 className="font-semibold text-royal">Waiting for grading ({pending.length})</h3><p className="text-sm text-slate-600">The administrator grades writing and speaking with a rubric (grammar, vocabulary, sentence structure, relevance).</p>
+      {aiPending && (isPremium ? (caps.chat ? <Button className="mt-2" variant="secondary" size="sm" disabled={busy} onClick={aiEvaluate}>🤖 Ask AI for a writing evaluation (suggestion)</Button> : <p className="mt-2 text-xs text-slate-500">{t('ai.unavailable')} No AI provider is configured.</p>) : <p className="mt-2 text-xs text-slate-500">AI writing evaluation is a Premium feature.</p>)}</Card>}
+    {!!a.weak_topics?.length && <Card className="mb-4" data-testid="weak-topics"><h3 className="font-semibold text-royal">Weak topics to revise</h3><p className="mb-2 text-xs text-slate-500">Detected from your wrong answers (rule-based).</p>
+      <ul className="space-y-1 text-sm">{a.weak_topics.map((w, i) => { const l = lessons.data?.find((x) => x.id === w.lesson_id); return <li key={i} className="flex justify-between"><span>{w.topic ?? (l ? tr(l.title_i18n as never, lang) : w.section)} <Badge tone="gray">{w.section}</Badge></span>{w.lesson_id ? <LinkButton size="sm" variant="ghost" to={`/app/courses/lesson/${w.lesson_id}`}>Revise</LinkButton> : <span>{w.wrong} wrong</span>}</li>; })}</ul>
+      {isPremium && caps.chat && <Button className="mt-2" size="sm" variant="secondary" disabled={busy} onClick={aiRevision}>🤖 AI revision advice</Button>}{advice && <p className="mt-2 whitespace-pre-wrap text-sm">{advice}</p>}</Card>}
+    <h2 className="mb-2 font-semibold text-royal">Wrong-answer analysis ({wrong.length})</h2>
+    {!wrong.length ? <Empty>No wrong answers 🎉</Empty> : <div className="space-y-3">{wrong.map((w, i) => <Card key={i} className="!p-4"><Badge tone="gray">{w.section}</Badge><p className="hanzi mt-1 text-xl">{w.question.prompt.hanzi ?? tr(w.question.prompt.text_i18n as never, lang)}</p>
+      <p className="mt-1 text-sm">Your answer: <b>{JSON.stringify(w.answer)}</b></p>{w.correct != null && <p className="text-sm">Correct: <b>{JSON.stringify((w.correct as Row | null)?.answer ?? (w.correct as Row | null)?.answers)}</b></p>}{w.feedback && <p className="mt-1 text-sm text-slate-600">{w.feedback}</p>}{w.explanation && <p className="mt-1 text-sm text-slate-600">{tr(w.explanation as never, lang)}</p>}</Card>)}</div>}
+    <div className="mt-6 flex gap-2"><LinkButton to="/app/exams">{t('nav.exams')}</LinkButton><LinkButton variant="secondary" to="/app/courses">{t('nav.courses')}</LinkButton></div></div>;
+}

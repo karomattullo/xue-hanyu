@@ -1,0 +1,38 @@
+#!/bin/sh
+# Xue Hanyu Gradle bootstrap (Unix). Plays the role of the Gradle Wrapper: it downloads the PINNED Gradle
+# distribution once, verifies its SHA-256, and runs it. The official gradle-wrapper.jar (a binary) is not included;
+# to switch to it later run:  gradle wrapper --gradle-version 8.11.1
+set -e
+VERSION="8.11.1"
+SHA256="${XUEHANYU_GRADLE_SHA256:-f397b287023acdba1e9f6fc5ea72d22dd63669d59ed4a289a29b1a76eee151c6}"
+URL="${XUEHANYU_GRADLE_URL:-https://services.gradle.org/distributions/gradle-$VERSION-bin.zip}"
+CACHE="${XUEHANYU_GRADLE_HOME:-$HOME/.xuehanyu-gradle}"
+DIST="$CACHE/gradle-$VERSION"
+APP_HOME="$(cd "$(dirname "$0")" && pwd -P)"
+
+fail() { echo "gradlew: $*" >&2; exit 1; }
+
+if [ ! -x "$DIST/bin/gradle" ]; then
+  mkdir -p "$CACHE"
+  TMP="$(mktemp -d)"; trap 'rm -rf "$TMP"' EXIT
+  echo "gradlew: downloading Gradle $VERSION ..."
+  if command -v curl >/dev/null 2>&1; then curl -fL --retry 3 -o "$TMP/gradle.zip" "$URL" || fail "download failed: $URL"
+  elif command -v wget >/dev/null 2>&1; then wget -q -O "$TMP/gradle.zip" "$URL" || fail "download failed: $URL"
+  else fail "curl or wget is required to download Gradle"; fi
+  if command -v sha256sum >/dev/null 2>&1; then ACTUAL="$(sha256sum "$TMP/gradle.zip" | cut -d' ' -f1)"
+  elif command -v shasum >/dev/null 2>&1; then ACTUAL="$(shasum -a 256 "$TMP/gradle.zip" | cut -d' ' -f1)"
+  else fail "sha256sum or shasum is required to verify the download"; fi
+  [ "$ACTUAL" = "$SHA256" ] || fail "checksum mismatch (expected $SHA256, got $ACTUAL). Refusing to run an unverified download."
+  command -v unzip >/dev/null 2>&1 || fail "unzip is required"
+  unzip -q "$TMP/gradle.zip" -d "$TMP/x" && mv "$TMP/x/gradle-$VERSION" "$DIST" || fail "could not unpack Gradle"
+  echo "gradlew: Gradle $VERSION installed in $DIST"
+fi
+
+if command -v java >/dev/null 2>&1; then
+  JV="$(java -version 2>&1 | sed -n '1s/.*"\([0-9]*\)[.".].*/\1/p')"
+  [ -z "$JV" ] || [ "$JV" -ge 21 ] 2>/dev/null || echo "gradlew: warning: Capacitor 7 needs JDK 21 or newer (found $JV)" >&2
+else
+  fail "Java not found. Install JDK 21 and set JAVA_HOME."
+fi
+cd "$APP_HOME"
+exec "$DIST/bin/gradle" "$@"
