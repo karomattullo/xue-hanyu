@@ -10,6 +10,36 @@ import { plainPinyin } from '../../lib/pinyin';
 import { Badge, Button, Card, DemoBadge, Empty, ErrorBox, Field, Input, Loading, Modal, NotConfigured, PageHeader, Select, TextArea } from '../../components/ui';
 import type { PFile, Presentation, Row } from '../../types';
 
+export function HomeworkReview() {
+  const [feedback, setFeedback] = useState<Record<string,string>>({});
+  const q = useQuery(['homework-review'], async () => {
+    const submissions = await unwrap(sb.from<Row[]>('homework_submissions').select('*').order('submitted_at',{ascending:false}).limit(200));
+    const assignmentIds = [...new Set(submissions.map((x) => x.assignment_id))];
+    const userIds = [...new Set(submissions.map((x) => x.user_id))];
+    const assignments = assignmentIds.length ? await unwrap(sb.from<Row[]>('homework_assignments').select('*').in('id',assignmentIds)) : [];
+    const profiles = userIds.length ? await unwrap(sb.from<Row[]>('profiles').select('id,display_name').in('id',userIds)) : [];
+    const files = await Promise.all(submissions.map(async (x) => x.file_path ? (await sb.storage.signedUrl('homework',x.file_path,3600)).data : null));
+    return { submissions, assignments, profiles, files };
+  });
+  async function review(id: number, status: 'approved'|'needs_revision') {
+    const r = await sb.rpc('admin_review_homework',{p_submission:id,p_status:status,p_feedback:feedback[String(id)] ?? null});
+    if (r.error) toast(errText(r.error),'err'); else { toast(status === 'approved' ? 'Homework approved' : 'Revision requested'); q.reload(); }
+  }
+  return <div><PageHeader title="Homework review" sub="Review Pro student submissions and approve or request a revision." />
+    {q.loading ? <Loading /> : q.error ? <ErrorBox message={q.error} /> : !q.data?.submissions.length ? <Empty>No homework submissions yet.</Empty> :
+      <div className="space-y-3">{q.data.submissions.map((s,i) => {
+        const a=q.data!.assignments.find((x)=>x.id===s.assignment_id); const p=q.data!.profiles.find((x)=>x.id===s.user_id);
+        return <Card key={s.id}><div className="flex flex-wrap items-center justify-between gap-2"><div><h3 className="font-semibold text-royal">{a?.title_i18n?.tg ?? a?.title_i18n?.ru ?? a?.title_i18n?.en ?? 'Homework'}</h3><p className="text-xs text-slate-500">{p?.display_name ?? 'Student'} · {new Date(s.submitted_at).toLocaleString()}</p></div><Badge tone={s.status==='approved'?'green':s.status==='needs_revision'?'red':'blue'}>{s.status}</Badge></div>
+          {s.answer_text && <div className="mt-3 whitespace-pre-wrap rounded-xl bg-mist p-3 text-sm">{s.answer_text}</div>}
+          {q.data!.files[i] && <p className="mt-2"><a className="text-sm font-semibold text-royal underline" href={q.data!.files[i]} target="_blank" rel="noreferrer">Open notebook photo</a></p>}
+          {s.status !== 'approved' && <div className="mt-3 space-y-2"><TextArea rows={2} value={feedback[String(s.id)] ?? ''} onChange={(e)=>setFeedback((v)=>({...v,[String(s.id)]:e.target.value}))} placeholder="Feedback for the student (optional)…"/>
+            <div className="flex flex-wrap gap-2"><Button size="sm" onClick={()=>review(s.id,'approved')}>Approve</Button><Button size="sm" variant="secondary" onClick={()=>review(s.id,'needs_revision')}>Request revision</Button></div></div>}
+          {s.admin_feedback && <p className="mt-2 text-sm text-slate-500">Previous feedback: {s.admin_feedback}</p>}
+        </Card>;
+      })}</div>}
+  </div>;
+}
+
 export function PresentationsAdmin() {
   const caps = useCapabilities(); const { me } = useAuth();
   const [lesson, setLesson] = useState(''); const [edit, setEdit] = useState<Row | null>(null); const [busy, setBusy] = useState('');
