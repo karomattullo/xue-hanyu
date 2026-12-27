@@ -112,17 +112,20 @@ export function LessonPage() {
   const q = useQuery([id], async () => {
     const lesson = await unwrap(sb.from<Lesson>('lessons').select('*').eq('id', id).maybeSingle());
     if (!lesson) return null;
+    const canOpen = await unwrap(sb.rpc<boolean>('can_open_lesson', { p_lesson: id }));
+    if (!canOpen) return { lesson, lockedByHomework: true, vocab: [] as Vocab[], grammar: [] as Grammar[], exercises: [] as Exercise[] };
     const [vocab, grammar, exercises] = await Promise.all([
       unwrap(sb.from<Vocab[]>('vocabulary_items').select('*').eq('lesson_id', id).eq('status', 'published')),
       unwrap(sb.from<Grammar[]>('grammar_points').select('*').eq('lesson_id', id).eq('status', 'published')),
       unwrap(sb.from<Exercise[]>('exercises').select('*').eq('lesson_id', id).eq('status', 'published')),
     ]);
-    return { lesson, vocab, grammar, exercises };
+    return { lesson, lockedByHomework: false, vocab, grammar, exercises };
   });
   if (q.loading) return <Loading />;
   if (q.error) return <ErrorBox message={q.error} />;
   if (!q.data) return <Empty>This lesson is not available yet. Complete the earlier unlocked lessons first, or check that the lesson is published.</Empty>;
   const { lesson, vocab, grammar, exercises } = q.data;
+  if (q.data.lockedByHomework) return <div><PageHeader title={tr_(lesson.title_i18n)} sub={tr_(lesson.summary_i18n)} /><Card><h2 className="font-semibold text-royal">Lesson locked</h2><p className="mt-2 text-sm text-slate-600">Complete and receive approval for the previous Pro homework to unlock this lesson.</p><LinkButton className="mt-3" to="/app/homework">Open homework</LinkButton></Card></div>;
   const locked = lesson.access_level === 'premium' && !isPremium;
   async function complete() { try { await unwrap(sb.rpc('complete_lesson', { p_lesson: id })); toast('Lesson completed +XP'); done.reload(); reload(); } catch (e) { toast(errText(e), 'err'); } }
   async function addReview(v: Vocab) { try { await unwrap(sb.rpc('add_to_review', { p_vocab: v.id })); toast('Added to review'); } catch (e) { toast(errText(e), 'err'); } }
