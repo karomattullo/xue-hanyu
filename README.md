@@ -66,3 +66,17 @@ npx cap sync android                         # regenerates Capacitor gradle file
 cd android && ./gradlew assembleDebug        # Windows: gradlew.bat assembleDebug
 ```
 `gradlew` / `gradlew.bat` are a bootstrap (not the official wrapper JAR, which is a binary not included here): they download Gradle 8.11.1, verify its SHA-256 and run it. To switch to the official wrapper run `gradle wrapper --gradle-version 8.11.1`. The provisional Android application id is `com.xuehanyu.app`; confirm it is unused before publishing. No APK has been built.
+
+
+## Current implementation notes (TEST branch)
+
+The current HanYu Academy feature branch includes:
+- Placement Test threshold: 70%, with the existing database finalization flow assigning the detected HSK level.
+- Premium price: 50 TJS / 30 days; all video lessons are Premium by default.
+- Free video reward: one active temporary unlock at a time, currently configured to cost 500 XP for 24 hours (both values are administrator-configurable).
+- Pro homework submissions with administrator approval and lesson progression gating.
+- Pro direct administrator chat.
+- Mistake Notebook, Daily Challenge, Achievements, Weekly Study Plan and Rewards Shop.
+- AI features are disabled. Historical AI records remain stored; old AI endpoints return HTTP 410 in TEST.
+
+Yandex Disk storage/playback is not connected yet. Configure the administrator's Yandex OAuth token as a server-side Supabase secret before enabling that integration. Do not expose the token in browser variables or commit it to the repository.
