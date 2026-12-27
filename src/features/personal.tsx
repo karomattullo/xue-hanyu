@@ -5,7 +5,7 @@ import { LANGS, setLang, useLang, useT, useTr } from '../lib/i18n';
 import { useAuth } from '../lib/auth';
 import { navigate } from '../lib/router';
 import { headBytes, validateImage } from '../lib/files';
-import { Badge, Button, Card, Empty, ErrorBox, Field, Input, Loading, PageHeader, ProgressBar, Select, Stat, Tabs, TextArea, cn } from '../components/ui';
+import { Badge, Button, Card, Empty, ErrorBox, Field, Input, Loading, LinkButton, PageHeader, ProgressBar, Select, Stat, Tabs, TextArea, cn } from '../components/ui';
 import { useLevels } from './learn';
 import type { Row, Settings } from '../types';
 
