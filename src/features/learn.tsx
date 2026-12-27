@@ -143,12 +143,12 @@ export function LessonPage() {
 
 export function DailyChallengePage() {
   const t = useT(); const tr_ = useTr(); const { me } = useAuth();
-  const day = new Date().toISOString().slice(0, 10);
+  const today = new Date(); const startDate = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+  const day = [startDate.getFullYear(), String(startDate.getMonth() + 1).padStart(2, '0'), String(startDate.getDate()).padStart(2, '0')].join('-');
   const q = useQuery([me?.profile.id, day, me?.level?.id], async () => {
     if (!me?.level?.id) return { exercises: [], completed: [] as string[] };
     const exercises = await unwrap(sb.from<Exercise[]>('exercises').select('*').eq('level_id', me.level.id).eq('status', 'published').order('id'));
-    const start = new Date(day + 'T00:00:00').toISOString();
-    const end = new Date(new Date(day + 'T00:00:00').getTime() + 86400000).toISOString();
+    const start = startDate.toISOString(); const endDate = new Date(startDate); endDate.setDate(endDate.getDate() + 1); const end = endDate.toISOString();
     const completed = exercises.length ? await unwrap(sb.from<{ exercise_id: string }[]>('exercise_results').select('exercise_id').gte('created_at', start).lt('created_at', end).in('exercise_id', exercises.map((x) => x.id))) : [];
     return { exercises, completed: completed.map((x) => x.exercise_id) };
   });
