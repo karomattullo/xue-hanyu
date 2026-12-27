@@ -6,7 +6,7 @@ import { PDFDocument, StandardFonts, rgb } from 'pdf-lib';
 
 const uid = () => crypto.randomUUID();
 const now = () => new Date().toISOString();
-const I = (en, ru) => ({ en, ru: ru ?? en });
+const I = (en, ru, zh = en) => ({ en, ru: ru ?? en, zh });
 
 export async function makePdf(pages = 5) {
   const doc = await PDFDocument.create(); const font = await doc.embedFont(StandardFonts.HelveticaBold);
@@ -39,14 +39,14 @@ export async function createMock(port = 54399) {
   T('subscriptions').push({ id: uid(), user_id: expId, plan_id: 'plan1', status: 'active', starts_at: new Date(Date.now() - 40 * 864e5).toISOString(), ends_at: new Date(Date.now() - 10 * 864e5).toISOString() });
   db.plans = [{ id: 'plan1', code: 'premium_30d', name_i18n: I('Premium'), price_amount: 49, currency: 'TJS', duration_days: 30, is_active: true }];
   db.app_settings = [{ key: 'premium.whatsapp_url', value: 'https://wa.me/992757543300', is_confirmed: true }, { key: 'ai.limit.free', value: 0 }, { key: 'ai.limit.premium', value: 50 }, { key: 'premium.alif_number', value: '757543300' }];
-  db.courses = [{ id: 'c1', level_id: 'lv1', title_i18n: I('Demo Course'), description_i18n: I('A demo course'), status: 'published', access_level: 'free', sort_order: 1, is_demo: true }];
-  db.units = [{ id: 'u1', course_id: 'c1', title_i18n: I('Unit 1'), status: 'published', sort_order: 1 }];
+  db.courses = [{ id: 'c1', level_id: 'lv1', title_i18n: I('Demo Course', undefined, '示范课程'), description_i18n: I('A demo course', undefined, '示范课程'), status: 'published', access_level: 'free', sort_order: 1, is_demo: true }];
+  db.units = [{ id: 'u1', course_id: 'c1', title_i18n: I('Unit 1', undefined, '第一单元'), status: 'published', sort_order: 1 }];
   db.lessons = [
-    { id: 'l1', unit_id: 'u1', title_i18n: I('Free lesson'), summary_i18n: I('Greetings'), status: 'published', access_level: 'free', sort_order: 1, is_demo: true },
+    { id: 'l1', unit_id: 'u1', title_i18n: I('Free lesson', undefined, '免费课程'), summary_i18n: I('Greetings', undefined, '问候'), status: 'published', access_level: 'free', sort_order: 1, is_demo: true },
     { id: 'l2', unit_id: 'u1', title_i18n: I('Premium lesson'), summary_i18n: I('Extra'), status: 'published', access_level: 'premium', sort_order: 2, is_demo: true }];
   db.vocabulary_items = [{ id: 'v1', level_id: 'lv1', lesson_id: 'l1', hanzi: '你好', pinyin: 'nǐ hǎo', translations: { en: 'hello' }, examples: [], status: 'published', is_demo: true }];
   db.presentations = [
-    { id: 'p1', lesson_id: 'l1', title_i18n: I('Free slides'), description_i18n: I('Intro deck'), sort_order: 1, access_level: 'free', allow_download: false, status: 'published', page_count: 5, is_demo: true },
+    { id: 'p1', lesson_id: 'l1', title_i18n: I('Free slides', undefined, '免费课件'), description_i18n: I('Intro deck', undefined, '课程介绍'), sort_order: 1, access_level: 'free', allow_download: false, status: 'published', page_count: 5, is_demo: true },
     { id: 'p2', lesson_id: 'l1', title_i18n: I('Premium slides'), description_i18n: I('Locked deck'), sort_order: 2, access_level: 'premium', allow_download: false, status: 'published', page_count: 5, is_demo: true }];
   db.presentation_files = [
     { id: 'f1', presentation_id: 'p1', kind: 'original_pdf', storage_path: 'p1/a.pdf', conversion: 'not_needed', is_current: true, size_bytes: pdf.length, page_count: 5 },

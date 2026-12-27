@@ -44,7 +44,7 @@ export function Landing() {
               <div className="absolute -right-5 -top-5 h-28 w-28 rounded-[30px] bg-[#F6DADA] blur-2xl" />
               <div className="relative rounded-[34px] border border-white bg-white p-3 shadow-[0_35px_90px_-45px_rgba(18,59,114,.38)] sm:p-5">
                 <div className="flex items-center justify-between px-2 pb-4">
-                  <div><p className="text-xs font-semibold uppercase tracking-[.18em] text-slate-400">HanYu learning space</p><p className="mt-1 text-lg font-semibold text-royal">Today’s progress</p></div>
+                  <div><p className="text-xs font-semibold uppercase tracking-[.18em] text-slate-400">Сюэ Ханьюй learning space</p><p className="mt-1 text-lg font-semibold text-royal">Today’s progress</p></div>
                   <span className="hanzi grid h-12 w-12 place-items-center rounded-2xl bg-[#FCEEEE] text-2xl text-cred">汉</span>
                 </div>
                 <div className="rounded-[26px] bg-gradient-to-br from-[#123B72] via-[#174B87] to-[#2869A9] p-6 text-white sm:p-8">
@@ -78,7 +78,7 @@ export function Landing() {
           </div>
         </section>
       </main>
-      <footer className="border-t border-royal/8 bg-white px-5 py-8 text-center text-sm text-slate-500"><p>{t('home.notice')}</p><div className="mt-3 flex items-center justify-center gap-2"><span>© HanYu Academy 汉语</span><TelegramLink /></div></footer>
+      <footer className="border-t border-royal/8 bg-white px-5 py-8 text-center text-sm text-slate-500"><p>{t('home.notice')}</p><div className="mt-3 flex items-center justify-center gap-2"><span>© Сюэ Ханьюй 汉语</span><TelegramLink /></div></footer>
     </div>
   );
 }

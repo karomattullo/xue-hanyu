@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { sb, unwrap } from '../lib/supabase';
 import { toast, useQuery } from '../lib/query';
-import { useLang, useT, useTr } from '../lib/i18n';
+import { useT, useLearningText } from '../lib/i18n';
 import { useAuth, useCapabilities } from '../lib/auth';
 import { Link, useParams } from '../lib/router';
 import { Badge, Button, Card, DemoBadge, Empty, ErrorBox, Loading, LinkButton, LockBanner, NotConfigured, PageHeader, Select, Tabs } from '../components/ui';
@@ -10,7 +10,7 @@ import { useLevels } from './learn';
 import type { Exercise, Row } from '../types';
 
 export function VideosPage() {
-  const t = useT(); const tr_ = useTr(); const { isPremium } = useAuth(); const levels = useLevels(); const [lvl, setLvl] = useState('');
+  const t = useT(); const tr_ = useLearningText(); const { isPremium } = useAuth(); const levels = useLevels(); const [lvl, setLvl] = useState('');
   const q = useQuery([lvl], async () => {
     let b = sb.from<Row[]>('video_lessons').select('*').eq('status', 'published').order('sort_order');
     if (lvl) b = b.eq('level_id', lvl);
@@ -25,7 +25,7 @@ export function VideosPage() {
 }
 
 export function VideoPage() {
-  const tr_ = useTr(); const { id = '' } = useParams(); const { me } = useAuth(); const ref = useRef<HTMLVideoElement>(null); const lastSave = useRef(0);
+  const tr_ = useLearningText(); const { id = '' } = useParams(); const { me } = useAuth(); const ref = useRef<HTMLVideoElement>(null); const lastSave = useRef(0);
   const q = useQuery([id], async () => {
     const v = await unwrap(sb.from<Row>('video_lessons').select('*').eq('id', id).maybeSingle());
     if (!v) return null;
@@ -46,7 +46,7 @@ export function VideoPage() {
 
 const KINDS = ['book', 'graded_reader', 'story_short', 'story_long', 'audio_story', 'audiobook'];
 export function LibraryPage() {
-  const t = useT(); const tr_ = useTr(); const { isPremium } = useAuth(); const [kind, setKind] = useState(''); const [lvl, setLvl] = useState(''); const levels = useLevels();
+  const t = useT(); const tr_ = useLearningText(); const { isPremium } = useAuth(); const [kind, setKind] = useState(''); const [lvl, setLvl] = useState(''); const levels = useLevels();
   const q = useQuery([kind, lvl], () => { let b = sb.from<Row[]>('library_items').select('*').eq('status', 'published').order('created_at'); if (kind) b = b.eq('kind', kind); if (lvl) b = b.eq('level_id', lvl); return unwrap(b); });
   return <div><PageHeader title={t('nav.library')} sub="Graded reading, stories, audiobooks. Premium by default." actions={<><Select aria-label="Type" value={kind} onChange={(e) => setKind(e.target.value)}><option value="">All types</option>{KINDS.map((k) => <option key={k} value={k}>{k.replace('_', ' ')}</option>)}</Select><Select aria-label="Level" value={lvl} onChange={(e) => setLvl(e.target.value)}><option value="">All levels</option>{levels.data?.map((l) => <option key={l.id} value={l.id}>{tr_(l.name_i18n)}</option>)}</Select></>} />
     {!isPremium && <div className="mb-4"><LockBanner compact /></div>}
@@ -57,7 +57,7 @@ export function LibraryPage() {
 
 interface Tok { h: string; p?: string }
 export function LibraryReader() {
-  const tr_ = useTr(); const lang = useLang(); const { id = '' } = useParams(); const { me } = useAuth(); const caps = useCapabilities();
+  const tr_ = useLearningText(); const { id = '' } = useParams(); const { me } = useAuth(); const caps = useCapabilities();
   const [ch, setCh] = useState(0); const [pinyin, setPinyin] = useState(true); const [word, setWord] = useState<{ h: string; entry: Row | null } | null>(null); const [expl, setExpl] = useState('');
   const q = useQuery([id], async () => ({ item: await unwrap(sb.from<Row>('library_items').select('*').eq('id', id).maybeSingle()), texts: await unwrap(sb.from<Row[]>('library_texts').select('*').eq('item_id', id).order('chapter_no')) }));
   if (q.loading) return <Loading />;
@@ -73,20 +73,20 @@ export function LibraryReader() {
     {q.data.texts.length > 1 && <Tabs value={String(ch)} onChange={(v) => setCh(Number(v))} tabs={q.data.texts.map((x, i) => ({ id: String(i), label: x.title || `Ch. ${x.chapter_no}` }))} />}
     {!text ? <Empty>No text in this item yet.</Empty> : <div className="grid gap-4 lg:grid-cols-3"><Card className="hanzi text-2xl leading-[2.6] lg:col-span-2">{text.audio_path && <div className="mb-3 font-sans"><AudioPlayer path={text.audio_path} /></div>}
       {tokens.map((k, i) => <button key={i} onClick={() => lookup(k.h)} className="rounded px-px hover:bg-mist">{pinyin && k.p ? <ruby>{k.h}<rt className="font-sans text-[0.5em] text-royal/70">{k.p}</rt></ruby> : k.h}</button>)}</Card>
-      <div className="space-y-3"><Card><h3 className="mb-2 font-semibold text-royal">Word lookup</h3>{!word ? <p className="text-sm text-slate-500">Click a word in the text.</p> : <div><div className="hanzi text-3xl">{word.h}</div>{word.entry ? <><div className="text-royal/80">{word.entry.pinyin}</div><p className="mt-1">{word.entry.translations?.[lang] ?? word.entry.translations?.en}</p><Button size="sm" variant="secondary" className="mt-2" onClick={fav}>☆ Save</Button></> : <p className="text-sm text-slate-500">Not in the dictionary yet.</p>}</div>}</Card>
+      <div className="space-y-3"><Card><h3 className="mb-2 font-semibold text-royal">Word lookup</h3>{!word ? <p className="text-sm text-slate-500">Click a word in the text.</p> : <div><div className="hanzi text-3xl">{word.h}</div>{word.entry ? <><div className="text-royal/80">{word.entry.pinyin}</div><p className="mt-1">{word.entry.translations?.tg ?? word.entry.translations?.ru ?? '—'}</p><Button size="sm" variant="secondary" className="mt-2" onClick={fav}>☆ Save</Button></> : <p className="text-sm text-slate-500">Not in the dictionary yet.</p>}</div>}</Card>
         <Card><h3 className="mb-2 font-semibold text-royal">AI text explanation</h3>{caps.ai ? <><Button size="sm" variant="secondary" onClick={explain}>Explain this text</Button>{expl && <p className="mt-2 whitespace-pre-wrap text-sm">{expl}</p>}</> : <NotConfigured what="AI provider" />}</Card></div></div>}</div>;
 }
 
 const CATS = ['history', 'traditions', 'festivals', 'geography', 'daily_life', 'etiquette', 'video'];
 export function CulturePage() {
-  const t = useT(); const tr_ = useTr(); const { isPremium } = useAuth(); const [cat, setCat] = useState('history');
+  const t = useT(); const tr_ = useLearningText(); const { isPremium } = useAuth(); const [cat, setCat] = useState('history');
   const q = useQuery([cat], () => unwrap(sb.from<Row[]>('culture_articles').select('*').eq('status', 'published').eq('category', cat).order('created_at')));
   return <div><PageHeader title={t('nav.culture')} /><Tabs value={cat} onChange={setCat} tabs={CATS.map((c) => ({ id: c, label: c.replace('_', ' ') }))} />
     {q.loading ? <Loading /> : !q.data?.length ? <Empty>No articles in this category yet.</Empty> : <div className="grid gap-3 sm:grid-cols-2">{q.data.map((a) => { const locked = a.access_level === 'premium' && !isPremium;
       return <Card key={a.id}><div className="flex justify-between"><h3 className="font-semibold text-royal">{tr_(a.title_i18n)}</h3>{a.is_demo && <DemoBadge />}</div><p className="my-1 text-sm text-slate-600">{tr_(a.summary_i18n)}</p>{locked ? <LinkButton size="sm" variant="red" to="/app/premium">🔒 {t('common.getpremium')}</LinkButton> : <LinkButton size="sm" to={`/app/culture/${a.id}`}>{t('common.open')}</LinkButton>}</Card>; })}</div>}</div>;
 }
 export function CultureArticle() {
-  const tr_ = useTr(); const { id = '' } = useParams(); const t = useT();
+  const tr_ = useLearningText(); const { id = '' } = useParams(); const t = useT();
   const q = useQuery([id], async () => ({ a: await unwrap(sb.from<Row>('culture_articles').select('*').eq('id', id).maybeSingle()), body: await unwrap(sb.from<Row>('culture_bodies').select('*').eq('article_id', id).maybeSingle()), quiz: await unwrap(sb.from<Exercise[]>('exercises').select('*').eq('culture_article_id', id).eq('status', 'published')) }));
   if (q.loading) return <Loading />;
   if (!q.data?.a) return <ErrorBox message="Not found" />;

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { sb, unwrap } from '../lib/supabase';
 import { errText, toast, useQuery } from '../lib/query';
-import { tr, useLang, useT, useTr } from '../lib/i18n';
+import { learningText as tr, useT, useLearningText as useTr } from '../lib/i18n';
 import { useAuth, useCapabilities } from '../lib/auth';
 import { Link, useParams } from '../lib/router';
 import { Badge, Button, Card, DemoBadge, Empty, ErrorBox, Loading, LinkButton, LockBanner, NotConfigured, PageHeader, ProgressBar, Select, SpeakButton, Stat, Tabs } from '../components/ui';
@@ -22,7 +22,7 @@ export const useLevels = () => useQuery(['levels'], () => unwrap(sb.from<Level[]
 export const useCompleted = () => { const { me } = useAuth(); return useQuery(['completed', me?.profile.id], async () => new Set((await unwrap(sb.from<{ lesson_id: string }[]>('student_progress').select('lesson_id').eq('status', 'completed'))).map((r) => r.lesson_id))); };
 
 export function Dashboard() {
- const t=useT(); const {me,isPremium}=useAuth(); const lang=useLang();
+ const t=useT(); const {me,isPremium}=useAuth();
  const q=useQuery([me?.profile.id],async()=>{
   const now=new Date().toISOString();const today=new Date().toISOString().slice(0,10);
   const due=(await sb.from('review_schedule').select('vocabulary_id',{count:'exact',head:true}).lte('due_at',now)).count??0;
@@ -35,27 +35,27 @@ export function Dashboard() {
  if(!me)return null;
  return <div className="hy-dashboard space-y-5">
   <section className="hy-welcome relative overflow-hidden rounded-[26px] p-5 text-white sm:p-7 lg:p-8"><div className="pointer-events-none absolute -right-8 -top-16 h-64 w-64 rounded-full border border-white/10"/><div className="pointer-events-none absolute -right-1 top-2 h-44 w-44 rounded-full border border-white/10"/>
-   <div className="relative z-10 max-w-2xl"><p className="mb-2 text-[11px] font-bold uppercase tracking-[.2em] text-white/65">HANYU ACADEMY · 汉语</p><p className="text-sm font-medium text-white/75">{t('dash.welcome')}</p>
-    <h1 className="mt-1 text-2xl font-semibold tracking-tight sm:text-3xl">{me.profile.display_name}</h1><p className="mt-3 max-w-lg text-sm leading-6 text-white/75">{me.level?t('common.level')+': '+tr(me.level.name_i18n,lang):'Ҳар рӯз як қадам ба сӯи забони чинӣ.'} · Идомаи омӯзиш аз ҳамин ҷо.</p>
+   <div className="relative z-10 max-w-2xl"><p className="mb-2 text-[11px] font-bold uppercase tracking-[.2em] text-white/65">XUE HANYU · 汉语</p><p className="text-sm font-medium text-white/75">{t('dash.welcome')}</p>
+    <h1 className="mt-1 text-2xl font-semibold tracking-tight sm:text-3xl">{me.profile.display_name}</h1><p className="mt-3 max-w-lg text-sm leading-6 text-white/75">{me.level?t('common.level')+': '+tr(me.level.name_i18n):t('dash.dailyChinese')} · {t('dash.continue')}</p>
     <div className="mt-5 flex flex-wrap gap-2"><Link to="/app/path" className="inline-flex items-center rounded-xl bg-white px-4 py-2.5 text-sm font-semibold text-royal shadow-lg">{t('nav.path')} <span className="ml-2">→</span></Link><Link to="/app/courses" className="inline-flex items-center rounded-xl border border-white/25 bg-white/10 px-4 py-2.5 text-sm font-semibold text-white">{t('nav.courses')}</Link></div>
    </div><div className="absolute bottom-4 right-6 hidden select-none text-[104px] font-semibold leading-none text-white/10 sm:block hanzi">汉</div>
   </section>
   <section className="grid grid-cols-2 gap-3 xl:grid-cols-4">
    <div className="hy-metric"><span className="hy-metric-icon">✦</span><p className="hy-metric-label">XP</p><p className="hy-metric-value">{me.stats.xp_total.toLocaleString()}</p><p className="hy-metric-note">Level {me.stats.student_level}</p></div>
-   <div className="hy-metric"><span className="hy-metric-icon">↗</span><p className="hy-metric-label">{t('dash.streak')}</p><p className="hy-metric-value">{me.stats.streak_current} <small>рӯз</small></p><p className="hy-metric-note">Рекорд: {me.stats.streak_longest}</p></div>
-   <div className="hy-metric"><span className="hy-metric-icon">◷</span><p className="hy-metric-label">{t('dash.due')}</p><p className="hy-metric-value">{q.data?.due??'–'}</p><p className="hy-metric-note">Такрори калимаҳо</p></div>
-   <div className="hy-metric"><span className="hy-metric-icon">◎</span><p className="hy-metric-label">{t('nav.goals')}</p><p className="hy-metric-value">{q.data?.goals??'–'}</p><p className="hy-metric-note">Ҳадафҳои фаъол</p></div>
+   <div className="hy-metric"><span className="hy-metric-icon">↗</span><p className="hy-metric-label">{t('dash.streak')}</p><p className="hy-metric-value">{me.stats.streak_current} <small>{t('dash.days')}</small></p><p className="hy-metric-note">{t('dash.record')} {me.stats.streak_longest}</p></div>
+   <div className="hy-metric"><span className="hy-metric-icon">◷</span><p className="hy-metric-label">{t('dash.due')}</p><p className="hy-metric-value">{q.data?.due??'–'}</p><p className="hy-metric-note">{t('dash.reviewWords')}</p></div>
+   <div className="hy-metric"><span className="hy-metric-icon">◎</span><p className="hy-metric-label">{t('nav.goals')}</p><p className="hy-metric-value">{q.data?.goals??'–'}</p><p className="hy-metric-note">{t('dash.activeGoals')}</p></div>
   </section>
   {q.data&&!q.data.placed&&<Card className="flex flex-wrap items-center justify-between gap-3 border border-blue-100 bg-[#eef5ff]"><div><b className="text-royal">{t('dash.placement')}</b><p className="text-sm text-slate-600">{t('exam.internal')}</p></div><LinkButton to="/app/exams">{t('common.start')}</LinkButton></Card>}
   <div className="grid gap-4 xl:grid-cols-[1.55fr_1fr]">
-   <Card className="hy-panel"><div className="mb-4 flex items-center justify-between gap-3"><div><p className="hy-eyebrow">YOUR PLAN</p><h2 className="text-lg font-semibold text-royal">{t('dash.today')}</h2></div><Link to="/app/path" className="text-sm font-semibold text-royal hover:underline">Ҳамаи нақша →</Link></div>
-    {q.loading?<Loading/>:q.data?.items.length?<ul className="space-y-2">{q.data.items.map((i,idx)=><li key={i.id} className="hy-task-row"><span className="hy-task-index">{String(idx+1).padStart(2,'0')}</span><span className="min-w-0 flex-1"><span className="block truncate text-sm font-medium text-slate-800">{i.label}</span><span className="mt-0.5 block text-xs text-slate-400">{i.item_type==='review'||i.item_type==='revision'?'Такрор ва мустаҳкамкунӣ':'Дарси омӯзишӣ'}</span></span>{(i.item_type==='lesson'||i.item_type==='revision')&&i.item_id?<Link to={'/app/courses/lesson/'+i.item_id} className="rounded-lg bg-mist px-3 py-2 text-xs font-semibold text-royal">{t('common.open')}</Link>:<Link to="/app/vocabulary" className="rounded-lg bg-mist px-3 py-2 text-xs font-semibold text-royal">{t('common.open')}</Link>}</li>)}</ul>
+   <Card className="hy-panel"><div className="mb-4 flex items-center justify-between gap-3"><div><p className="hy-eyebrow">{t('dash.yourPlan')}</p><h2 className="text-lg font-semibold text-royal">{t('dash.today')}</h2></div><Link to="/app/path" className="text-sm font-semibold text-royal hover:underline">{t('dash.allPlan')} →</Link></div>
+    {q.loading?<Loading/>:q.data?.items.length?<ul className="space-y-2">{q.data.items.map((i,idx)=><li key={i.id} className="hy-task-row"><span className="hy-task-index">{String(idx+1).padStart(2,'0')}</span><span className="min-w-0 flex-1"><span className="block truncate text-sm font-medium text-slate-800">{i.label}</span><span className="mt-0.5 block text-xs text-slate-400">{i.item_type==='review'||i.item_type==='revision'?t('dash.revision'):t('dash.lesson')}</span></span>{(i.item_type==='lesson'||i.item_type==='revision')&&i.item_id?<Link to={'/app/courses/lesson/'+i.item_id} className="rounded-lg bg-mist px-3 py-2 text-xs font-semibold text-royal">{t('common.open')}</Link>:<Link to="/app/vocabulary" className="rounded-lg bg-mist px-3 py-2 text-xs font-semibold text-royal">{t('common.open')}</Link>}</li>)}</ul>
     :<div className="rounded-2xl border border-dashed border-slate-200 px-4 py-8 text-center"><p className="text-sm text-slate-500">{t('dash.noplan')}</p><Link to="/app/path" className="mt-2 inline-block text-sm font-semibold text-royal underline">{t('nav.path')}</Link></div>}</Card>
-   <Card className="hy-panel flex flex-col"><div className="mb-4"><p className="hy-eyebrow">MEMBERSHIP</p><h2 className="text-lg font-semibold text-royal">{t('nav.premium')}</h2></div>
+   <Card className="hy-panel flex flex-col"><div className="mb-4"><p className="hy-eyebrow">{t('dash.membership')}</p><h2 className="text-lg font-semibold text-royal">{t('nav.premium')}</h2></div>
     {isPremium?<div className="rounded-2xl bg-emerald-50 p-4"><p className="font-semibold text-emerald-800">{t('premium.active')}</p><p className="mt-1 text-sm text-emerald-700">{me.premiumUntil?new Date(me.premiumUntil).toLocaleDateString():'∞'}</p></div>
-    :<><div className="flex-1 rounded-2xl bg-[#fbf4f1] p-4"><p className="text-3xl font-semibold tracking-tight text-royal">49 <span className="text-sm font-medium">TJS</span></p><p className="mt-1 text-sm text-slate-600">{t('premium.price')}</p><ul className="mt-3 space-y-2 text-xs text-slate-600"><li>✓ AI-учитель и персональные объяснения</li><li>✓ Расширенная практика и видеоуроки</li><li>✓ Больше возможностей обучения</li></ul></div><LinkButton to="/app/premium" variant="red" className="mt-4 w-full justify-center">{t('common.getpremium')}</LinkButton></>}</Card>
+    :<><div className="flex-1 rounded-2xl bg-[#fbf4f1] p-4"><p className="text-3xl font-semibold tracking-tight text-royal">49 <span className="text-sm font-medium">TJS</span></p><p className="mt-1 text-sm text-slate-600">{t('premium.price')}</p><ul className="mt-3 space-y-2 text-xs text-slate-600"><li>✓ {t('dash.premiumBenefit1')}</li><li>✓ {t('dash.premiumBenefit2')}</li><li>✓ {t('dash.premiumBenefit3')}</li></ul></div><LinkButton to="/app/premium" variant="red" className="mt-4 w-full justify-center">{t('common.getpremium')}</LinkButton></>}</Card>
   </div>
-  <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">{[{to:'/app/vocabulary',title:t('nav.vocabulary'),desc:'Калимаҳои навро омӯз ва такрор кун.',icon:'字'},{to:'/app/grammar',title:t('nav.grammar'),desc:'Қоидаҳоро бо мисолҳо фаҳм.',icon:'文'},{to:'/app/listening',title:t('nav.listening'),desc:'Гӯш кун ва фаҳмиши худро бисанҷ.',icon:'听'},{to:'/app/ai',title:t('nav.ai'),desc:'Аз муаллими AI савол пурс.',icon:'AI'}].map(x=><Link key={x.to} to={x.to} className="hy-shortcut"><span className="hy-shortcut-mark hanzi">{x.icon}</span><span className="min-w-0 flex-1"><b className="block text-sm text-royal">{x.title}</b><span className="mt-1 block text-xs leading-5 text-slate-500">{x.desc}</span></span><span className="text-slate-300">↗</span></Link>)}</section>
+  <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">{[{to:'/app/vocabulary',title:t('nav.vocabulary'),desc:t('dash.wordDesc'),icon:'字'},{to:'/app/grammar',title:t('nav.grammar'),desc:t('dash.grammarDesc'),icon:'文'},{to:'/app/listening',title:t('nav.listening'),desc:t('dash.listenDesc'),icon:'听'},{to:'/app/ai',title:t('nav.ai'),desc:t('dash.aiDesc'),icon:'AI'}].map(x=><Link key={x.to} to={x.to} className="hy-shortcut"><span className="hy-shortcut-mark hanzi">{x.icon}</span><span className="min-w-0 flex-1"><b className="block text-sm text-royal">{x.title}</b><span className="mt-1 block text-xs leading-5 text-slate-500">{x.desc}</span></span><span className="text-slate-300">↗</span></Link>)}</section>
  </div>;
 }
 
@@ -112,7 +112,7 @@ export function Courses() {
 }
 
 export function LessonPage() {
-  const t = useT(); const tr_ = useTr(); const lang = useLang(); const { id = '' } = useParams(); const { me, isPremium, reload } = useAuth(); const done = useCompleted();
+  const t = useT(); const tr_ = useTr(); const { id = '' } = useParams(); const { me, isPremium, reload } = useAuth(); const done = useCompleted();
   const [tab, setTab] = useState<'vocab' | 'grammar' | 'exercises' | 'slides'>('vocab');
   const q = useQuery([id], async () => {
     const lesson = await unwrap(sb.from<Lesson>('lessons').select('*').eq('id', id).maybeSingle());
@@ -136,7 +136,7 @@ export function LessonPage() {
     {locked ? <LockBanner /> : <>
       <Tabs value={tab} onChange={setTab} tabs={[{ id: 'vocab', label: `${t('nav.vocabulary')} (${vocab.length})` }, { id: 'grammar', label: `${t('nav.grammar')} (${grammar.length})` }, { id: 'exercises', label: `Exercises (${exercises.length})` }, { id: 'slides', label: 'Slides' }]} />
       {tab === 'vocab' && (vocab.length ? <div className="grid gap-3 sm:grid-cols-2">{vocab.map((v) => <Card key={v.id} className="!p-4"><div className="flex items-start justify-between"><div><div className="hanzi text-3xl text-royal">{v.hanzi}</div><div className="text-sm text-royal/70">{v.pinyin}</div></div><SpeakButton text={v.hanzi} /></div>
-        <p className="mt-1">{v.translations[lang] || v.translations.en || Object.values(v.translations)[0]}</p>
+        <p className="mt-1">{v.translations.zh || ''}</p>
         {v.examples?.[0] && <p className="mt-2 rounded-lg bg-mist/60 p-2 text-sm"><span className="hanzi">{v.examples[0].hanzi}</span><br /><span className="text-slate-500">{v.examples[0].pinyin}</span></p>}
         <Button size="sm" variant="secondary" className="mt-3" onClick={() => addReview(v)}>+ Review</Button></Card>)}</div> : <Empty />)}
       {tab === 'grammar' && (grammar.length ? <div className="space-y-3">{grammar.map((g) => <GrammarCard key={g.id} g={g} />)}</div> : <Empty />)}

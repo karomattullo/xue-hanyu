@@ -1,11 +1,11 @@
 @import "tailwindcss";
 
 @theme {
-  --color-royal: #123B72;
-  --color-royal-700: #0D2C57;
-  --color-mist: #EAF1FA;
-  --color-cred: #C62828;
-  --color-ink: #0F1B2D;
+  --color-royal: #1769FF;
+  --color-royal-700: #0F58E6;
+  --color-mist: #EEF4FF;
+  --color-cred: #E53945;
+  --color-ink: #152744;
   --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", "Segoe UI", Roboto, "Noto Sans", "Noto Sans SC", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
   --font-hanzi: "Noto Sans SC", "PingFang SC", "Microsoft YaHei", "Source Han Sans SC", "Noto Sans CJK SC", sans-serif;
   --radius-card: 1.25rem;
@@ -27,17 +27,17 @@
 }
 
 
-/* HanYu Academy — premium light design system */
+/* Сюэ Ханьюй — premium light design system */
 :root {
-  --hy-blue: #123B72;
-  --hy-blue-deep: #0B2C57;
-  --hy-blue-soft: #EAF2FC;
-  --hy-red: #C62828;
-  --hy-paper: #F5F8FD;
-  --hy-ink: #13243A;
-  --hy-muted: #66758A;
-  --hy-line: rgba(18,59,114,.10);
-  --hy-shadow: 0 14px 42px -28px rgba(18,59,114,.32);
+  --hy-blue: #1769FF;
+  --hy-blue-deep: #102344;
+  --hy-blue-soft: #EEF4FF;
+  --hy-red: #E53945;
+  --hy-paper: #F6F9FF;
+  --hy-ink: #152744;
+  --hy-muted: #647A9B;
+  --hy-line: rgba(125,151,190,.22);
+  --hy-shadow: 0 14px 38px -28px rgba(29,64,116,.18);
 }
 html { scroll-behavior: smooth; background: var(--hy-paper); }
 body {
@@ -47,30 +47,30 @@ body {
     var(--hy-paper);
   letter-spacing: -.012em;
 }
-::selection { background: rgba(18,59,114,.16); color: var(--hy-blue-deep); }
+::selection { background: rgba(23,105,255,.16); color: var(--hy-blue-deep); }
 button, a, input, select, textarea { -webkit-tap-highlight-color: transparent; }
 a { text-underline-offset: 3px; }
 button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible {
-  outline: 3px solid rgba(36,103,180,.28);
+  outline: 3px solid rgba(23,105,255,.28);
   outline-offset: 2px;
 }
 header.sticky {
-  border-color: rgba(18,59,114,.08) !important;
+  border-color: rgba(23,105,255,.08) !important;
   background: rgba(255,255,255,.88) !important;
-  box-shadow: 0 5px 24px -22px rgba(18,59,114,.5);
+  box-shadow: 0 7px 24px rgba(28,62,111,.055);
   backdrop-filter: blur(20px) saturate(160%);
 }
 .hanzi { letter-spacing: 0; }
 .rounded-\[1\.25rem\] {
-  border: 1px solid rgba(18,59,114,.055);
-  box-shadow: 0 2px 5px rgba(18,59,114,.025), 0 18px 42px -34px rgba(18,59,114,.34);
+  border: 1px solid rgba(23,105,255,.055);
+  box-shadow: 0 2px 5px rgba(23,105,255,.025), 0 18px 42px -34px rgba(23,105,255,.34);
 }
 input, select, textarea {
   transition: border-color .18s ease, box-shadow .18s ease, background .18s ease;
 }
 input:focus, select:focus, textarea:focus {
-  border-color: rgba(18,59,114,.48) !important;
-  box-shadow: 0 0 0 4px rgba(18,59,114,.08) !important;
+  border-color: rgba(23,105,255,.55) !important;
+  box-shadow: 0 0 0 4px rgba(23,105,255,.08) !important;
 }
 main { min-width: 0; }
 main h1 { letter-spacing: -.04em; }
@@ -78,7 +78,7 @@ main h2, main h3 { letter-spacing: -.025em; }
 table thead { background: #F0F5FC !important; }
 table tbody tr { transition: background .15s ease; }
 table tbody tr:hover { background: rgba(234,242,252,.56); }
-[role="tablist"] { border: 1px solid rgba(18,59,114,.06); }
+[role="tablist"] { border: 1px solid rgba(23,105,255,.06); }
 @media (max-width: 639px) {
   body { font-size: 15px; }
   main h1 { font-size: 1.7rem; line-height: 1.15; }
@@ -92,28 +92,28 @@ table tbody tr:hover { background: rgba(234,242,252,.56); }
 }
 
 /* Student experience: unified premium learning workspace */
-.hy-app{background:#f4f7fc;background-image:radial-gradient(ellipse at 78% -12%,rgba(210,226,247,.55),transparent 34rem)}
-.hy-topbar{border-bottom:1px solid rgba(18,59,114,.09);background:rgba(255,255,255,.9);box-shadow:0 5px 24px -22px rgba(18,59,114,.5);backdrop-filter:blur(20px) saturate(160%)}
-.hy-sidebar{box-shadow:0 18px 48px -38px rgba(18,59,114,.38)}
+.hy-app{background:#f6f9ff;background-image:radial-gradient(ellipse at 78% -12%,rgba(220,233,255,.65),transparent 34rem)}
+.hy-topbar{border-bottom:1px solid rgba(23,105,255,.09);background:rgba(255,255,255,.95);box-shadow:0 7px 24px rgba(28,62,111,.055);backdrop-filter:blur(20px) saturate(160%)}
+.hy-sidebar{box-shadow:0 18px 48px -38px rgba(23,105,255,.38)}
 .hy-sidebar nav{scrollbar-width:thin;scrollbar-color:#d8e3f1 transparent}
 .hy-main{min-height:calc(100vh - 130px)}
-.hy-mobile-tabs{box-shadow:0 -12px 35px -28px rgba(18,59,114,.45)}
+.hy-mobile-tabs{box-shadow:0 -12px 35px -28px rgba(23,105,255,.45)}
 .hy-mobile-sheet{box-shadow:0 -18px 55px -30px rgba(8,25,50,.28)}
-.hy-welcome{background:linear-gradient(115deg,#0d2c57 0%,#123b72 54%,#1e5a99 100%);box-shadow:0 22px 48px -30px rgba(18,59,114,.7)}
-.hy-metric{position:relative;min-width:0;overflow:hidden;border:1px solid rgba(18,59,114,.08);border-radius:19px;background:rgba(255,255,255,.94);padding:16px;box-shadow:0 10px 28px -24px rgba(18,59,114,.4)}
-.hy-metric-icon{display:grid;width:32px;height:32px;place-items:center;border-radius:11px;background:#edf3fb;color:#123b72;font-size:17px;font-weight:700}
+.hy-welcome{background:linear-gradient(120deg,#102344 0%,#17345f 58%,#1769ff 100%);box-shadow:0 22px 48px -30px rgba(23,105,255,.28)}
+.hy-metric{position:relative;min-width:0;overflow:hidden;border:1px solid rgba(23,105,255,.08);border-radius:19px;background:rgba(255,255,255,.94);padding:16px;box-shadow:0 10px 28px -24px rgba(23,105,255,.4)}
+.hy-metric-icon{display:grid;width:32px;height:32px;place-items:center;border-radius:11px;background:#eef4ff;color:#1769ff;font-size:17px;font-weight:700}
 .hy-metric-label{margin-top:12px;color:#738198;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase}
-.hy-metric-value{margin-top:3px;color:#123b72;font-size:27px;font-weight:700;letter-spacing:-.045em;line-height:1.1;font-variant-numeric:tabular-nums}
+.hy-metric-value{margin-top:3px;color:#1769ff;font-size:27px;font-weight:700;letter-spacing:-.045em;line-height:1.1;font-variant-numeric:tabular-nums}
 .hy-metric-value small{font-size:12px;font-weight:600;letter-spacing:0}
 .hy-metric-note{margin-top:5px;color:#94a0b1;font-size:11px}
-.hy-panel{border:1px solid rgba(18,59,114,.075);box-shadow:0 14px 36px -30px rgba(18,59,114,.35)}
+.hy-panel{border:1px solid rgba(23,105,255,.075);box-shadow:0 14px 36px -30px rgba(23,105,255,.35)}
 .hy-eyebrow{margin-bottom:5px;color:#93a0b2;font-size:9px;font-weight:800;letter-spacing:.17em}
 .hy-task-row{display:flex;align-items:center;gap:12px;border:1px solid #edf1f6;border-radius:14px;background:#fff;padding:10px 11px;transition:border-color .18s,transform .18s,background .18s}
 .hy-task-row:hover{transform:translateY(-1px);border-color:#d8e4f3;background:#fbfdff}
-.hy-task-index{display:grid;width:32px;height:32px;flex:none;place-items:center;border-radius:10px;background:#edf3fb;color:#123b72;font-size:11px;font-weight:800}
-.hy-shortcut{display:flex;min-width:0;align-items:center;gap:12px;border:1px solid rgba(18,59,114,.075);border-radius:17px;background:#fff;padding:14px;box-shadow:0 10px 26px -24px rgba(18,59,114,.35);transition:transform .18s,border-color .18s,box-shadow .18s}
-.hy-shortcut:hover{transform:translateY(-2px);border-color:rgba(18,59,114,.2);box-shadow:0 16px 32px -25px rgba(18,59,114,.45)}
-.hy-shortcut-mark{display:grid;width:42px;height:42px;flex:none;place-items:center;border-radius:13px;background:#edf3fb;color:#123b72;font-size:19px;font-weight:700}
+.hy-task-index{display:grid;width:32px;height:32px;flex:none;place-items:center;border-radius:10px;background:#eef4ff;color:#1769ff;font-size:11px;font-weight:800}
+.hy-shortcut{display:flex;min-width:0;align-items:center;gap:12px;border:1px solid rgba(23,105,255,.075);border-radius:17px;background:#fff;padding:14px;box-shadow:0 10px 26px -24px rgba(23,105,255,.35);transition:transform .18s,border-color .18s,box-shadow .18s}
+.hy-shortcut:hover{transform:translateY(-2px);border-color:rgba(23,105,255,.2);box-shadow:0 16px 32px -25px rgba(23,105,255,.45)}
+.hy-shortcut-mark{display:grid;width:42px;height:42px;flex:none;place-items:center;border-radius:13px;background:#eef4ff;color:#1769ff;font-size:19px;font-weight:700}
 .hy-main input,.hy-main select,.hy-main textarea{border-radius:12px}
 @media(max-width:1023px){.hy-main{min-height:calc(100vh - 170px)}}
 @media(max-width:639px){.hy-welcome{border-radius:21px}.hy-metric{border-radius:16px;padding:13px}.hy-metric-value{font-size:24px}.hy-task-row{gap:9px;padding:9px}.hy-shortcut{border-radius:15px;padding:12px}}
