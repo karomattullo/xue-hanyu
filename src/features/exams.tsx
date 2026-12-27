@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { sb, unwrap } from '../lib/supabase';
 import { errText, fnError, toast, useQuery } from '../lib/query';
-import { useT, useTr, useLang, tr } from '../lib/i18n';
+import { learningText as tr, useT, useLearningText as useTr } from '../lib/i18n';
 import { useAuth, useCapabilities } from '../lib/auth';
 import { navigate, useParams } from '../lib/router';
 import { Badge, Button, Card, Empty, ErrorBox, Loading, LinkButton, PageHeader, Table } from '../components/ui';
@@ -100,7 +100,7 @@ export function ExamAttemptPage() {
 }
 
 export function ExamResult({ id }: { id: string }) {
-  const t = useT(); const lang = useLang(); const { isPremium } = useAuth(); const caps = useCapabilities(); const [advice, setAdvice] = useState(''); const [busy, setBusy] = useState(false);
+  const t = useT(); const { isPremium } = useAuth(); const caps = useCapabilities(); const [advice, setAdvice] = useState(''); const [busy, setBusy] = useState(false);
   const q = useQuery([id], () => unwrap(sb.rpc<{ attempt: Attempt; items: { question: Question; section: string; answer: unknown; is_correct: boolean | null; score: number | null; max_score: number | null; feedback: string | null; correct: unknown; explanation: Record<string, string> | null }[] }>('get_attempt_review', { p_attempt: id })));
   const lessons = useQuery([id, q.data?.attempt.weak_topics?.length], async () => { const ids = (q.data?.attempt.weak_topics ?? []).map((w) => w.lesson_id).filter(Boolean) as string[]; return ids.length ? unwrap(sb.from<Row[]>('lessons').select('id,title_i18n').in('id', ids)) : []; }, !!q.data);
   if (q.loading) return <Loading />;
@@ -118,7 +118,7 @@ export function ExamResult({ id }: { id: string }) {
     {pending.length > 0 && <Card className="mb-4"><h3 className="font-semibold text-royal">Waiting for grading ({pending.length})</h3><p className="text-sm text-slate-600">The administrator grades writing and speaking with a rubric (grammar, vocabulary, sentence structure, relevance).</p>
       {aiPending && (isPremium ? (caps.chat ? <Button className="mt-2" variant="secondary" size="sm" disabled={busy} onClick={aiEvaluate}>🤖 Ask AI for a writing evaluation (suggestion)</Button> : <p className="mt-2 text-xs text-slate-500">{t('ai.unavailable')} No AI provider is configured.</p>) : <p className="mt-2 text-xs text-slate-500">AI writing evaluation is a Premium feature.</p>)}</Card>}
     {!!a.weak_topics?.length && <Card className="mb-4" data-testid="weak-topics"><h3 className="font-semibold text-royal">Weak topics to revise</h3><p className="mb-2 text-xs text-slate-500">Detected from your wrong answers (rule-based).</p>
-      <ul className="space-y-1 text-sm">{a.weak_topics.map((w, i) => { const l = lessons.data?.find((x) => x.id === w.lesson_id); return <li key={i} className="flex justify-between"><span>{w.topic ?? (l ? tr(l.title_i18n as never, lang) : w.section)} <Badge tone="gray">{w.section}</Badge></span>{w.lesson_id ? <LinkButton size="sm" variant="ghost" to={`/app/courses/lesson/${w.lesson_id}`}>Revise</LinkButton> : <span>{w.wrong} wrong</span>}</li>; })}</ul>
+      <ul className="space-y-1 text-sm">{a.weak_topics.map((w, i) => { const l = lessons.data?.find((x) => x.id === w.lesson_id); return <li key={i} className="flex justify-between"><span>{w.topic ?? (l ? tr(l.title_i18n as never) : w.section)} <Badge tone="gray">{w.section}</Badge></span>{w.lesson_id ? <LinkButton size="sm" variant="ghost" to={`/app/courses/lesson/${w.lesson_id}`}>Revise</LinkButton> : <span>{w.wrong} wrong</span>}</li>; })}</ul>
       {isPremium && caps.chat && <Button className="mt-2" size="sm" variant="secondary" disabled={busy} onClick={aiRevision}>🤖 AI revision advice</Button>}{advice && <p className="mt-2 whitespace-pre-wrap text-sm">{advice}</p>}</Card>}
     <h2 className="mb-2 font-semibold text-royal">Wrong-answer analysis ({wrong.length})</h2>
     {!wrong.length ? <Empty>No wrong answers 🎉</Empty> : <div className="space-y-3">{wrong.map((w, i) => <Card key={i} className="!p-4"><Badge tone="gray">{w.section}</Badge><p className="hanzi mt-1 text-xl">{w.question.prompt.hanzi ?? tr(w.question.prompt.text_i18n as never, lang)}</p>
