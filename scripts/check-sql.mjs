@@ -37,7 +37,7 @@ for (const [t, idx, f] of refs) { if (!created.has(t)) errors.push(`${f}: refere
 // confirmed PRD settings must be seeded as confirmed
 const core = fs.readFileSync(path.join(dir, '0001_core.sql'), 'utf8');
 for (const k of ['ai.limit.free', 'ai.limit.premium', 'exam.final.pass_percent', 'exam.final.max_per_day']) if (!new RegExp(`'${k.replace('.', '\\.')}'[^)]*true`).test(core)) errors.push(`setting ${k} is not seeded as confirmed`);
-if (!/49,'TJS',30/.test(core)) errors.push('premium plan 49 TJS / 30 days not seeded');
+if (!/50,'TJS',30/.test(core)) errors.push('premium plan 50 TJS / 30 days not seeded');
 if (!/unique index exam_one_final_per_day/.test(fs.readFileSync(path.join(dir, '0003_learning.sql'), 'utf8'))) errors.push('one-final-attempt-per-day unique index missing');
 if (!fs.readFileSync(path.join(dir, '0006_functions.sql'), 'utf8').includes("v_passed := v_pct >= v_thr")) errors.push('finalize_attempt threshold comparison missing');
 
