@@ -25,3 +25,68 @@
   .no-print { display: none !important; }
   body { padding: 0; }
 }
+
+
+/* HanYu Academy — premium light design system */
+:root {
+  --hy-blue: #123B72;
+  --hy-blue-deep: #0B2C57;
+  --hy-blue-soft: #EAF2FC;
+  --hy-red: #C62828;
+  --hy-paper: #F5F8FD;
+  --hy-ink: #13243A;
+  --hy-muted: #66758A;
+  --hy-line: rgba(18,59,114,.10);
+  --hy-shadow: 0 14px 42px -28px rgba(18,59,114,.32);
+}
+html { scroll-behavior: smooth; background: var(--hy-paper); }
+body {
+  color: var(--hy-ink);
+  background:
+    radial-gradient(ellipse at 6% 0%, rgba(219,233,251,.72), transparent 32rem),
+    var(--hy-paper);
+  letter-spacing: -.012em;
+}
+::selection { background: rgba(18,59,114,.16); color: var(--hy-blue-deep); }
+button, a, input, select, textarea { -webkit-tap-highlight-color: transparent; }
+a { text-underline-offset: 3px; }
+button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible {
+  outline: 3px solid rgba(36,103,180,.28);
+  outline-offset: 2px;
+}
+header.sticky {
+  border-color: rgba(18,59,114,.08) !important;
+  background: rgba(255,255,255,.88) !important;
+  box-shadow: 0 5px 24px -22px rgba(18,59,114,.5);
+  backdrop-filter: blur(20px) saturate(160%);
+}
+.hanzi { letter-spacing: 0; }
+.rounded-\\[1\\.25rem\\] {
+  border: 1px solid rgba(18,59,114,.055);
+  box-shadow: 0 2px 5px rgba(18,59,114,.025), 0 18px 42px -34px rgba(18,59,114,.34);
+}
+input, select, textarea {
+  transition: border-color .18s ease, box-shadow .18s ease, background .18s ease;
+}
+input:focus, select:focus, textarea:focus {
+  border-color: rgba(18,59,114,.48) !important;
+  box-shadow: 0 0 0 4px rgba(18,59,114,.08) !important;
+}
+main { min-width: 0; }
+main h1 { letter-spacing: -.04em; }
+main h2, main h3 { letter-spacing: -.025em; }
+table thead { background: #F0F5FC !important; }
+table tbody tr { transition: background .15s ease; }
+table tbody tr:hover { background: rgba(234,242,252,.56); }
+[role="tablist"] { border: 1px solid rgba(18,59,114,.06); }
+@media (max-width: 639px) {
+  body { font-size: 15px; }
+  main h1 { font-size: 1.7rem; line-height: 1.15; }
+  .rounded-\\[1\\.25rem\\] { border-radius: 1.15rem; }
+  table { min-width: 620px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  a, button { transition-duration: .18s; }
+  .fade-in { animation: hy-enter .28s cubic-bezier(.2,.7,.2,1) both; }
+  @keyframes hy-enter { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+}
