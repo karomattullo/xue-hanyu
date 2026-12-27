@@ -1,5 +1,4 @@
 import type { RouteDef } from '../lib/router';
-import { AITeacher } from './ai';
 import { CertificatesPage, CertificateView } from './certificates';
 import { CommunityPage } from './community';
 import { ExamAttemptPage, ExamsPage } from './exams';
@@ -38,7 +37,6 @@ export const studentRoutes: RouteDef[] = [
   { path: '/app/exams', render: () => <ExamsPage /> },
   { path: '/app/placement', render: () => <PlacementRedirect /> },
   { path: '/app/exams/:id', render: () => <ExamAttemptPage /> },
-  { path: '/app/ai', render: () => <PremiumOnly titleKey="nav.ai" features={['Ask about grammar, vocabulary and exercises', 'Answers grounded in approved HanYu Academy materials', 'Conversation history, up to 50 messages per day']}><AITeacher /></PremiumOnly> },
   { path: '/app/progress', render: () => <Progress /> },
   { path: '/app/dictionary', render: () => <DictionaryPage /> },
   { path: '/app/characters', render: () => <CharactersPage /> },
