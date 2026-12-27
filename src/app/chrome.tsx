@@ -26,12 +26,12 @@ type NavItem = { to: string; key: string; icon: string };
 const NAV_GROUPS: { title: string; items: NavItem[] }[] = [
  {title:'nav.group.navigation',items:[{to:'/app',key:'nav.dashboard',icon:'grid'},{to:'/app/path',key:'nav.path',icon:'route'},{to:'/app/courses',key:'nav.courses',icon:'book'}]},
  {title:'nav.group.learning',items:[{to:'/app/vocabulary',key:'nav.vocabulary',icon:'languages'},{to:'/app/grammar',key:'nav.grammar',icon:'braces'},{to:'/app/listening',key:'nav.listening',icon:'headphones'},{to:'/app/speaking',key:'nav.speaking',icon:'mic'},{to:'/app/reading',key:'nav.reading',icon:'book-open'},{to:'/app/writing',key:'nav.writing',icon:'pen'},{to:'/app/characters',key:'nav.characters',icon:'character'},{to:'/app/dictionary',key:'nav.dictionary',icon:'search'}]},
- {title:'nav.group.practice',items:[{to:'/app/exams',key:'nav.exams',icon:'clipboard'},{to:'/app/ai',key:'nav.ai',icon:'sparkles'},{to:'/app/videos',key:'nav.videos',icon:'play'},{to:'/app/progress',key:'nav.progress',icon:'chart'},{to:'/app/completed',key:'nav.completed',icon:'check'}]},
+ {title:'nav.group.practice',items:[{to:'/app/exams',key:'nav.exams',icon:'clipboard'},{to:'/app/videos',key:'nav.videos',icon:'play'},{to:'/app/progress',key:'nav.progress',icon:'chart'},{to:'/app/completed',key:'nav.completed',icon:'check'}]},
  {title:'nav.group.culture',items:[{to:'/app/library',key:'nav.library',icon:'library'},{to:'/app/culture',key:'nav.culture',icon:'landmark'},{to:'/app/community',key:'nav.community',icon:'users'},{to:'/app/leaderboard',key:'nav.leaderboard',icon:'trophy'}]},
  {title:'nav.group.personal',items:[{to:'/app/goals',key:'nav.goals',icon:'target'},{to:'/app/calendar',key:'nav.calendar',icon:'calendar'},{to:'/app/reminders',key:'nav.reminders',icon:'bell'},{to:'/app/stats',key:'nav.stats',icon:'chart'},{to:'/app/profile',key:'nav.profile',icon:'user'},{to:'/app/certificates',key:'nav.certificates',icon:'award'},{to:'/app/settings',key:'nav.settings',icon:'settings'}]},
 ];
 const NAV = NAV_GROUPS.flatMap((g) => g.items);
-const TABS = ['/app', '/app/courses', '/app/exams', '/app/ai'];
+const TABS = ['/app', '/app/path', '/app/courses', '/app/exams'];
 const ICONS: Record<string,string> = {
  grid:'M3 3h7v7H3z M14 3h7v7h-7z M14 14h7v7h-7z M3 14h7v7H3z',route:'M6 4a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M18 16a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M8 6h5a3 3 0 0 1 0 6h-2a3 3 0 0 0 0 6h5',
  book:'M4 5.5A2.5 2.5 0 0 1 6.5 3H20v16H6.5A2.5 2.5 0 0 0 4 21z M4 5.5v15 M8 7h8 M8 11h8',languages:'M4 5h12 M10 3v2c0 6-3 10-7 12 M6 10c2 3 5 5 8 6 M16 13l4 8 M14 19h8',
