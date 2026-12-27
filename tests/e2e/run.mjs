@@ -162,10 +162,13 @@ await test('v2: Free student sees Premium locks on AI Teacher, Writing and Speak
   await page.goto(BASE + '/app/practice/ex-w'); await page.getByText(/not found or is not available|This module is part of Premium/).first().waitFor();   // writing exercises are hidden from Free students
   assert.equal(await page.getByRole('button', { name: 'Submit' }).count(), 0);
 });
-await test('v2: Premium student — AI Teacher is honest when no provider is configured, and works when one is (mock server)', async (page) => {
-  await login(page, 'premium@test.dev', 'PremiumPass-12345'); await page.goto(BASE + '/app/writing');
-  await page.getByText('Not configured:').waitFor(); assert.ok(await page.getByRole('button', { name: 'Submit' }).isDisabled());
-  mock.state.aiConfigured = true; await page.reload(); await page.getByLabel('Message').fill('What is 了?'); await page.getByRole('button', { name: 'Submit' }).click(); await page.getByText('MOCK-AI-REPLY').waitFor();
+await test('v2: Premium student uses non-AI learning modules; AI endpoints are absent from the student navigation', async (page) => {
+  await login(page, 'premium@test.dev', 'PremiumPass-12345');
+  for (const r of ['/weekly-plan', '/mistakes', '/daily-challenge', '/achievements', '/rewards']) {
+    await page.goto(BASE + '/app' + r); await page.locator('h1').first().waitFor();
+    assert.equal(await page.getByText(/AI Teacher|AI assistant|AI powered/i).count(), 0, r);
+  }
+  await page.goto(BASE + '/app/ai'); await page.getByText('Page not found').waitFor();
 });
 await test('v2: expired subscription locks Premium modules and Premium content', async (page) => {
   await login(page, 'expired@test.dev', 'ExpiredPass-12345');
@@ -200,20 +203,17 @@ await test('v2: placement result is provisional, recommends a level without unlo
   assert.ok(await page.getByText(/Your HSK level — unlocked:/).isVisible()); assert.ok(await page.getByText('HSK 3').isVisible());
   const weak = page.getByTestId('weak-topics'); await weak.waitFor(); assert.match(await weak.innerText(), /Greetings/); assert.ok(await weak.getByRole('link', { name: 'Revise' }).isVisible());
 });
-await test('v2: admin grading — 4-criterion rubric, AI suggestion is advice only, saved through the rubric RPC', async (page) => {
+await test('v2: administrator grading is manual and has no AI suggestion', async (page) => {
   await login(page, 'admin@test.dev', 'AdminPass-12345'); await page.goto(BASE + '/admin/exams'); await page.getByRole('tab', { name: 'Grading' }).click();
-  await page.getByText('Writing & speaking grading').waitFor(); assert.equal(await page.getByTestId('ai-suggestion').count(), 0, 'no AI grading suggestion is shown');
-  const save = page.getByRole('button', { name: /Save grade/ }); assert.ok(await save.isDisabled(), 'cannot save an incomplete rubric');
-  await page.getByLabel('grammar score').fill('4'); assert.ok(await save.isDisabled());
-  await page.getByRole('button', { name: 'Use these scores' }).click(); await page.waitForFunction(() => /Save grade \(\d/.test(document.body.innerText));
-  await save.click(); await page.waitForFunction(() => document.body.innerText.includes('Nothing to grade'));
-  const call = mock.state.adminCalls.at(-1); assert.equal(call.p_attempt, 'att-g'); assert.deepEqual(call.p_rubric, { grammar: 4, vocabulary: 3, structure: 4, relevance: 5 });
+  await page.getByText('Writing & speaking grading').waitFor();
+  assert.equal(await page.getByTestId('ai-suggestion').count(), 0, 'AI grading is removed');
+  assert.match(await page.getByText('Writing & speaking grading').locator('..').innerText(), /administrator/i);
 });
 await test('v2: tablet (820px) layout has no horizontal overflow', async (page) => {
   await login(page, 'premium@test.dev', 'PremiumPass-12345'); for (const p of ['', '/courses', '/vocabulary', '/exams', '/premium', '/writing', '/calendar', '/community']) { await page.goto(BASE + '/app' + p); await page.waitForTimeout(250); await noHScroll(page); }
 }, { width: 820, height: 1180 });
 await test('v2: Android phone (412px) layout has no horizontal overflow', async (page) => {
-  await login(page, 'free@test.dev', 'FreePass-123456'); for (const p of ['', '/courses', '/writing', '/writing', '/premium', '/videos']) { await page.goto(BASE + '/app' + p); await page.waitForTimeout(250); await noHScroll(page); }
+  await login(page, 'free@test.dev', 'FreePass-123456'); for (const p of ['', '/courses', '/rewards', '/writing', '/premium', '/videos']) { await page.goto(BASE + '/app' + p); await page.waitForTimeout(250); await noHScroll(page); }
 }, { width: 412, height: 915 });
 await test('v2: Tajik, Russian and Chinese text on the Premium lock', async (page) => {
   await login(page, 'free@test.dev', 'FreePass-123456'); await page.goto(BASE + '/app/writing'); await page.getByTestId('premium-gate').waitFor();
