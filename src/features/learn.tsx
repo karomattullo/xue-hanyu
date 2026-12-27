@@ -2,9 +2,9 @@ import { useState } from 'react';
 import { sb, unwrap } from '../lib/supabase';
 import { errText, toast, useQuery } from '../lib/query';
 import { learningText as tr, useT, useLearningText as useTr } from '../lib/i18n';
-import { useAuth, useCapabilities } from '../lib/auth';
+import { useAuth } from '../lib/auth';
 import { Link, useParams } from '../lib/router';
-import { Badge, Button, Card, DemoBadge, Empty, ErrorBox, Loading, LinkButton, LockBanner, NotConfigured, PageHeader, ProgressBar, Select, SpeakButton, Stat, Tabs } from '../components/ui';
+import { Badge, Button, Card, DemoBadge, Empty, ErrorBox, Loading, LinkButton, LockBanner, PageHeader, ProgressBar, Select, SpeakButton, Stat, Tabs } from '../components/ui';
 import { LessonPresentations } from './presentations';
 import { GrammarCard } from './language';
 import type { Course, Exercise, Grammar, Lesson, Level, Unit, Vocab } from '../types';
@@ -55,13 +55,13 @@ export function Dashboard() {
     {isPremium?<div className="rounded-2xl bg-emerald-50 p-4"><p className="font-semibold text-emerald-800">{t('premium.active')}</p><p className="mt-1 text-sm text-emerald-700">{me.premiumUntil?new Date(me.premiumUntil).toLocaleDateString():'∞'}</p></div>
     :<><div className="flex-1 rounded-2xl bg-[#fbf4f1] p-4"><p className="text-3xl font-semibold tracking-tight text-royal">49 <span className="text-sm font-medium">TJS</span></p><p className="mt-1 text-sm text-slate-600">{t('premium.price')}</p><ul className="mt-3 space-y-2 text-xs text-slate-600"><li>✓ {t('dash.premiumBenefit1')}</li><li>✓ {t('dash.premiumBenefit2')}</li><li>✓ {t('dash.premiumBenefit3')}</li></ul></div><LinkButton to="/app/premium" variant="red" className="mt-4 w-full justify-center">{t('common.getpremium')}</LinkButton></>}</Card>
   </div>
-  <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">{[{to:'/app/vocabulary',title:t('nav.vocabulary'),desc:t('dash.wordDesc'),icon:'字'},{to:'/app/grammar',title:t('nav.grammar'),desc:t('dash.grammarDesc'),icon:'文'},{to:'/app/listening',title:t('nav.listening'),desc:t('dash.listenDesc'),icon:'听'},{to:'/app/ai',title:t('nav.ai'),desc:t('dash.aiDesc'),icon:'AI'}].map(x=><Link key={x.to} to={x.to} className="hy-shortcut"><span className="hy-shortcut-mark hanzi">{x.icon}</span><span className="min-w-0 flex-1"><b className="block text-sm text-royal">{x.title}</b><span className="mt-1 block text-xs leading-5 text-slate-500">{x.desc}</span></span><span className="text-slate-300">↗</span></Link>)}</section>
+  <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">{[{to:'/app/vocabulary',title:t('nav.vocabulary'),desc:t('dash.wordDesc'),icon:'字'},{to:'/app/grammar',title:t('nav.grammar'),desc:t('dash.grammarDesc'),icon:'文'},{to:'/app/listening',title:t('nav.listening'),desc:t('dash.listenDesc'),icon:'听'}].map(x=><Link key={x.to} to={x.to} className="hy-shortcut"><span className="hy-shortcut-mark hanzi">{x.icon}</span><span className="min-w-0 flex-1"><b className="block text-sm text-royal">{x.title}</b><span className="mt-1 block text-xs leading-5 text-slate-500">{x.desc}</span></span><span className="text-slate-300">↗</span></Link>)}</section>
  </div>;
 }
 
 export function LearningPath() {
-  const t = useT(); const { me } = useAuth(); const caps = useCapabilities(); const done = useCompleted();
-  const [rec, setRec] = useState(''); const [busy, setBusy] = useState(false); const [aiBusy, setAiBusy] = useState(false);
+  const t = useT(); const { me } = useAuth(); const done = useCompleted();
+  const [busy, setBusy] = useState(false);
   const q = useQuery([me?.profile.id], async () => {
     const path = await unwrap(sb.from<{ id: string; generated_by: string; rationale: string }>('learning_paths').select('*').eq('status', 'active').maybeSingle());
     const items = path ? await unwrap(sb.from<{ id: string; label: string; item_type: string; item_id: string | null; scheduled_for: string }[]>('learning_path_items').select('*').eq('path_id', path.id).order('scheduled_for').order('position')) : [];
@@ -69,16 +69,6 @@ export function LearningPath() {
     return { path, items, lp };
   });
   async function gen() { setBusy(true); try { await unwrap(sb.rpc('generate_learning_path')); toast('Path updated'); q.reload(); } catch (e) { toast(errText(e), 'err'); } setBusy(false); }
-  async function ask() {
-    if (aiBusy) return;
-    setAiBusy(true);
-    try {
-      const { data, error } = await sb.functions.invoke<{ recommendations: string }>('ai', { task: 'recommend' });
-      if (error) toast(errText(new Error(error.code ?? error.message)), 'err');
-      else setRec(data?.recommendations?.trim() || 'No recommendations were returned. Please try again.');
-    } catch (e) { toast(errText(e), 'err'); }
-    finally { setAiBusy(false); }
-  }
   const grouped = new Map<string, NonNullable<typeof q.data>['items']>();
   q.data?.items.forEach((i) => grouped.set(i.scheduled_for, [...(grouped.get(i.scheduled_for) ?? []), i]));
   return <div><PageHeader title={t('nav.path')} sub={q.data?.path?.rationale} actions={<Button onClick={gen} disabled={busy}>↻ Generate path</Button>} />
@@ -87,8 +77,7 @@ export function LearningPath() {
       [...grouped.entries()].map(([day, items]) => <div key={day} className="mb-4"><h3 className="mb-2 text-sm font-semibold text-slate-500">{new Date(day).toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'short' })}</h3>
         <div className="space-y-2">{items.map((i) => <Card key={i.id} className="flex items-center justify-between !p-3"><span>{i.item_type === 'revision' ? '🔁' : done.data?.has(i.item_id ?? '') ? '✅' : i.item_type === 'review' ? '🔁' : '📘'} {i.label}</span>
           <LinkButton size="sm" variant="secondary" to={i.item_type === 'lesson' || i.item_type === 'revision' ? `/app/courses/lesson/${i.item_id}` : '/app/vocabulary'}>{t('common.open')}</LinkButton></Card>)}</div></div>)}
-    <Card className="mt-6"><h3 className="mb-2 font-semibold text-royal">AI recommendations</h3>
-      {caps.ai ? <><Button variant="secondary" size="sm" onClick={ask} disabled={aiBusy}>{aiBusy ? 'Creating plan…' : 'Ask AI coach'}</Button>{rec && <p className="mt-3 whitespace-pre-wrap text-sm">{rec}</p>}</> : <NotConfigured what="AI provider (AI_CHAT_PROVIDER, AI_CHAT_MODEL and provider API key)" />}</Card></div>;
+    <Card className="mt-6"><h3 className="mb-2 font-semibold text-royal">Automatic study plan</h3><p className="text-sm text-slate-600">This plan is generated by HanYu Academy rules from your current HSK level, published lessons, completed lessons and vocabulary reviews. No AI service or API key is required.</p></Card></div>;
 }
 
 export function Courses() {
