@@ -58,7 +58,7 @@ function ReviewSession() {
 }
 
 function Browse() {
-  const lang = useLang(); const tr_ = useTr(); const { me } = useAuth(); const levels = useLevels();
+  const lang = useLang(); const tr_ = useLearningText(); const { me } = useAuth(); const levels = useLevels();
   const [lvl, setLvl] = useState(''); const [text, setText] = useState('');
   const level = lvl || me?.level?.id || '';
   const q = useQuery([level], async () => ({
