@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { sb, unwrap } from '../lib/supabase';
 import { errText, toast, useQuery } from '../lib/query';
-import { tr, useLang, useT, useTr } from '../lib/i18n';
+import { learningText as tr, useT, useLearningText as useTr } from '../lib/i18n';
 import { useAuth, useCapabilities } from '../lib/auth';
 import { Link, useParams } from '../lib/router';
 import { Badge, Button, Card, DemoBadge, Empty, ErrorBox, Loading, LinkButton, LockBanner, NotConfigured, PageHeader, ProgressBar, Select, SpeakButton, Stat, Tabs } from '../components/ui';
@@ -22,7 +22,7 @@ export const useLevels = () => useQuery(['levels'], () => unwrap(sb.from<Level[]
 export const useCompleted = () => { const { me } = useAuth(); return useQuery(['completed', me?.profile.id], async () => new Set((await unwrap(sb.from<{ lesson_id: string }[]>('student_progress').select('lesson_id').eq('status', 'completed'))).map((r) => r.lesson_id))); };
 
 export function Dashboard() {
- const t=useT(); const {me,isPremium}=useAuth(); const lang=useLang();
+ const t=useT(); const {me,isPremium}=useAuth();
  const q=useQuery([me?.profile.id],async()=>{
   const now=new Date().toISOString();const today=new Date().toISOString().slice(0,10);
   const due=(await sb.from('review_schedule').select('vocabulary_id',{count:'exact',head:true}).lte('due_at',now)).count??0;
@@ -36,7 +36,7 @@ export function Dashboard() {
  return <div className="hy-dashboard space-y-5">
   <section className="hy-welcome relative overflow-hidden rounded-[26px] p-5 text-white sm:p-7 lg:p-8"><div className="pointer-events-none absolute -right-8 -top-16 h-64 w-64 rounded-full border border-white/10"/><div className="pointer-events-none absolute -right-1 top-2 h-44 w-44 rounded-full border border-white/10"/>
    <div className="relative z-10 max-w-2xl"><p className="mb-2 text-[11px] font-bold uppercase tracking-[.2em] text-white/65">HANYU ACADEMY · 汉语</p><p className="text-sm font-medium text-white/75">{t('dash.welcome')}</p>
-    <h1 className="mt-1 text-2xl font-semibold tracking-tight sm:text-3xl">{me.profile.display_name}</h1><p className="mt-3 max-w-lg text-sm leading-6 text-white/75">{me.level?t('common.level')+': '+tr(me.level.name_i18n,lang):'Ҳар рӯз як қадам ба сӯи забони чинӣ.'} · Идомаи омӯзиш аз ҳамин ҷо.</p>
+    <h1 className="mt-1 text-2xl font-semibold tracking-tight sm:text-3xl">{me.profile.display_name}</h1><p className="mt-3 max-w-lg text-sm leading-6 text-white/75">{me.level?t('common.level')+': '+tr(me.level.name_i18n):'Ҳар рӯз як қадам ба сӯи забони чинӣ.'} · Идомаи омӯзиш аз ҳамин ҷо.</p>
     <div className="mt-5 flex flex-wrap gap-2"><Link to="/app/path" className="inline-flex items-center rounded-xl bg-white px-4 py-2.5 text-sm font-semibold text-royal shadow-lg">{t('nav.path')} <span className="ml-2">→</span></Link><Link to="/app/courses" className="inline-flex items-center rounded-xl border border-white/25 bg-white/10 px-4 py-2.5 text-sm font-semibold text-white">{t('nav.courses')}</Link></div>
    </div><div className="absolute bottom-4 right-6 hidden select-none text-[104px] font-semibold leading-none text-white/10 sm:block hanzi">汉</div>
   </section>
@@ -112,7 +112,7 @@ export function Courses() {
 }
 
 export function LessonPage() {
-  const t = useT(); const tr_ = useTr(); const lang = useLang(); const { id = '' } = useParams(); const { me, isPremium, reload } = useAuth(); const done = useCompleted();
+  const t = useT(); const tr_ = useTr(); const { id = '' } = useParams(); const { me, isPremium, reload } = useAuth(); const done = useCompleted();
   const [tab, setTab] = useState<'vocab' | 'grammar' | 'exercises' | 'slides'>('vocab');
   const q = useQuery([id], async () => {
     const lesson = await unwrap(sb.from<Lesson>('lessons').select('*').eq('id', id).maybeSingle());
