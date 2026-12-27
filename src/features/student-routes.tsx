@@ -30,7 +30,7 @@ export const studentRoutes: RouteDef[] = [
   { path: '/app/vocabulary', render: () => <VocabularyPage /> },
   { path: '/app/grammar', render: () => <GrammarPage /> },
   { path: '/app/listening', render: skill('listening', 'nav.listening', 'Audio with questions, two-speaker conversations and dictation.') },
-  { path: '/app/speaking', render: () => <PremiumOnly titleKey="nav.speaking" features={['Record Mandarin speaking exercises', 'Speech-recognition transcript of what you said', 'Grammar and vocabulary feedback', 'Correct pronunciation audio and repeat exercises']}>{skill('speaking', 'nav.speaking', 'Record yourself and get a transcript with grammar and vocabulary feedback. Pronunciation and tones are never scored.')()}</PremiumOnly> },
+  { path: '/app/speaking', render: () => <PremiumOnly titleKey="nav.speaking" features={['Record Mandarin speaking exercises', 'Submit recordings for teacher review', 'Practise pronunciation using the device voice']}>{skill('speaking', 'nav.speaking', 'Record Mandarin speaking practice and submit recordings for teacher review. Pronunciation and tones are not automatically scored.')()}</PremiumOnly> },
   { path: '/app/reading', render: skill('reading', 'nav.reading', 'Graded texts with comprehension questions.') },
   { path: '/app/writing', render: () => <PremiumOnly titleKey="nav.writing" features={['Arrange words, translate sentences, write short texts', 'Image-based writing, with or without Pinyin', 'Teacher-reviewed writing practice with a four-criterion rubric']}>{skill('writing', 'nav.writing', 'Sentence building, translation and short texts — with or without Pinyin. Written work is reviewed by the teacher.')()}</PremiumOnly> },
   { path: '/app/practice/:id', render: () => <ExercisePage /> },
