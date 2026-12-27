@@ -35,7 +35,7 @@ export function ExamsPage() {
   return <div><PageHeader title={t('nav.exams')} sub={t('exam.internal')} />
     {active && <Card className="mb-4 flex items-center justify-between bg-mist"><span>You have an exam in progress ({active.exam_type}).</span><LinkButton to={`/app/exams/${active.id}`}>Continue</LinkButton></Card>}
     {q.loading ? <Loading /> : q.error ? <ErrorBox message={q.error} /> : <div className="grid gap-4 md:grid-cols-2">
-      <Card><h2 className="font-semibold text-royal">Placement test</h2><p className="my-2 text-sm text-slate-600">40 questions: 10 listening, 10 reading, 10 writing, 10 vocabulary &amp; grammar. Adaptive difficulty. It <b>recommends</b> a starting point and personalises your path — it does not unlock levels.</p>
+      <Card><h2 className="font-semibold text-royal">Placement test</h2><p className="my-2 text-sm text-slate-600">Adaptive questions across Listening, Reading, Writing, Vocabulary and Grammar. The result automatically sets and opens your HSK starting level.</p>
         <Button disabled={!!busy || !!active || !placementReady} onClick={() => start('placement', null)}>{t('common.start')}</Button>
         {!placementReady && <p className="mt-2 text-xs text-cred">Placement test unavailable: the administrator must publish at least 10 questions for each skill (listening, reading, writing and vocabulary &amp; grammar).</p>}</Card>
       <Card><h2 className="font-semibold text-royal">Final exam — {me?.level ? tr_(me.level.name_i18n) : ''}</h2><p className="my-2 text-sm text-slate-600">Mandatory to unlock the next level. Pass mark 70%. One attempt per day. Premium does not bypass it.</p>
@@ -113,7 +113,7 @@ export function ExamResult({ id }: { id: string }) {
     {a.provisional && <div className="mb-4" role="status" data-testid="provisional"><ErrorBox message={`Provisional result: ${a.pending_manual ?? pending.length} writing/speaking answer(s) are not graded yet. Scores and the recommended level will update when they are graded.`} /></div>}
     <Card className="mb-4 text-center"><div className="text-5xl font-semibold text-royal">{a.score_percent}%</div>
       {a.passed === true && <p className="mt-2 text-lg text-emerald-700">✅ Passed — next level unlocked</p>}{a.passed === false && <p className="mt-2 text-lg text-cred">Not passed (70% required for a final exam). You can try again tomorrow.</p>}
-      {a.estimated_level && <div className="mt-2"><p className="text-lg">Recommended level: <b>HSK {a.estimated_level}</b>{a.provisional ? ' (provisional)' : ''}</p><p className="mx-auto mt-1 max-w-md text-xs text-slate-600">{t('recommended.note')}</p></div>}
+      {a.estimated_level && <div className="mt-2"><p className="text-lg">{a.exam_type === 'placement' ? 'Your HSK level — unlocked:' : 'Recommended level:'} <b>HSK {a.estimated_level}</b>{a.provisional ? ' (provisional)' : ''}</p><p className="mx-auto mt-1 max-w-md text-xs text-slate-600">{t('recommended.note')}</p></div>}
       {a.score_by_skill && <div className="mt-4 flex flex-wrap justify-center gap-2">{Object.entries(a.score_by_skill).map(([k, v]) => <Badge key={k}>{k}: {v}%</Badge>)}</div>}</Card>
     {pending.length > 0 && <Card className="mb-4"><h3 className="font-semibold text-royal">Waiting for grading ({pending.length})</h3><p className="text-sm text-slate-600">The administrator grades writing and speaking with a rubric (grammar, vocabulary, sentence structure, relevance).</p>
 
