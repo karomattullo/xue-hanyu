@@ -42,7 +42,7 @@ Deno.serve(async (req) => {
   const extra = String(await setting<string>(admin, 'ai.system_prompt_extra', ''));
 
   async function context(q: string) {
-    const words = [...new Set(q.split(/[\\s,.;:!?，。！？]+/).filter((w) => w.length >= 2))].slice(0, 4);
+    const words = [...new Set(q.split(/[\s,.;:!?，。！？]+/).filter((w) => w.length >= 2))].slice(0, 4);
     const parts: string[] = []; const sources: string[] = [];
     for (const w of words) {
       const safe = w.replace(/[%,()*]/g, ''); if (!safe) continue;
@@ -51,7 +51,7 @@ Deno.serve(async (req) => {
       const { data: g } = await db.from('grammar_points').select('id,structure,explanation_i18n').eq('status', 'published').ilike('structure', `*${safe}*`).limit(2);
       for (const r of g ?? []) { parts.push(`Grammar: ${r.structure} — ${JSON.stringify(r.explanation_i18n)}`); sources.push('grammar:' + r.id); }
     }
-    return { text: parts.join('\\n').slice(0, 3000), sources };
+    return { text: parts.join('\n').slice(0, 3000), sources };
   }
 
   try {
@@ -125,7 +125,7 @@ Deno.serve(async (req) => {
 
     if (task === 'explain') {
       const ctx = await context(input);
-      const out = await provider.chat([{ role: 'system', content: teacherSystem(lang, ctx.text, extra) + '\\nExplain the Chinese text word by word, briefly.' }, { role: 'user', content: input }], { maxTokens: 600 });
+      const out = await provider.chat([{ role: 'system', content: teacherSystem(lang, ctx.text, extra) + '\nExplain the Chinese text word by word, briefly.' }, { role: 'user', content: input }], { maxTokens: 600 });
       return json(req, { explanation: out });
     }
 
