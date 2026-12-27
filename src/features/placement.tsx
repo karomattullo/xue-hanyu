@@ -49,9 +49,9 @@ export function PlacementRedirect() {
           <span>{LABELS[x.skill]}</span><b className={x.count >= 10 ? 'text-emerald-700' : 'text-cred'}>{x.count}/10</b>
         </div>)}
         {!ready && <p className="text-sm text-cred">Ҳоло саволҳои тест пурра нашр нашудаанд. Администратор бояд барои ҳар бахш камаш 10 саволи нашршуда илова кунад.</p>}
-        <Button size="lg" block onClick={start} disabled={!ready || busy}>{busy ? 'Оғоз шуда истодааст…' : 'Оғози Placement Test'}</Button>
+        <Button size="lg" className="w-full" onClick={start} disabled={!ready || busy}>{busy ? 'Оғоз шуда истодааст…' : 'Оғози Placement Test'}</Button>
       </>}
     </Card>
-    <p className="mt-3 text-center text-xs text-slate-500">{t('exam.internal')} · Ҳадди гузариш барои имтиҳонҳои сатҳӣ: 70%</p>
+    <p className="mt-3 text-center text-xs text-slate-500">{t('exam.internal')} · Барои муайян шудани ҳар сатҳ дақиқии ҳадди ақал 70% лозим аст.</p>
   </div>;
 }
