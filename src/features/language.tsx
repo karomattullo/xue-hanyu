@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type PointerEvent as RPointerEvent } from 'react';
 import { sb, unwrap } from '../lib/supabase';
 import { errText, toast, useQuery } from '../lib/query';
-import { tr, useLang, useT, useTr } from '../lib/i18n';
+import { useLang, useT, useLearningText } from '../lib/i18n';
 import { useAuth } from '../lib/auth';
 import { plainPinyin } from '../lib/pinyin';
 import { Badge, Button, Card, Empty, ErrorBox, Input, Loading, Modal, PageHeader, Select, SpeakButton, Tabs, cn, speak } from '../components/ui';
@@ -11,7 +11,7 @@ import type { Grammar, Row, Vocab } from '../types';
 const meaning = (t: Record<string, string> | null | undefined, lang: string) => (t ? t[lang] || t.en || t.ru || t.tg || Object.values(t)[0] || '' : '');
 
 export function GrammarCard({ g }: { g: Grammar }) {
-  const tr_ = useTr(); const t = useT();
+  const tr_ = useLearningText(); const t = useT();
   return <Card><div className="flex items-start justify-between"><h3 className="text-lg font-semibold text-royal">{tr_(g.title_i18n)}</h3>{g.is_demo && <Badge tone="red">DEMO</Badge>}</div>
     {g.structure && <p className="hanzi my-2 inline-block rounded-lg bg-mist px-3 py-1.5 text-royal">{g.structure}</p>}
     <p className="whitespace-pre-wrap text-slate-700">{tr_(g.explanation_i18n)}</p>
@@ -21,7 +21,7 @@ export function GrammarCard({ g }: { g: Grammar }) {
 }
 
 export function GrammarPage() {
-  const t = useT(); const tr_ = useTr(); const { me } = useAuth(); const levels = useLevels(); const [lvl, setLvl] = useState('');
+  const t = useT(); const tr_ = useLearningText(); const { me } = useAuth(); const levels = useLevels(); const [lvl, setLvl] = useState('');
   const level = lvl || me?.level?.id || '';
   const q = useQuery([level], () => unwrap(sb.from<Grammar[]>('grammar_points').select('*').eq('level_id', level).eq('status', 'published')), !!level);
   return <div><PageHeader title={t('nav.grammar')} actions={<Select aria-label="Level" value={level} onChange={(e) => setLvl(e.target.value)}>{levels.data?.map((l) => <option key={l.id} value={l.id}>{tr_(l.name_i18n)}</option>)}</Select>} />
