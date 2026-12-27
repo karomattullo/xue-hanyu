@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { sb, unwrap } from '../lib/supabase';
 import { toast, useQuery } from '../lib/query';
-import { useLang, useT, useTr } from '../lib/i18n';
+import { useT, useLearningText } from '../lib/i18n';
 import { useAuth, useCapabilities } from '../lib/auth';
 import { Link, useParams } from '../lib/router';
 import { Badge, Button, Card, DemoBadge, Empty, ErrorBox, Loading, LinkButton, LockBanner, NotConfigured, PageHeader, Select, Tabs } from '../components/ui';
@@ -10,7 +10,7 @@ import { useLevels } from './learn';
 import type { Exercise, Row } from '../types';
 
 export function VideosPage() {
-  const t = useT(); const tr_ = useTr(); const { isPremium } = useAuth(); const levels = useLevels(); const [lvl, setLvl] = useState('');
+  const t = useT(); const tr_ = useLearningText(); const { isPremium } = useAuth(); const levels = useLevels(); const [lvl, setLvl] = useState('');
   const q = useQuery([lvl], async () => {
     let b = sb.from<Row[]>('video_lessons').select('*').eq('status', 'published').order('sort_order');
     if (lvl) b = b.eq('level_id', lvl);
@@ -57,7 +57,7 @@ export function LibraryPage() {
 
 interface Tok { h: string; p?: string }
 export function LibraryReader() {
-  const tr_ = useTr(); const lang = useLang(); const { id = '' } = useParams(); const { me } = useAuth(); const caps = useCapabilities();
+  const tr_ = useTr(); const { id = '' } = useParams(); const { me } = useAuth(); const caps = useCapabilities();
   const [ch, setCh] = useState(0); const [pinyin, setPinyin] = useState(true); const [word, setWord] = useState<{ h: string; entry: Row | null } | null>(null); const [expl, setExpl] = useState('');
   const q = useQuery([id], async () => ({ item: await unwrap(sb.from<Row>('library_items').select('*').eq('id', id).maybeSingle()), texts: await unwrap(sb.from<Row[]>('library_texts').select('*').eq('item_id', id).order('chapter_no')) }));
   if (q.loading) return <Loading />;
