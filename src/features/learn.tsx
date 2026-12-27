@@ -136,7 +136,7 @@ export function LessonPage() {
     {locked ? <LockBanner /> : <>
       <Tabs value={tab} onChange={setTab} tabs={[{ id: 'vocab', label: `${t('nav.vocabulary')} (${vocab.length})` }, { id: 'grammar', label: `${t('nav.grammar')} (${grammar.length})` }, { id: 'exercises', label: `Exercises (${exercises.length})` }, { id: 'slides', label: 'Slides' }]} />
       {tab === 'vocab' && (vocab.length ? <div className="grid gap-3 sm:grid-cols-2">{vocab.map((v) => <Card key={v.id} className="!p-4"><div className="flex items-start justify-between"><div><div className="hanzi text-3xl text-royal">{v.hanzi}</div><div className="text-sm text-royal/70">{v.pinyin}</div></div><SpeakButton text={v.hanzi} /></div>
-        <p className="mt-1">{v.translations[lang] || v.translations.en || Object.values(v.translations)[0]}</p>
+        <p className="mt-1">{v.translations.zh || ''}</p>
         {v.examples?.[0] && <p className="mt-2 rounded-lg bg-mist/60 p-2 text-sm"><span className="hanzi">{v.examples[0].hanzi}</span><br /><span className="text-slate-500">{v.examples[0].pinyin}</span></p>}
         <Button size="sm" variant="secondary" className="mt-3" onClick={() => addReview(v)}>+ Review</Button></Card>)}</div> : <Empty />)}
       {tab === 'grammar' && (grammar.length ? <div className="space-y-3">{grammar.map((g) => <GrammarCard key={g.id} g={g} />)}</div> : <Empty />)}
