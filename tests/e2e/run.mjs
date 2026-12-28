@@ -29,8 +29,8 @@ async function newPage(viewport = { width: 1280, height: 800 }, extra = {}) {
   return { page, ctx, errors };
 }
 async function login(page, email, password) {
-  await page.goto(BASE + '/auth/login'); await page.getByLabel('Email').fill(email); await page.getByLabel('Password').fill(password);
-  await page.getByRole('button', { name: 'Log in' }).click(); await page.waitForURL('**/app**');
+  await page.goto(BASE + '/auth/login'); await page.locator('input[type=email]').fill(email); await page.locator('input[type=password]').fill(password);
+  await page.locator('form button[type=submit]').click(); await page.waitForURL('**/app**');
 }
 async function test(name, fn, viewport, extra) {
   mock.state.aiConfigured = false;
@@ -45,7 +45,7 @@ await test('landing page renders and language switch updates the active locale',
   await page.goto(BASE + '/');
   const language = page.getByLabel('Language').first();
   await page.getByRole('heading', { level: 1 }).waitFor();
-  for (const code of ['en', 'ru', 'tg']) {
+  for (const code of ['tg', 'ru', 'zh']) {
     await language.selectOption(code);
     await page.waitForFunction((expected) => document.documentElement.lang === expected, code);
     assert.equal(await language.inputValue(), code, `language selector should retain ${code}`);
@@ -54,25 +54,25 @@ await test('landing page renders and language switch updates the active locale',
   assert.ok(await page.getByText('Стандарт HSK 3.0', { exact: false }).count() > 0, 'HSK 3.0 standard label is visible');
 });
 await test('protected routes redirect to login when signed out', async (page) => {
-  await page.goto(BASE + '/app/courses'); await page.waitForURL('**/auth/login'); assert.ok(await page.getByRole('button', { name: 'Log in' }).isVisible());
+  await page.goto(BASE + '/app/courses'); await page.waitForURL('**/auth/login'); assert.ok(await page.locator('form button[type=submit]').isVisible());
   await page.goto(BASE + '/admin'); await page.waitForURL('**/auth/login');
 });
 await test('register a student, land on dashboard, log out and back in', async (page) => {
   await page.goto(BASE + '/auth/register');
-  await page.getByLabel('Your name').fill('Test Student'); await page.getByLabel('Email').fill('newstudent@test.dev');
-  await page.getByLabel('Password').fill('short'); await page.getByRole('button', { name: 'Create account' }).click();
+  await page.locator('form input[type=text]').fill('Test Student'); await page.locator('form input[type=email]').fill('newstudent@test.dev');
+  await page.locator('form input[type=password]').fill('short'); await page.locator('form button[type=submit]').click();
   await page.waitForTimeout(150); assert.equal(new URL(page.url()).pathname, '/auth/register', 'short password must be rejected client-side');
-  await page.getByLabel('Password').fill('LongEnough-123'); await page.getByRole('button', { name: 'Create account' }).click();
+  await page.locator('form input[type=password]').fill('LongEnough-123'); await page.locator('form button[type=submit]').click();
   await page.waitForURL('**/app'); await page.getByText('Test Student').first().waitFor();
   await page.getByRole('button', { name: 'Log out' }).click(); await page.waitForURL(BASE + '/');
   await login(page, 'newstudent@test.dev', 'LongEnough-123'); await page.getByText('Test Student').first().waitFor();
 });
 await test('wrong password shows an error', async (page) => {
-  await page.goto(BASE + '/auth/login'); await page.getByLabel('Email').fill('admin@test.dev'); await page.getByLabel('Password').fill('nope-nope-nope');
-  await page.getByRole('button', { name: 'Log in' }).click(); await page.getByRole('alert').waitFor(); assert.match(await page.getByRole('alert').innerText(), /Invalid login/);
+  await page.goto(BASE + '/auth/login'); await page.locator('input[type=email]').fill('admin@test.dev'); await page.locator('input[type=password]').fill('nope-nope-nope');
+  await page.locator('form button[type=submit]').click(); await page.getByRole('alert').waitFor(); assert.match(await page.getByRole('alert').innerText(), /Invalid login/);
 });
 await test('free student: courses, locked premium lesson, lesson completion', async (page) => {
-  await login(page, 'newstudent@test.dev', 'LongEnough-123'); await page.getByLabel('Language').first().selectOption('en'); await page.goto(BASE + '/app/courses');
+  await login(page, 'newstudent@test.dev', 'LongEnough-123'); await page.getByLabel('Language').first().selectOption('tg'); await page.goto(BASE + '/app/courses');
   await page.getByRole('heading', { name: '示范课程' }).waitFor(); assert.ok(await page.getByText('Premium lesson').isVisible());
   await page.getByText('免费课程').click(); await page.getByRole('tab', { name: /Vocabulary/ }).waitFor(); await page.getByText('你好').waitFor();
   await page.getByRole('button', { name: /Mark lesson complete/ }).click(); await page.getByText('✓ Completed').waitFor();
@@ -153,7 +153,7 @@ await test('mobile layout (390px): landing, dashboard tabs, no horizontal overfl
 }, { width: 390, height: 844 });
 await test('every student module route renders without crashing', async (page) => {
   await login(page, 'premium@test.dev', 'PremiumPass-12345');
-  const routes = ['', '/path', '/courses', '/vocabulary', '/grammar', '/listening', '/speaking', '/reading', '/writing', '/exams', '/progress', '/mistakes', '/daily-challenge', '/rewards', '/dictionary', '/characters', '/videos', '/library', '/culture', '/goals', '/calendar', '/weekly-plan', '/chat', '/homework', '/reminders', '/stats', '/profile', '/community', '/certificates', '/settings', '/completed', '/premium', '/achievements', '/leaderboard'];
+  const routes = ['', '/path', '/courses', '/vocabulary', '/grammar', '/listening', '/speaking', '/reading', '/writing', '/exams', '/progress', '/mistakes', '/daily-challenge', '/rewards', '/dictionary', '/characters', '/videos', '/library', '/culture', '/goals', '/calendar', '/pro-practice', '/badges', '/weekly-plan', '/chat', '/homework', '/reminders', '/stats', '/profile', '/community', '/certificates', '/settings', '/completed', '/premium', '/achievements', '/leaderboard'];
   for (const r of routes) { await page.goto(BASE + '/app' + r); await page.locator('h1').first().waitFor({ timeout: 8000 }); assert.equal(await page.getByText('Page not found').count(), 0, r); assert.equal(await page.getByText('Something went wrong').count(), 0, r); }
 });
 await test('every admin module route renders without crashing', async (page) => {
