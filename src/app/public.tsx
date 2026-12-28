@@ -9,13 +9,14 @@ import { LangSwitch, Logo } from './chrome';
 
 export function Landing() {
   const { session } = useAuth();
+  // Cumulative vocabulary targets from the HSK 3.0 (2025) exam syllabus.
   const levels = [
-    { n: 1, title: 'Начальный', words: '150 слов', desc: 'Первые фразы и диалоги', sample: '你好', tone: 'from-[#eef5ff] to-white' },
-    { n: 2, title: 'Базовый', words: '300 слов', desc: 'Повседневное общение', sample: '学习', tone: 'from-[#e7f0ff] to-white' },
-    { n: 3, title: 'Средний', words: '600 слов', desc: 'Уверенное общение', sample: '朋友', tone: 'from-[#dceaff] to-white' },
-    { n: 4, title: 'Уверенный', words: '1 200 слов', desc: 'Работа и учёба', sample: '学习', tone: 'from-[#d7e5ff] to-white' },
-    { n: 5, title: 'Продвинутый', words: '2 500 слов', desc: 'Сложные темы и тексты', sample: '发展', tone: 'from-[#cbdcff] to-white' },
-    { n: 6, title: 'Высокий', words: '5 000+ слов', desc: 'Академический уровень', sample: '文化', tone: 'from-[#c1d6ff] to-white' },
+    { n: 1, title: 'Начальный', words: '300 слов', desc: 'Первые фразы и диалоги', sample: '你好', tone: 'from-[#eef5ff] to-white' },
+    { n: 2, title: 'Базовый', words: '500 слов', desc: 'Повседневное общение', sample: '学习', tone: 'from-[#e7f0ff] to-white' },
+    { n: 3, title: 'Средний', words: '1 000 слов', desc: 'Уверенное общение', sample: '朋友', tone: 'from-[#dceaff] to-white' },
+    { n: 4, title: 'Уверенный', words: '2 000 слов', desc: 'Работа и учёба', sample: '学习', tone: 'from-[#d7e5ff] to-white' },
+    { n: 5, title: 'Продвинутый', words: '3 600 слов', desc: 'Сложные темы и тексты', sample: '发展', tone: 'from-[#cbdcff] to-white' },
+    { n: 6, title: 'Высокий', words: '5 400 слов', desc: 'Академический уровень', sample: '文化', tone: 'from-[#c1d6ff] to-white' },
   ];
   const lessons = [
     { tag: 'HSK 1 · 12 мин', title: 'Произношение и тоны', desc: 'Pinyin, тоны и базовые звуки', icon: '声调', kind: 'bg-[#eaf2ff]' },
@@ -95,7 +96,7 @@ export function Landing() {
 
         <section id="levels" className="bg-white px-5 py-14 sm:px-8 lg:px-12 lg:py-16">
           <div className="mx-auto max-w-[1280px]">
-            <div className="mb-7 flex flex-wrap items-end justify-between gap-4"><div><p className="text-[11px] font-bold uppercase tracking-[.18em] text-[#1769ff]">Ваш путь обучения</p><h2 className="mt-2 text-3xl font-semibold tracking-tight text-[#102344]">Уровни HSK</h2><p className="mt-2 text-sm text-[#71819a]">От новичка до продвинутого — шаг за шагом.</p></div><span className="text-sm font-semibold text-[#1769ff]">Стандарт HSK 3.0 →</span></div>
+            <div className="mb-7 flex flex-wrap items-end justify-between gap-4"><div><p className="text-[11px] font-bold uppercase tracking-[.18em] text-[#1769ff]">Ваш путь обучения</p><h2 className="mt-2 text-3xl font-semibold tracking-tight text-[#102344]">Уровни HSK</h2><p className="mt-2 text-sm text-[#71819a]">От новичка до продвинутого — шаг за шагом. Количество слов указано суммарно: каждый следующий уровень включает предыдущие.</p></div><span className="text-sm font-semibold text-[#1769ff]">Стандарт HSK 3.0 →</span></div>
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">{levels.map((l)=><div key={l.n} className={`relative overflow-hidden rounded-[20px] border border-[#e3ebf6] bg-gradient-to-br ${l.tone} p-4 shadow-[0_12px_30px_-26px_rgba(16,48,92,.4)] transition hover:-translate-y-1 hover:shadow-lg`}><span className="absolute -right-1 top-1 hanzi text-6xl text-[#1769ff]/[.08]">{l.sample}</span><p className="relative text-2xl font-bold text-[#173b70]">HSK {l.n}</p><p className="relative mt-1 text-xs font-semibold text-[#536985]">{l.title}</p><p className="relative mt-5 text-lg font-bold text-[#203b61]">{l.words}</p><p className="relative mt-1 min-h-8 text-[11px] leading-4 text-[#71819a]">{l.desc}</p><Link to={session ? "/app/placement" : "/auth/register"} className="relative mt-4 inline-flex text-xs font-bold text-[#1769ff]">{l.n===1?'Начать':'Подробнее'} →</Link></div>)}</div>
           </div>
         </section>
