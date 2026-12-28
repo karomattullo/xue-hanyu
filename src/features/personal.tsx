@@ -187,7 +187,7 @@ export function StatsPage() {
 export function ProPracticePage() {
   const { me } = useAuth();
   const q = useQuery([me?.profile.id,'pro-extra-tests'], async () => {
-    const exercises = await unwrap(sb.from<Row[]>('exercises').select('*').eq('status','published').eq('activity_type','test').order('created_at',{ascending:false}));
+    const exercises = await unwrap(sb.from<Row[]>('exercises').select('*').eq('status','published').eq('activity_type','test').eq('pro_only',true).order('created_at',{ascending:false}));
     const ids = exercises.map(x=>x.id);
     const questions = ids.length ? await unwrap(sb.from<Row[]>('questions').select('exercise_id').eq('status','published').in('exercise_id',ids)) : [];
     return exercises.map(x=>({...x,question_count:questions.filter(q=>q.exercise_id===x.id).length})).filter(x=>x.question_count>=3);
