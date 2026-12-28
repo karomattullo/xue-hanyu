@@ -45,7 +45,7 @@ export function Dashboard() {
     </div>
     <div className="relative grid gap-3 sm:grid-cols-[.8fr_1.2fr]">
      <div className="flex flex-col items-center justify-center rounded-[22px] border border-[#e7edf6] bg-white/90 p-4 text-center shadow-sm">
-      <div className="hy-dashboard-ring"><div><strong>68%</strong><span>общий прогресс</span></div></div>
+      <div className="hy-dashboard-ring"><div><strong>HSK</strong><span>ваш учебный путь</span></div></div>
       <p className="mt-3 text-xs font-semibold text-[#536985]">Ваш учебный путь</p>
      </div>
      <div className="flex flex-col justify-between gap-3">
@@ -53,7 +53,7 @@ export function Dashboard() {
        <p className="text-[10px] font-bold uppercase tracking-[.16em] text-[#91a0b4]">Текущий уровень</p>
        <p className="mt-1 text-lg font-semibold text-[#102344]">{me.level?tr(me.level.name_i18n):'HSK —'}</p>
        <p className="mt-1 text-xs text-[#71819a]">Продолжайте изучать китайский каждый день</p>
-       <div className="mt-3 h-2 rounded-full bg-[#e9eff8]"><div className="h-2 w-[68%] rounded-full bg-[#1769ff]"/></div>
+       <p className="mt-3 text-[11px] font-semibold text-[#1769ff]">Учитесь шаг за шагом →</p>
       </div>
       <div className="rounded-[20px] bg-gradient-to-br from-[#102344] to-[#1769ff] p-4 text-white shadow-lg shadow-[#102344]/10">
        <div className="flex items-center justify-between"><span className="text-[10px] font-bold uppercase tracking-[.15em] text-white/65">Урок дня</span><span className="text-[10px] text-white/65">汉语</span></div>
