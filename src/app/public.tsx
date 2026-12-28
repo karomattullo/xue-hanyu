@@ -130,9 +130,14 @@ export function Login() {
   useEffect(() => { if (session) navigate('/app', { replace: true }); }, [session]);
   async function submit(e: FormEvent) {
     e.preventDefault(); setErr(''); setBusy(true);
-    const { error } = await sb.auth.signIn(email.trim(), password);
-    setBusy(false);
-    if (error) setErr(error.message);
+    try {
+      const { error } = await sb.auth.signIn(email.trim(), password);
+      if (error) setErr(error.message);
+    } catch (error) {
+      setErr(error instanceof Error ? error.message : 'Не удалось связаться с сервером. Проверьте подключение и попробуйте снова.');
+    } finally {
+      setBusy(false);
+    }
   }
   return <AuthFrame title={t('auth.login')}><form onSubmit={submit} className="space-y-4">
     <Field label={t('auth.email')}><Input type="email" required autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} /></Field>
@@ -151,9 +156,16 @@ export function Register() {
     e.preventDefault(); setErr('');
     if (password.length < 10) { setErr(t('auth.minpass')); return; }
     setBusy(true);
-    const { data, error } = await sb.auth.signUp(email.trim(), password, name.trim());
-    setBusy(false);
-    if (error) setErr(error.message); else if (data?.needsConfirmation) setInfo(t('auth.check'));
+    try {
+      const { data, error } = await sb.auth.signUp(email.trim(), password, name.trim());
+      if (error) setErr(error.message);
+      else if (data?.needsConfirmation) setInfo(t('auth.check'));
+      else if (data) setInfo(t('auth.check'));
+    } catch (error) {
+      setErr(error instanceof Error ? error.message : 'Не удалось связаться с сервером. Проверьте подключение и попробуйте снова.');
+    } finally {
+      setBusy(false);
+    }
   }
   return <AuthFrame title={t('auth.register')}>{info ? <p role="status" className="rounded-xl bg-mist p-4 text-royal">{info}</p> : <form onSubmit={submit} className="space-y-4">
     <Field label={t('auth.name')}><Input required minLength={2} maxLength={60} autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} /></Field>
