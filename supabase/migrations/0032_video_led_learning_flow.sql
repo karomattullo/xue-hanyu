@@ -52,7 +52,7 @@ begin
       raise exception 'PUBLISHED_HOMEWORK_TEST_REQUIRES_3_TO_10_QUESTIONS';
     end if;
   end if;
-  return coalesce(new, old);
+  return null;
 end;
 $$;
 
