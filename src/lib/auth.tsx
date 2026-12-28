@@ -47,11 +47,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (!s) { setMe(null); setAuthError(null); return; }
     setAuthError(null);
     try {
-      // Daily reward RPC is idempotent per local calendar day.
-      await sb.rpc('claim_daily_login_bonus');
+      // Load the student profile first. Daily rewards are non-blocking and must never hold up app startup.
       const m = await loadMe(s.user.id);
       if (!m) throw new Error('PROFILE_SETUP_INCOMPLETE');
-      setMe(m); setLang(m.settings.ui_language);
+      setMe(m);
+      setLang(m.settings.ui_language);
+      void sb.rpc('claim_daily_login_bonus').catch((error) => console.warn('Daily login bonus was not claimed:', error));
     } catch (error) {
       console.error('HanYu profile load failed:', error);
       setMe(null);
@@ -87,6 +88,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const value = useMemo<AuthCtx>(() => ({
     ready, session, me, recovery, authError, isAdmin: me?.role === 'super_admin', isPremium: (!!me?.premiumUntil && new Date(me.premiumUntil).getTime() > Date.now()) || me?.role === 'super_admin',
     reload: load, signOut: async () => { await sb.auth.signOut(); },
-  }), [ready, session, me, recovery, load]);
+  }), [ready, session, me, recovery, authError, load]);
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
