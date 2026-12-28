@@ -3,7 +3,8 @@ import { CertificatesPage, CertificateView } from './certificates';
 import { CommunityPage } from './community';
 import { ExamAttemptPage, ExamsPage } from './exams';
 import { CharactersPage, DictionaryPage, GrammarPage, VocabularyPage } from './language';
-import { CompletedLevels, Courses, DailyChallengePage, Dashboard, LearningPath, LessonPage, MistakeNotebook, Progress } from './learn';
+import { CompletedLevels, Courses, DailyChallengePage, LearningPath, LessonPage, MistakeNotebook, Progress } from './learn';
+import { HomeDashboard } from './home';
 import { CulturePage, CultureArticle, LibraryPage, LibraryReader, RewardsShopPage, VideoPage, VideosPage } from './media';
 import { AchievementsPage, AdminChatPage, HomeworkPage, CalendarPage, GoalsPage, LeaderboardPage, PremiumPage, WeeklyPlanPage, ProfilePage, Reminders, SettingsPage, StatsPage } from './personal';
 import { PresentationPage } from './presentations';
@@ -22,7 +23,7 @@ function PremiumOnly({ titleKey, features, children }: { titleKey: string; featu
 
 const skill = (s: 'listening' | 'reading' | 'writing' | 'speaking', k: string, intro: string) => () => <SkillPage skill={s} titleKey={k} intro={intro} />;
 export const studentRoutes: RouteDef[] = [
-  { path: '/app', render: () => <Dashboard /> },
+  { path: '/app', render: () => <HomeDashboard /> },
   { path: '/app/path', render: () => <LearningPath /> },
   { path: '/app/courses', render: () => <Courses /> },
   { path: '/app/courses/lesson/:id', render: () => <LessonPage /> },
