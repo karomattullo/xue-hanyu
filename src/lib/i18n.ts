@@ -1,8 +1,8 @@
 import { useSyncExternalStore } from 'react';
 
-export type Lang = 'tg' | 'ru' | 'en' | 'zh';
+export type Lang = 'tg' | 'ru' | 'zh';
 export const LANGS: { code: Lang; label: string }[] = [
-  { code: 'tg', label: 'Тоҷикӣ' }, { code: 'ru', label: 'Русский' }, { code: 'en', label: 'English' }, { code: 'zh', label: '中文' },
+  { code: 'tg', label: 'Тоҷикӣ' }, { code: 'ru', label: 'Русский' }, { code: 'zh', label: '中文' },
 ];
 type Dict = Record<string, string>;
 
@@ -22,7 +22,7 @@ const en: Dict = {
   'nav.dashboard': 'Dashboard', 'nav.path': 'Learning Path', 'nav.courses': 'Courses', 'nav.vocabulary': 'Vocabulary', 'nav.grammar': 'Grammar',
   'nav.listening': 'Listening', 'nav.speaking': 'Speaking', 'nav.reading': 'Reading', 'nav.writing': 'Writing', 'nav.exams': 'Practice & Exams',
   'dict.searchHint': 'Search by Chinese word, Pinyin or meaning.', 'dict.searchPlaceholder': '你好 / nihao / hello', 'dict.allLevels': 'All levels', 'dict.notFound': 'No word found.',
-  'nav.homework': 'Homework', 'nav.adminChat': 'Admin Chat', 'nav.weeklyPlan': 'Weekly Study Plan', 'nav.achievements': 'Achievements', 'nav.progress': 'Progress', 'nav.mistakes': 'Mistake Notebook', 'nav.dailyChallenge': 'Daily Challenge', 'nav.dictionary': 'Dictionary', 'nav.characters': 'Chinese Characters 汉字', 'nav.videos': 'Video Lessons', 'nav.rewards': 'Rewards Shop',
+  'nav.homework': 'Homework', 'nav.adminChat': 'Admin Chat', 'nav.badgeShop': 'Badge Shop', 'nav.weeklyPlan': 'Weekly Study Plan', 'nav.achievements': 'Achievements', 'nav.progress': 'Progress', 'nav.mistakes': 'Mistake Notebook', 'nav.dailyChallenge': 'Daily Challenge', 'nav.dictionary': 'Dictionary', 'nav.characters': 'Chinese Characters 汉字', 'nav.videos': 'Video Lessons', 'nav.rewards': 'Rewards Shop',
   'nav.library': 'Chinese Library', 'nav.culture': 'Chinese Culture', 'nav.goals': 'Personal Goals', 'nav.calendar': 'Calendar', 'nav.reminders': 'Smart Reminders',
   'nav.stats': 'Personal Statistics', 'nav.profile': 'Student Profile', 'nav.community': 'Community', 'nav.certificates': 'Certificates', 'nav.settings': 'Settings',
   'nav.completed': 'Completed Levels', 'nav.premium': 'Premium', 'nav.leaderboard': 'Leaderboard', 'nav.more': 'More',
@@ -68,7 +68,7 @@ const ru: Dict = {
   'nav.dashboard': 'Панель', 'nav.path': 'Путь обучения', 'nav.courses': 'Курсы', 'nav.vocabulary': 'Словарный запас', 'nav.grammar': 'Грамматика',
   'nav.listening': 'Аудирование', 'nav.speaking': 'Говорение', 'nav.reading': 'Чтение', 'nav.writing': 'Письмо', 'nav.exams': 'Практика и экзамены',
   'dict.searchHint': 'Поиск по китайскому слову, Pinyin или значению.', 'dict.searchPlaceholder': '你好 / nihao / привет', 'dict.allLevels': 'Все уровни', 'dict.notFound': 'Слово не найдено.',
-  'nav.homework': 'Домашние задания', 'nav.adminChat': 'Чат с администратором', 'nav.weeklyPlan': 'План на неделю', 'nav.achievements': 'Достижения', 'nav.progress': 'Прогресс', 'nav.mistakes': 'Журнал ошибок', 'nav.dailyChallenge': 'Ежедневное задание', 'nav.dictionary': 'Словарь', 'nav.characters': 'Иероглифы 汉字', 'nav.videos': 'Видеоуроки', 'nav.rewards': 'Магазин наград',
+  'nav.homework': 'Домашние задания', 'nav.adminChat': 'Чат с администратором', 'nav.badgeShop': 'Магазин значков', 'nav.weeklyPlan': 'План на неделю', 'nav.achievements': 'Достижения', 'nav.progress': 'Прогресс', 'nav.mistakes': 'Журнал ошибок', 'nav.dailyChallenge': 'Ежедневное задание', 'nav.dictionary': 'Словарь', 'nav.characters': 'Иероглифы 汉字', 'nav.videos': 'Видеоуроки', 'nav.rewards': 'Магазин наград',
   'nav.library': 'Китайская библиотека', 'nav.culture': 'Китайская культура', 'nav.goals': 'Личные цели', 'nav.calendar': 'Календарь', 'nav.reminders': 'Умные напоминания',
   'nav.stats': 'Статистика', 'nav.profile': 'Профиль', 'nav.community': 'Сообщество', 'nav.certificates': 'Сертификаты', 'nav.settings': 'Настройки',
   'nav.completed': 'Пройденные уровни', 'nav.premium': 'Premium', 'nav.leaderboard': 'Рейтинг', 'nav.more': 'Ещё',
@@ -114,7 +114,7 @@ const tg: Dict = {
   'nav.dashboard': 'Панел', 'nav.path': 'Роҳи омӯзиш', 'nav.courses': 'Курсҳо', 'nav.vocabulary': 'Луғат', 'nav.grammar': 'Грамматика',
   'nav.listening': 'Шунидан', 'nav.speaking': 'Гуфтан', 'nav.reading': 'Хондан', 'nav.writing': 'Навиштан', 'nav.exams': 'Машқ ва имтиҳонҳо',
   'dict.searchHint': 'Ҷустуҷӯ аз рӯи калимаи чинӣ, Pinyin ё маъно.', 'dict.searchPlaceholder': '你好 / nihao / салом / привет', 'dict.allLevels': 'Ҳамаи сатҳҳо', 'dict.notFound': 'Калима ёфт нашуд.',
-  'nav.homework': 'Вазифаи хонагӣ', 'nav.adminChat': 'Чат бо администратор', 'nav.weeklyPlan': 'Нақшаи ҳафтаина', 'nav.achievements': 'Дастовардҳо', 'nav.progress': 'Пешрафт', 'nav.mistakes': 'Дафтари хатогиҳо', 'nav.dailyChallenge': 'Санҷиши ҳаррӯза', 'nav.dictionary': 'Фарҳанг', 'nav.characters': 'Иероглифҳо 汉字', 'nav.videos': 'Дарсҳои видеоӣ', 'nav.rewards': 'Мағозаи мукофотҳо',
+  'nav.homework': 'Вазифаи хонагӣ', 'nav.adminChat': 'Чат бо администратор', 'nav.badgeShop': 'Мағозаи нишонаҳо', 'nav.weeklyPlan': 'Нақшаи ҳафтаина', 'nav.achievements': 'Дастовардҳо', 'nav.progress': 'Пешрафт', 'nav.mistakes': 'Дафтари хатогиҳо', 'nav.dailyChallenge': 'Санҷиши ҳаррӯза', 'nav.dictionary': 'Фарҳанг', 'nav.characters': 'Иероглифҳо 汉字', 'nav.videos': 'Дарсҳои видеоӣ', 'nav.rewards': 'Мағозаи мукофотҳо',
   'nav.library': 'Китобхонаи чинӣ', 'nav.culture': 'Фарҳанги Чин', 'nav.goals': 'Ҳадафҳои шахсӣ', 'nav.calendar': 'Тақвим', 'nav.reminders': 'Ёдраскунакҳо',
   'nav.stats': 'Омори шахсӣ', 'nav.profile': 'Профил', 'nav.community': 'Ҷомеа', 'nav.certificates': 'Сертификатҳо', 'nav.settings': 'Танзимот',
   'nav.completed': 'Сатҳҳои гузашта', 'nav.premium': 'Premium', 'nav.leaderboard': 'Рейтинг', 'nav.more': 'Бештар',
@@ -191,11 +191,11 @@ const zh: Dict = {
   'premium.active': '高级会员有效期至', 'premium.pending': '待处理申请', 'premium.whatsapp': '打开 WhatsApp',
   'lock.text': '此内容属于高级会员。',
 };
-const DICTS: Record<Lang, Dict> = { en, ru, tg, zh };
+const DICTS: Record<Lang, Dict> = { ru, tg, zh };
 
 let lang: Lang = ((): Lang => {
   try { const s = localStorage.getItem('hy.lang'); if (s && s in DICTS) return s as Lang; } catch { /* ignore */ }
-  return 'en';
+  return 'tg';
 })();
 const subs = new Set<() => void>();
 export function setLang(l: Lang) {
@@ -207,18 +207,18 @@ export function setLang(l: Lang) {
 export const getLang = () => lang;
 
 export function translate(l: Lang, key: string, vars?: Record<string, string | number>): string {
-  let s = DICTS[l][key] ?? en[key] ?? key;
+  let s = DICTS[l][key] ?? tg[key] ?? ru[key] ?? key;
   if (vars) for (const [k, v] of Object.entries(vars)) s = s.replaceAll(`{${k}}`, String(v));
   return s;
 }
 export function useLang(): Lang { return useSyncExternalStore((cb) => { subs.add(cb); return () => { subs.delete(cb); }; }, () => lang); }
 export function useT() { const l = useLang(); return (key: string, vars?: Record<string, string | number>) => translate(l, key, vars); }
 
-export type I18nText = Partial<Record<Lang, string>> | null | undefined;
+export type I18nText = (Partial<Record<Lang, string>> & { en?: string }) | null | undefined;
 /** Pick a localized value from a jsonb {tg,ru,en,zh} field with fallbacks. */
 export function tr(v: I18nText, l: Lang = lang): string {
   if (!v) return '';
-  return v[l] || v.en || v.ru || v.tg || v.zh || Object.values(v)[0] || '';
+  return v[l] || v.ru || v.tg || v.zh || v.en || Object.values(v)[0] || '';
 }
 export function useTr() { const l = useLang(); return (v: I18nText) => tr(v, l); }
 /** Learning content is authored in Chinese and must not follow the UI language. */
