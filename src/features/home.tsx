@@ -15,7 +15,8 @@ export function HomeDashboard() {
     const progress = videos.length ? await unwrap(sb.from<Row[]>('video_progress').select('video_id,completed').in('video_id', videos.map(v => v.id))) : [];
     const path = await unwrap(sb.from<Row>('learning_paths').select('*').eq('status', 'active').maybeSingle());
     const items = path ? await unwrap(sb.from<Row[]>('learning_path_items').select('*').eq('path_id', path.id).order('scheduled_for').order('position').limit(6)) : [];
-    return { profile, videos, progress, path, items };
+    const daily = await unwrap(sb.from<Row[]>('daily_login_claims').select('local_day,streak_day,reward_xp').order('local_day',{ascending:false}).limit(1)).catch(()=>[] as Row[]);
+    return { profile, videos, progress, path, items, daily };
   });
   if (!me) return null;
   if (q.loading) return <Loading />;
@@ -39,6 +40,7 @@ export function HomeDashboard() {
         </div>
       </div>
     </section>
+    {q.data?.daily?.[0] && <Card className="flex flex-wrap items-center justify-between gap-3 border border-amber-200 bg-amber-50"><div><b className="text-amber-900">🎁 Бонуси ҳаррӯза гирифта шуд!</b><p className="text-sm text-amber-800">Рӯзи {q.data.daily[0].streak_day} аз 7 · +{q.data.daily[0].reward_xp} XP</p></div><LinkButton size="sm" variant="secondary" to="/app/badges">Мағозаи нишонаҳо</LinkButton></Card>}
     {placed ? <>
       <div className="grid gap-3 sm:grid-cols-3">
         <Card><p className="text-xs text-slate-500">Сатҳи муайяншуда</p><p className="mt-1 text-2xl font-semibold text-royal">HSK {q.data?.profile?.estimated_level ?? me.level?.level ?? '—'}</p></Card>
