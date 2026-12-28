@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { sb, unwrap } from '../lib/supabase';
 import { errText, useQuery, toast } from '../lib/query';
 import { useT } from '../lib/i18n';
@@ -18,9 +18,9 @@ export function PlacementRedirect() {
     const rows = await unwrap(sb.from<{ skill: string }[]>('questions').select('skill').eq('pool', 'placement').eq('status', 'published'));
     return REQUIRED.map((skill) => ({ skill, count: rows.filter((x) => x.skill === skill).length }));
   });
-  const ready = !!q.data && q.data.every((x) => x.count >= 10);
+  const ready = !!q.data && q.data.every((x) => x.count >= 10);\n  const alreadyPlaced = useQuery(['placement-completed', me?.profile.id], () => unwrap(sb.from<{ placement_attempt_id: string | null }>('learning_profiles').select('placement_attempt_id').maybeSingle()));\n  useEffect(() => { if (alreadyPlaced.data?.placement_attempt_id) navigate('/app/path', { replace: true }); }, [alreadyPlaced.data?.placement_attempt_id]);
   async function start() {
-    if (!me || !ready) return;
+    if (!me || !ready || alreadyPlaced.data?.placement_attempt_id) return;
     setBusy(true);
     try {
       const id = await unwrap(sb.rpc<string>('start_exam_attempt', { p_type: 'placement', p_level: null }));
@@ -28,7 +28,7 @@ export function PlacementRedirect() {
     } catch (e) { toast(errText(e), 'err'); }
     setBusy(false);
   }
-  return <div className="mx-auto max-w-3xl">
+  if (alreadyPlaced.loading) return <Loading />;\n  if (alreadyPlaced.data?.placement_attempt_id) return <Loading />;\n  return <div className="mx-auto max-w-3xl">
     <PageHeader title="Санҷиши муайян кардани сатҳи HSK" sub="Placement Test · 汉语水平分级测试" />
     <Card className="mb-4 space-y-3">
       <div className="hanzi text-4xl text-royal">你好！</div>
@@ -49,7 +49,7 @@ export function PlacementRedirect() {
           <span>{LABELS[x.skill]}</span><b className={x.count >= 10 ? 'text-emerald-700' : 'text-cred'}>{x.count}/10</b>
         </div>)}
         {!ready && <p className="text-sm text-cred">Ҳоло саволҳои тест пурра нашр нашудаанд. Администратор бояд барои ҳар бахш камаш 10 саволи нашршуда илова кунад.</p>}
-        <Button size="lg" className="w-full" onClick={start} disabled={!ready || busy}>{busy ? 'Оғоз шуда истодааст…' : 'Оғози Placement Test'}</Button>
+        <Button size="lg" className="w-full" onClick={start} disabled={!ready || busy || !!alreadyPlaced.data?.placement_attempt_id}>{busy ? 'Оғоз шуда истодааст…' : 'Оғози Placement Test'}</Button>
       </>}
     </Card>
     <p className="mt-3 text-center text-xs text-slate-500">{t('exam.internal')} · Барои муайян шудани ҳар сатҳ дақиқии ҳадди ақал 70% лозим аст.</p>
