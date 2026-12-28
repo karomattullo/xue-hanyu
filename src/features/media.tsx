@@ -7,6 +7,7 @@ import { Link, useParams } from '../lib/router';
 import { Badge, Button, Card, DemoBadge, Empty, ErrorBox, Loading, LinkButton, LockBanner, PageHeader, Select, Tabs } from '../components/ui';
 import { AudioPlayer } from './skills';
 import { StrokeAnimation, WritingPad } from './language';
+import PdfViewer from './pdf-viewer';
 import { useLevels } from './learn';
 import type { Exercise, Row } from '../types';
 
@@ -127,7 +128,7 @@ interface Tok { h: string; p?: string }
 export function LibraryReader() {
   const tr_ = useLearningText(); const { id = '' } = useParams(); const { me } = useAuth();
   const [ch, setCh] = useState(0); const [pinyin, setPinyin] = useState(true); const [word, setWord] = useState<{ h: string; entry: Row | null } | null>(null);
-  const q = useQuery([id], async () => ({ item: await unwrap(sb.from<Row>('library_items').select('*').eq('id', id).maybeSingle()), texts: await unwrap(sb.from<Row[]>('library_texts').select('*').eq('item_id', id).order('chapter_no')) }));
+  const q = useQuery([id], async () => { const item = await unwrap(sb.from<Row>('library_items').select('*').eq('id', id).maybeSingle()); const texts = await unwrap(sb.from<Row[]>('library_texts').select('*').eq('item_id', id).order('chapter_no')); const asset = await unwrap(sb.from<Row>('library_assets').select('*').eq('item_id', id).maybeSingle()); const pdfUrl = asset?.storage_path ? await unwrap(sb.storage.signedUrl('presentations', asset.storage_path, 3600)).catch(() => null) : null; return { item, texts, asset, pdfUrl }; });
   if (q.loading) return <Loading />;
   if (!q.data?.item) return <ErrorBox message="Not found" />;
   const text = q.data.texts[ch]; const tokens: Tok[] = text?.tokens ?? [];
