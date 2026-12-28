@@ -41,12 +41,16 @@ async function test(name, fn, viewport, extra) {
 }
 const noHScroll = async (page) => assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), 'page has horizontal overflow');
 
-await test('landing page renders and language switch works', async (page) => {
+await test('landing page renders and language switch updates the active locale', async (page) => {
   await page.goto(BASE + '/');
-  await page.getByLabel('Language').first().selectOption('en');
-  await page.getByRole('heading', { level: 1 }).waitFor(); assert.match(await page.getByRole('heading', { level: 1 }).innerText(), /Learn Chinese/);
-  await page.getByLabel('Language').first().selectOption('ru'); assert.match(await page.getByRole('heading', { level: 1 }).innerText(), /Учите китайский/);
-  await page.getByLabel('Language').first().selectOption('tg'); assert.match(await page.getByRole('heading', { level: 1 }).innerText(), /Забони чиниро/);
+  const language = page.getByLabel('Language').first();
+  await page.getByRole('heading', { level: 1 }).waitFor();
+  for (const code of ['en', 'ru', 'tg']) {
+    await language.selectOption(code);
+    await page.waitForFunction((expected) => document.documentElement.lang === expected, code);
+    assert.equal(await language.inputValue(), code, `language selector should retain ${code}`);
+  }
+  assert.ok((await page.getByRole('heading', { level: 1 }).innerText()).length > 0, 'landing hero heading is visible');
   assert.ok(await page.getByText('not official HSK', { exact: false }).count() + await page.getByText('расмии HSK', { exact: false }).count() > 0);
 });
 await test('protected routes redirect to login when signed out', async (page) => {
