@@ -10,6 +10,10 @@ import { AchievementsPage, AdminChatPage, HomeworkPage, CalendarPage, GoalsPage,
 import { PresentationPage } from './presentations';
 import { ExercisePage, SkillPage } from './skills';
 import { PlacementRedirect } from './placement';
+import { BadgeShopPage } from './badges';
+import { sb, unwrap } from '../lib/supabase';
+import { useQuery } from '../lib/query';
+import { ProPracticePage } from './personal';
 import { useAuth } from '../lib/auth';
 import { useT } from '../lib/i18n';
 import { PremiumGate } from '../components/ui';
@@ -19,6 +23,14 @@ import type { ReactNode } from 'react';
 function PremiumOnly({ titleKey, features, children }: { titleKey: string; features: string[]; children: ReactNode }) {
   const { isPremium } = useAuth(); const t = useT();
   return isPremium ? <>{children}</> : <PremiumGate title={t(titleKey)}><ul className="mx-auto max-w-md list-disc space-y-1 pl-5 text-left text-sm text-slate-700">{features.map((f) => <li key={f}>{f}</li>)}</ul></PremiumGate>;
+}
+
+function ProFeature({ settingKey, title, children }: { settingKey: string; title: string; children: ReactNode }) {
+  const { isPremium } = useAuth();
+  const q = useQuery([settingKey], async () => unwrap(sb.from<{ value: unknown }>('app_settings').select('value').eq('key', settingKey).maybeSingle()));
+  if (q.loading) return <div className="rounded-2xl bg-white p-6 text-sm text-slate-500">Loading…</div>;
+  if (q.error || q.data?.value === false) return <div className="rounded-2xl border border-slate-200 bg-white p-6 text-sm text-slate-600">{title} ҳоло аз ҷониби админ ғайрифаъол аст.</div>;
+  return isPremium ? <>{children}</> : <PremiumGate title={title}><p className="text-sm">Ин имконият танҳо барои Pro дастрас аст.</p></PremiumGate>;
 }
 
 const skill = (s: 'listening' | 'reading' | 'writing' | 'speaking', k: string, intro: string) => () => <SkillPage skill={s} titleKey={k} intro={intro} />;
@@ -45,13 +57,15 @@ export const studentRoutes: RouteDef[] = [
   { path: '/app/characters', render: () => <CharactersPage /> },
   { path: '/app/videos', render: () => <VideosPage /> },
   { path: '/app/rewards', render: () => <RewardsShopPage /> },
+  { path: '/app/badges', render: () => <BadgeShopPage /> },
+  { path: '/app/pro-practice', render: () => <ProFeature settingKey="pro.extra_practice_tests_enabled" title="Тестҳои иловагии Pro"><ProPracticePage /></ProFeature> },
   { path: '/app/videos/:id', render: () => <VideoPage /> },
   { path: '/app/library', render: () => <LibraryPage /> },
   { path: '/app/library/:id', render: () => <LibraryReader /> },
   { path: '/app/culture', render: () => <CulturePage /> },
   { path: '/app/culture/:id', render: () => <CultureArticle /> },
   { path: '/app/goals', render: () => <GoalsPage /> },
-  { path: '/app/calendar', render: () => <CalendarPage /> },
+  { path: '/app/calendar', render: () => <ProFeature settingKey="pro.study_calendar_enabled" title="Тақвими шахсии омӯзиш"><CalendarPage /></ProFeature> },
   { path: '/app/reminders', render: () => <Reminders /> },
   { path: '/app/stats', render: () => <StatsPage /> },
   { path: '/app/achievements', render: () => <AchievementsPage /> },
