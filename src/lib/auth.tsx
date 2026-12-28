@@ -5,7 +5,7 @@ import { config } from './config';
 import type { Level, Profile, Settings, Stats } from '../types';
 
 export interface Me { profile: Profile; settings: Settings; stats: Stats; role: 'student' | 'super_admin'; level: Level | null; premiumUntil: string | null }
-interface AuthCtx { ready: boolean; session: Session | null; me: Me | null; isAdmin: boolean; isPremium: boolean; recovery: boolean; reload: () => Promise<void>; signOut: () => Promise<void> }
+interface AuthCtx { ready: boolean; session: Session | null; me: Me | null; isAdmin: boolean; isPremium: boolean; recovery: boolean; authError: string | null; reload: () => Promise<void>; signOut: () => Promise<void> }
 const Ctx = createContext<AuthCtx>(null as never);
 export const useAuth = () => useContext(Ctx);
 
@@ -40,15 +40,23 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [me, setMe] = useState<Me | null>(null);
   const [ready, setReady] = useState(false);
   const [recovery, setRecovery] = useState(false);
+  const [authError, setAuthError] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     const s = sb.session();
-    if (!s) { setMe(null); return; }
+    if (!s) { setMe(null); setAuthError(null); return; }
+    setAuthError(null);
     try {
       // Daily reward RPC is idempotent per local calendar day.
       await sb.rpc('claim_daily_login_bonus');
-      const m = await loadMe(s.user.id); setMe(m); if (m) setLang(m.settings.ui_language);
-    } catch { setMe(null); }
+      const m = await loadMe(s.user.id);
+      if (!m) throw new Error('PROFILE_SETUP_INCOMPLETE');
+      setMe(m); setLang(m.settings.ui_language);
+    } catch (error) {
+      console.error('HanYu profile load failed:', error);
+      setMe(null);
+      setAuthError(error instanceof Error ? error.message : 'PROFILE_LOAD_FAILED');
+    }
   }, []);
 
   useEffect(() => {
@@ -63,7 +71,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       } catch (error) {
         // A stale/expired session or a temporary Auth API outage must never keep the whole app in its boot spinner.
         console.error('HanYu auth initialization failed:', error);
-        if (alive) { setSession(sb.session()); setMe(null); }
+        if (alive) { setSession(sb.session()); setMe(null); setAuthError(error instanceof Error ? error.message : 'AUTH_INITIALIZATION_FAILED'); }
       } finally {
         if (alive) setReady(true);
       }
@@ -77,7 +85,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [load]);
 
   const value = useMemo<AuthCtx>(() => ({
-    ready, session, me, recovery, isAdmin: me?.role === 'super_admin', isPremium: (!!me?.premiumUntil && new Date(me.premiumUntil).getTime() > Date.now()) || me?.role === 'super_admin',
+    ready, session, me, recovery, authError, isAdmin: me?.role === 'super_admin', isPremium: (!!me?.premiumUntil && new Date(me.premiumUntil).getTime() > Date.now()) || me?.role === 'super_admin',
     reload: load, signOut: async () => { await sb.auth.signOut(); },
   }), [ready, session, me, recovery, load]);
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
