@@ -51,7 +51,7 @@ await test('landing page renders and language switch updates the active locale',
     assert.equal(await language.inputValue(), code, `language selector should retain ${code}`);
   }
   assert.ok((await page.getByRole('heading', { level: 1 }).innerText()).length > 0, 'landing hero heading is visible');
-  assert.ok(await page.getByText('not official HSK', { exact: false }).count() + await page.getByText('расмии HSK', { exact: false }).count() > 0);
+  assert.ok(await page.getByText('Стандарт HSK 3.0', { exact: false }).count() > 0, 'HSK 3.0 standard label is visible');
 });
 await test('protected routes redirect to login when signed out', async (page) => {
   await page.goto(BASE + '/app/courses'); await page.waitForURL('**/auth/login'); assert.ok(await page.getByRole('button', { name: 'Log in' }).isVisible());
