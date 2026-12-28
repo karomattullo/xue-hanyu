@@ -109,9 +109,11 @@ await test('Get Premium opens WhatsApp with a request code and records a pending
   assert.match(u, /^https:\/\/wa\.me\/992757543300\?text=/); assert.match(decodeURIComponent(u), /HY-[A-Z0-9]{6}/);
   await page.getByText(/HY-[A-Z0-9]{6}/).first().waitFor(); assert.ok(mock.db.payments.some((p) => p.status === 'pending'));
 });
-await test('final exam cannot be started before completing lessons; error is shown', async (page) => {
+await test('final exam stays locked until all level videos are completed', async (page) => {
   await login(page, 'premium@test.dev', 'PremiumPass-12345'); await page.goto(BASE + '/app/exams');
-  await page.getByRole('button', { name: 'Start' }).nth(1).click(); await page.getByText(/Complete every lesson|has not been configured/).first().waitFor();
+  const start = page.getByRole('button', { name: 'Start' }).nth(1); await start.waitFor();
+  assert.equal(await start.isDisabled(), true, 'final exam remains locked while plan videos are incomplete');
+  await page.getByText(/after completing all videos|video/i).last().waitFor();
 });
 await test('student cannot open the admin panel', async (page) => {
   await login(page, 'newstudent@test.dev', 'LongEnough-123'); await page.goto(BASE + '/admin'); await page.getByText('Page not found').waitFor();
@@ -197,10 +199,10 @@ await test('v2: Alif Mobi payment instructions and WhatsApp message', async (pag
   await page.getByRole('button', { name: /Get Premium/ }).click(); for (let i = 0; i < 40 && !u; i++) await page.waitForTimeout(100);
   assert.match(u, /^https:\/\/wa\.me\/992757543300\?text=/); assert.match(decodeURIComponent(u), /Alif Mobi 757543300/);
 });
-await test('v2: Telegram is an icon link (when configured), not a student module; 26 modules in the menu', async (page) => {
+await test('v2: Telegram is an icon link and student navigation has only seven core sections', async (page) => {
   await login(page, 'free@test.dev', 'FreePass-123456'); const nav = page.getByRole('navigation', { name: 'Main' });
   const link = page.getByRole('link', { name: 'Telegram' }); await link.waitFor(); assert.equal(await link.getAttribute('href'), 'https://t.me/example_channel');
-  assert.equal(await nav.getByRole('link').count(), 33, 'updated student navigation modules'); assert.equal(await nav.getByText('Telegram').count(), 0);
+  assert.equal(await nav.getByRole('link').count(), 7, 'seven focused student navigation sections'); assert.equal(await nav.getByText('Telegram').count(), 0);
 }, undefined, { telegramUrl: 'https://t.me/example_channel' });
 await test('v2: no Telegram icon when no link is configured', async (page) => { await page.goto(BASE + '/'); await page.locator('h1').waitFor(); assert.equal(await page.getByRole('link', { name: 'Telegram' }).count(), 0); });
 await test('v2: placement result assigns HSK 3 automatically and lists weak topics (UI over mock data)', async (page) => {
