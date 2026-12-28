@@ -15,7 +15,8 @@ export function HomeDashboard() {
     const progress = videos.length ? await unwrap(sb.from<Row[]>('video_progress').select('video_id,completed').in('video_id', videos.map(v => v.id))) : [];
     const path = await unwrap(sb.from<Row>('learning_paths').select('*').eq('status', 'active').maybeSingle());
     const items = path ? await unwrap(sb.from<Row[]>('learning_path_items').select('*').eq('path_id', path.id).order('scheduled_for').order('position').limit(6)) : [];
-    const daily = await unwrap(sb.from<Row[]>('daily_login_claims').select('local_day,streak_day,reward_xp').order('local_day',{ascending:false}).limit(1)).catch(()=>[] as Row[]);
+    const today = new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Dushanbe'});
+    const daily = await unwrap(sb.from<Row[]>('daily_login_claims').select('local_day,streak_day,reward_xp').eq('local_day',today).limit(1)).catch(()=>[] as Row[]);
     return { profile, videos, progress, path, items, daily };
   });
   if (!me) return null;
