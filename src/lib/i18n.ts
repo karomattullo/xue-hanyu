@@ -7,52 +7,6 @@ export const LANGS: { code: Lang; label: string }[] = [
 type Dict = Record<string, string>;
 
 // UI strings. Tajik/Russian/Chinese were drafted by the developer and should be reviewed by native speakers.
-const en: Dict = {
-  'gate.title': 'This module is part of Premium',
-  'gate.body': 'Writing and Speaking practice are available to Premium students while their subscription is active. You can see the benefits here and upgrade at any time.',
-  'premium.alif': 'Pay to Alif Mobi number',
-  'premium.step1': 'Press the button — WhatsApp opens with your request code.',
-  'premium.step2': 'Pay 49 TJS to Alif Mobi: 757543300.',
-  'premium.step3': 'Send the payment receipt in WhatsApp.',
-  'premium.step4': 'The administrator checks the receipt and activates Premium for 30 days from activation.',
-  
-  'recommended.note': 'Recommended level — not a verified level. Complete your lessons and pass each final exam to unlock the next level.',
-  'nav.group.navigation': 'Navigation', 'nav.group.learning': 'Learning', 'nav.group.rewards': 'Rewards', 'nav.group.pro': 'Pro features', 'nav.proPractice': 'Extra Pro tests', 'nav.group.practice': 'Practice', 'nav.group.culture': 'Chinese culture', 'nav.group.personal': 'Personal', 'nav.group.workspace': 'Learning workspace', 'nav.group.all': 'All sections',
-  'nav.home': 'Home', 'nav.login': 'Log in', 'nav.register': 'Sign up', 'nav.logout': 'Log out', 'nav.admin': 'Admin',
-  'nav.dashboard': 'Dashboard', 'nav.path': 'Learning Path', 'nav.courses': 'Courses', 'nav.vocabulary': 'Vocabulary', 'nav.grammar': 'Grammar',
-  'nav.listening': 'Listening', 'nav.speaking': 'Speaking', 'nav.reading': 'Reading', 'nav.writing': 'Writing', 'nav.exams': 'Practice & Exams',
-  'dict.searchHint': 'Search by Chinese word, Pinyin or meaning.', 'dict.searchPlaceholder': '你好 / nihao / hello', 'dict.allLevels': 'All levels', 'dict.notFound': 'No word found.',
-  'nav.homework': 'Homework', 'nav.adminChat': 'Admin Chat', 'nav.badgeShop': 'Badge Shop', 'nav.weeklyPlan': 'Weekly Study Plan', 'nav.achievements': 'Achievements', 'nav.progress': 'Progress', 'nav.mistakes': 'Mistake Notebook', 'nav.dailyChallenge': 'Daily Challenge', 'nav.dictionary': 'Dictionary', 'nav.characters': 'Chinese Characters 汉字', 'nav.videos': 'Video Lessons', 'nav.rewards': 'Rewards Shop',
-  'nav.library': 'Chinese Library', 'nav.culture': 'Chinese Culture', 'nav.goals': 'Personal Goals', 'nav.calendar': 'Calendar', 'nav.reminders': 'Smart Reminders',
-  'nav.stats': 'Personal Statistics', 'nav.profile': 'Student Profile', 'nav.community': 'Community', 'nav.certificates': 'Certificates', 'nav.settings': 'Settings',
-  'nav.completed': 'Completed Levels', 'nav.premium': 'Premium', 'nav.leaderboard': 'Leaderboard', 'nav.more': 'More',
-  'hero.title': 'Learn Chinese the HSK way', 'hero.sub': 'A clear path from HSK 1 to HSK 6 with lessons, presentations, exams and a learning community — in Tajik, Russian, English and Chinese.',
-  'hero.cta': 'Start learning', 'hero.cta2': 'I have an account',
-  'home.f1': 'Sequential HSK 1–6 path', 'home.f1d': 'Finish the lessons, pass the final exam (70%), unlock the next level.',
-  'home.f2': 'Placement test', 'home.f2d': '40 questions across listening, reading, writing and vocabulary to find your starting level.',
-  'home.f3': 'Learning Path', 'home.f3d': 'Follow a structured study plan based on your level and progress.',
-  'home.f4': 'Slides & videos', 'home.f4d': 'Presentations for every lesson topic, video lessons and a graded Chinese library.',
-  'home.f5': 'Spaced repetition', 'home.f5d': 'Words come back exactly when you are about to forget them.',
-  'home.f6': 'Goals & streaks', 'home.f6d': 'XP, streaks, badges and leaderboards keep you going.',
-  'home.premium': 'Premium', 'home.premiumd': '50 TJS / 30 days — all video lessons, homework and the Chinese Library. Paid manually via WhatsApp.',
-  'home.notice': 'Сюэ Ханьюй tests and certificates are internal and are not official HSK exams or certificates.',
-  'auth.email': 'Email', 'auth.password': 'Password', 'auth.name': 'Your name', 'auth.login': 'Log in', 'auth.register': 'Create account',
-  'auth.forgot': 'Forgot password?', 'auth.reset': 'Send reset link', 'auth.newpass': 'New password', 'auth.save': 'Save password',
-  'auth.noacc': "Don't have an account?", 'auth.haveacc': 'Already have an account?', 'auth.check': 'Check your email to confirm your account, then log in.',
-  'auth.sent': 'If the address exists, a reset link has been sent.', 'auth.minpass': 'Use at least 10 characters.',
-  'common.loading': 'Loading…', 'common.save': 'Save', 'common.cancel': 'Cancel', 'common.delete': 'Delete', 'common.edit': 'Edit', 'common.add': 'Add',
-  'common.back': 'Back', 'common.next': 'Next', 'common.prev': 'Previous', 'common.search': 'Search', 'common.empty': 'Nothing here yet.',
-  'common.locked': 'Premium', 'common.getpremium': 'Get Premium', 'common.open': 'Open', 'common.start': 'Start', 'common.submit': 'Submit',
-  'common.level': 'Level', 'common.free': 'Free', 'common.demo': 'DEMO', 'common.error': 'Something went wrong.', 'common.fullscreen': 'Full screen',
-  'common.download': 'Download', 'common.close': 'Close', 'common.yes': 'Yes', 'common.no': 'No',
-  'dash.dailyChinese': 'Take one step toward Chinese every day.', 'dash.continue': 'Continue learning from here.', 'dash.days': 'days', 'dash.record': 'Record:', 'dash.reviewWords': 'Vocabulary review', 'dash.activeGoals': 'Active goals', 'dash.yourPlan': 'YOUR PLAN', 'dash.allPlan': 'All of your plan', 'dash.revision': 'Review and reinforcement', 'dash.lesson': 'Learning lesson', 'dash.membership': 'MEMBERSHIP', 'dash.premiumBenefit1': 'Teacher-reviewed writing and speaking practice', 'dash.premiumBenefit2': 'Extended practice and video lessons', 'dash.premiumBenefit3': 'More learning features', 'dash.wordDesc': 'Learn and review new words.', 'dash.grammarDesc': 'Understand rules with examples.', 'dash.listenDesc': 'Listen and test your comprehension.', 'dash.pathDesc': 'Follow your personal learning path.',
-  'dash.welcome': 'Welcome back', 'dash.due': 'words to review', 'dash.streak': 'day streak', 'dash.xp': 'XP', 'dash.today': "Today's plan",
-  'dash.noplan': 'No plan yet. Take the placement test or generate your learning path.', 'dash.placement': 'Take the placement test',
-  'exam.internal': 'Internal Сюэ Ханьюй assessment — not an official HSK exam.',
-  'premium.title': 'Сюэ Ханьюй Premium', 'premium.price': '49 TJS for 30 days', 'premium.how': 'Press the button, send your payment receipt on WhatsApp, and the administrator activates Premium after checking it.',
-  'premium.active': 'Premium active until', 'premium.pending': 'Pending requests', 'premium.whatsapp': 'Open WhatsApp',
-  'lock.text': 'This content is part of Premium.',
-};
 const ru: Dict = {
   'gate.title': 'Этот модуль входит в Premium',
   'gate.body': 'Практика письма и говорения доступна студентам Premium, пока подписка активна.',
@@ -86,6 +40,7 @@ const ru: Dict = {
   'auth.forgot': 'Забыли пароль?', 'auth.reset': 'Отправить ссылку', 'auth.newpass': 'Новый пароль', 'auth.save': 'Сохранить пароль',
   'auth.noacc': 'Нет аккаунта?', 'auth.haveacc': 'Уже есть аккаунт?', 'auth.check': 'Проверьте почту, подтвердите аккаунт и войдите.',
   'auth.sent': 'Если адрес существует, ссылка отправлена.', 'auth.minpass': 'Минимум 10 символов.',
+  'auth.loadError': 'Не удалось загрузить профиль.', 'auth.loadHelp': 'Проверьте подключение и попробуйте снова. Если ошибка повторяется, обратитесь к администратору.', 'auth.tryAgain': 'Повторить загрузку', 'auth.signOut': 'Выйти из аккаунта',
   'common.loading': 'Загрузка…', 'common.save': 'Сохранить', 'common.cancel': 'Отмена', 'common.delete': 'Удалить', 'common.edit': 'Изменить', 'common.add': 'Добавить',
   'common.back': 'Назад', 'common.next': 'Далее', 'common.prev': 'Назад', 'common.search': 'Поиск', 'common.empty': 'Пока пусто.',
   'common.locked': 'Premium', 'common.getpremium': 'Получить Premium', 'common.open': 'Открыть', 'common.start': 'Начать', 'common.submit': 'Отправить',
@@ -132,6 +87,7 @@ const tg: Dict = {
   'auth.forgot': 'Рамзро фаромӯш кардед?', 'auth.reset': 'Фиристодани истинод', 'auth.newpass': 'Рамзи нав', 'auth.save': 'Захира кардани рамз',
   'auth.noacc': 'Аккаунт надоред?', 'auth.haveacc': 'Аллакай аккаунт доред?', 'auth.check': 'Почтаро санҷед, аккаунтро тасдиқ кунед ва ворид шавед.',
   'auth.sent': 'Агар суроға вуҷуд дошта бошад, истинод фиристода шуд.', 'auth.minpass': 'Ақаллан 10 аломат.',
+  'auth.loadError': 'Профили шумо бор нашуд.', 'auth.loadHelp': 'Пайвасти интернетро санҷида, дубора кӯшиш кунед. Агар хато такрор шавад, ба администратор муроҷиат кунед.', 'auth.tryAgain': 'Аз нав бор кардан', 'auth.signOut': 'Баромадан аз аккаунт',
   'common.loading': 'Боргирӣ…', 'common.save': 'Захира', 'common.cancel': 'Бекор', 'common.delete': 'Нест кардан', 'common.edit': 'Таҳрир', 'common.add': 'Илова',
   'common.back': 'Бозгашт', 'common.next': 'Баъдӣ', 'common.prev': 'Қаблӣ', 'common.search': 'Ҷустуҷӯ', 'common.empty': 'Ҳоло холӣ аст.',
   'common.locked': 'Premium', 'common.getpremium': 'Гирифтани Premium', 'common.open': 'Кушодан', 'common.start': 'Оғоз', 'common.submit': 'Фиристодан',
@@ -178,6 +134,7 @@ const zh: Dict = {
   'auth.forgot': '忘记密码？', 'auth.reset': '发送重置链接', 'auth.newpass': '新密码', 'auth.save': '保存密码',
   'auth.noacc': '没有账号？', 'auth.haveacc': '已有账号？', 'auth.check': '请查收邮件确认账号后再登录。',
   'auth.sent': '如果该地址存在，重置链接已发送。', 'auth.minpass': '至少 10 个字符。',
+  'auth.loadError': '无法加载个人资料。', 'auth.loadHelp': '请检查网络连接并重试。如果问题仍然存在，请联系管理员。', 'auth.tryAgain': '重新加载', 'auth.signOut': '退出账号',
   'common.loading': '加载中…', 'common.save': '保存', 'common.cancel': '取消', 'common.delete': '删除', 'common.edit': '编辑', 'common.add': '添加',
   'common.back': '返回', 'common.next': '下一个', 'common.prev': '上一个', 'common.search': '搜索', 'common.empty': '暂无内容。',
   'common.locked': '高级', 'common.getpremium': '获取高级会员', 'common.open': '打开', 'common.start': '开始', 'common.submit': '提交',
@@ -214,11 +171,11 @@ export function translate(l: Lang, key: string, vars?: Record<string, string | n
 export function useLang(): Lang { return useSyncExternalStore((cb) => { subs.add(cb); return () => { subs.delete(cb); }; }, () => lang); }
 export function useT() { const l = useLang(); return (key: string, vars?: Record<string, string | number>) => translate(l, key, vars); }
 
-export type I18nText = (Partial<Record<Lang, string>> & { en?: string }) | null | undefined;
-/** Pick a localized value from a jsonb {tg,ru,en,zh} field with fallbacks. */
+export type I18nText = Partial<Record<Lang, string>> | null | undefined;
+/** Pick a localized value; English is not a supported interface language. */
 export function tr(v: I18nText, l: Lang = lang): string {
   if (!v) return '';
-  return v[l] || v.ru || v.tg || v.zh || v.en || Object.values(v)[0] || '';
+  return v[l] || v.ru || v.tg || v.zh || '';
 }
 export function useTr() { const l = useLang(); return (v: I18nText) => tr(v, l); }
 /** Learning content is authored in Chinese and must not follow the UI language. */
