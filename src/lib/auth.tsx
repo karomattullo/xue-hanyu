@@ -54,10 +54,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     let alive = true;
     (async () => {
-      const r = await sb.auth.init();
-      if (!alive) return;
-      setRecovery(r.recovery); setSession(sb.session());
-      await load(); if (alive) setReady(true);
+      try {
+        const r = await sb.auth.init();
+        if (!alive) return;
+        setRecovery(r.recovery);
+        setSession(sb.session());
+        await load();
+      } catch (error) {
+        // A stale/expired session or a temporary Auth API outage must never keep the whole app in its boot spinner.
+        console.error('HanYu auth initialization failed:', error);
+        if (alive) { setSession(sb.session()); setMe(null); }
+      } finally {
+        if (alive) setReady(true);
+      }
     })();
     // re-check entitlements regularly so an expired subscription locks the UI quickly (the server already enforces it on every request)
     const timer = setInterval(() => { if (sb.session()) load(); }, 5 * 60 * 1000);
