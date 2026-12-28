@@ -8,6 +8,7 @@ import { Badge, Button, Card, Empty, ErrorBox, Input, Loading, LinkButton, PageH
 import { Logo } from '../../app/chrome';
 import { AdminCrud, R } from './crud';
 import { GradingAdmin, HomeworkReview, ImportAdmin, PresentationsAdmin } from './content';
+import { AdminRewards } from './rewards';
 import type { Row } from '../../types';
 
 const dt = (s?: string | null) => (s ? new Date(s).toLocaleString() : '–');
@@ -154,7 +155,7 @@ const NAVA: { to: string; label: string; icon: string }[] = [
   { to: '/admin/vocabulary', label: 'Vocabulary', icon: '🔤' }, { to: '/admin/language', label: 'Dictionary & 汉字', icon: '🔍' }, { to: '/admin/videos', label: 'Video lessons', icon: '🎬' }, { to: '/admin/media', label: 'Library & Culture', icon: '🏛️' },
   { to: '/admin/exams', label: 'Exercises & Exams', icon: '📝' }, { to: '/admin/presentations', label: 'Presentations', icon: '🖼️' }, { to: '/admin/paths', label: 'Learning paths', icon: '🧭' },
   { to: '/admin/payments', label: 'Payments', icon: '💳' }, { to: '/admin/subscriptions', label: 'Subscriptions', icon: '⭐' }, { to: '/admin/moderation', label: 'Community', icon: '💬' }, { to: '/admin/analytics', label: 'Analytics', icon: '📈' },
-  { to: '/admin/import', label: 'Content import', icon: '⬆️' }, { to: '/admin/audit', label: 'Audit log', icon: '🧾' }, { to: '/admin/settings', label: 'Settings', icon: '⚙️' },
+  { to: '/admin/import', label: 'Content import', icon: '⬆️' }, { to: '/admin/audit', label: 'Audit log', icon: '🧾' }, { to: '/admin/rewards', label: 'Rewards & Pro', icon: '🎁' }, { to: '/admin/settings', label: 'Settings', icon: '⚙️' },
 ];
 const routes: RouteDef[] = [
   { path: '/admin', render: () => <Dashboard /> }, { path: '/admin/students', render: () => <Students /> }, { path: '/admin/chat', render: () => <AdminChat /> }, { path: '/admin/homework', render: () => <HomeworkHub /> }, { path: '/admin/courses', render: () => <CoursesHub /> },
@@ -162,7 +163,7 @@ const routes: RouteDef[] = [
   { path: '/admin/videos', render: () => <AdminCrud res={R.videos!} /> }, { path: '/admin/media', render: () => <MediaHub /> }, { path: '/admin/exams', render: () => <ExamsHub /> },
   { path: '/admin/presentations', render: () => <PresentationsAdmin /> }, { path: '/admin/paths', render: () => <Paths /> },
   { path: '/admin/payments', render: () => <Payments /> }, { path: '/admin/subscriptions', render: () => <Subscriptions /> }, { path: '/admin/moderation', render: () => <Moderation /> },
-  { path: '/admin/analytics', render: () => <Analytics /> }, { path: '/admin/import', render: () => <ImportAdmin /> }, { path: '/admin/audit', render: () => <Audit /> }, { path: '/admin/settings', render: () => <SettingsHub /> },
+  { path: '/admin/analytics', render: () => <Analytics /> }, { path: '/admin/import', render: () => <ImportAdmin /> }, { path: '/admin/audit', render: () => <Audit /> }, { path: '/admin/rewards', render: () => <AdminRewards /> }, { path: '/admin/settings', render: () => <SettingsHub /> },
 ];
 
 export default function AdminApp() {
