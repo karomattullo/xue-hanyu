@@ -132,3 +132,20 @@ table tbody tr:hover { background: rgba(234,242,252,.56); }
  .hy-hero-board { border-radius:22px; }
  .hy-progress-ring { width:128px; height:128px; }
 }
+
+/* Student dashboard visual language */
+.hy-student-hero{background:linear-gradient(115deg,#fff 0%,#fbfdff 58%,#f0f5ff 100%);box-shadow:0 18px 48px -40px rgba(16,48,92,.28)}
+.hy-dashboard-ring{position:relative;display:grid;width:132px;height:132px;place-items:center;border-radius:50%;background:conic-gradient(#1769ff 0deg 270deg,#e3ebf6 270deg 360deg)}
+.hy-dashboard-ring:before{position:absolute;inset:9px;border-radius:50%;background:#fff;content:""}
+.hy-dashboard-ring>div{position:relative;display:flex;align-items:center;flex-direction:column}
+.hy-dashboard-ring strong{color:#102344;font-size:28px;line-height:1;font-weight:750;letter-spacing:-.04em}
+.hy-dashboard-ring span{margin-top:6px;color:#8190a6;font-size:10px}
+.hy-sidebar{border-color:#e5ecf5;background:rgba(255,255,255,.96)}
+.hy-sidebar nav a[aria-current="page"]{background:linear-gradient(105deg,#102344,#174a91);box-shadow:0 8px 18px -12px rgba(16,35,68,.5)}
+.hy-sidebar nav a:not([aria-current="page"]):hover{background:#f0f5fd;color:#1769ff}
+.hy-mobile-tabs a[aria-current="page"]{color:#1769ff;background:#f0f5ff}
+.hy-mobile-tabs a[aria-current="page"] svg{stroke-width:2.2}
+.hy-main .hy-panel,.hy-main .hy-metric,.hy-main .hy-shortcut{backdrop-filter:blur(8px)}
+.hy-main :is(input,select,textarea){border-color:#dfe7f2;background:#fff}
+.hy-main :is(input,select,textarea):focus{border-color:#1769ff;box-shadow:0 0 0 4px rgba(23,105,255,.08)}
+@media(max-width:639px){.hy-dashboard-ring{width:116px;height:116px}.hy-dashboard-ring strong{font-size:25px}}
