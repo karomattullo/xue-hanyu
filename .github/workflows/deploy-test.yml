@@ -3,7 +3,7 @@ name: Deploy test website
 on:
   workflow_dispatch:
   push:
-    branches: [main]
+    branches: [main, feature/hanyu-final-plan]
 
 permissions:
   contents: read
