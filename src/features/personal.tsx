@@ -184,6 +184,21 @@ export function StatsPage() {
         <Card className="lg:col-span-2"><h3 className="mb-3 font-semibold text-royal">Exam history</h3>{d!.attempts.length ? <Bars data={d!.attempts.slice(-14).map((a) => ({ label: a.exam_type[0].toUpperCase(), value: Math.round(a.score_percent) }))} /> : <Empty />}</Card></div></>}</div>;
 }
 
+export function ProPracticePage() {
+  const { me } = useAuth();
+  const q = useQuery([me?.profile.id,'pro-extra-tests'], async () => {
+    const exercises = await unwrap(sb.from<Row[]>('exercises').select('*').eq('status','published').eq('activity_type','test').order('created_at',{ascending:false}));
+    const ids = exercises.map(x=>x.id);
+    const questions = ids.length ? await unwrap(sb.from<Row[]>('questions').select('exercise_id').eq('status','published').in('exercise_id',ids)) : [];
+    return exercises.map(x=>({...x,question_count:questions.filter(q=>q.exercise_id===x.id).length})).filter(x=>x.question_count>=3);
+  });
+  const tr_ = useTr();
+  return <div><PageHeader title="Тестҳои иловагии Pro" sub="Маҷмӯи тестҳои иловагӣ барои мустаҳкам кардани дониш." />
+    {q.loading ? <Loading/> : q.error ? <ErrorBox message={q.error}/> : !q.data?.length ? <Empty>Ҳоло админ тестҳои иловагиро нашр накардааст.</Empty> :
+      <div className="grid gap-3 sm:grid-cols-2">{q.data.map(x=><Card key={x.id} className="flex items-center justify-between gap-3"><div><h3 className="font-semibold text-royal">{tr_(x.title_i18n)}</h3><p className="text-xs text-slate-500">{x.question_count} савол · {tr_(x.instructions_i18n)}</p></div><LinkButton size="sm" to={'/app/practice/'+x.id}>Оғоз</LinkButton></Card>)}</div>}
+  </div>;
+}
+
 export function WeeklyPlanPage() {
   const { me } = useAuth();
   const monday = new Date(); monday.setHours(0, 0, 0, 0); monday.setDate(monday.getDate() - ((monday.getDay() + 6) % 7));
