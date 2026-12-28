@@ -51,7 +51,7 @@ begin
     ('她','tā','ta',array[1]::smallint[],'{"tg":"ӯ (зан)","ru":"она","en":"she; her","zh":"她"}'::jsonb,'pronoun','[{"hanzi":"她是学生。","pinyin":"Tā shì xuésheng.","tg":"Ӯ донишҷӯ аст."}]'::jsonb),
     ('叫','jiào','jiao',array[4]::smallint[],'{"tg":"ном доштан; номида шудан","ru":"зваться; называть","en":"to be called","zh":"叫"}'::jsonb,'verb','[{"hanzi":"我叫安娜。","pinyin":"Wǒ jiào Ānnà.","tg":"Номи ман Анна аст."}]'::jsonb),
     ('什么','shénme','shenme',array[2,0]::smallint[],'{"tg":"чӣ; чӣ гуна","ru":"что; какой","en":"what","zh":"什么"}'::jsonb,'pronoun','[{"hanzi":"你叫什么名字？","pinyin":"Nǐ jiào shénme míngzi?","tg":"Номи ту чист?"}]'::jsonb),
-    ('名字','míngzi','mingzi',array[2,neutral]::smallint[],'{"tg":"ном","ru":"имя","en":"name","zh":"名字"}'::jsonb,'noun','[{"hanzi":"我的名字是小明。","pinyin":"Wǒ de míngzi shì Xiǎomíng.","tg":"Номи ман Сяомин аст."}]'::jsonb)
+    ('名字','míngzi','mingzi',array[2,0]::smallint[],'{"tg":"ном","ru":"имя","en":"name","zh":"名字"}'::jsonb,'noun','[{"hanzi":"我的名字是小明。","pinyin":"Wǒ de míngzi shì Xiǎomíng.","tg":"Номи ман Сяомин аст."}]'::jsonb)
   ) as x(hanzi,pinyin,pinyin_plain,tones,translations,pos,examples)
   where not exists(select 1 from public.dictionary_entries d where d.hanzi=x.hanzi and d.pinyin=x.pinyin and d.source='admin_authored');
 
