@@ -120,7 +120,7 @@ begin
     for q in select * from jsonb_array_elements(p.questions) loop
       if not exists(select 1 from public.questions z where z.exercise_id=v_exercise and z.prompt->'text_i18n'->>'tg'=q->>'prompt') then
         insert into public.questions(exercise_id,lesson_id,skill,type,level_id,difficulty,pool,prompt,options,max_score,sort_order,status,source)
-        values(v_exercise,v_lesson,'vocab_grammar','single_choice',v_level,p.lvl,'practice',
+        values(v_exercise,v_lesson,'vocab_grammar','single_choice',v_level,least(p.lvl,5),'practice',
           jsonb_build_object('text_i18n',jsonb_build_object('tg',q->>'prompt','ru',q->>'prompt','en',q->>'prompt','zh',q->>'prompt')),
           jsonb_build_array(
             jsonb_build_object('id','A','text',q->'opts'->>0),
