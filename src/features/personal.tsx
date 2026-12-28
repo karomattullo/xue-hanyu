@@ -225,14 +225,15 @@ export function AchievementsPage() {
 }
 
 export function ProfilePage() {
-  const t = useT(); const tr_ = useTr(); const { me, reload } = useAuth(); const [name, setName] = useState(me!.profile.display_name); const [bio, setBio] = useState(me!.profile.bio ?? ''); const [country, setCountry] = useState(me!.profile.country ?? '');
+  const t = useT(); const tr_ = useTr(); const { me, reload, isPremium } = useAuth(); const [name, setName] = useState(me!.profile.display_name); const [bio, setBio] = useState(me!.profile.bio ?? ''); const [country, setCountry] = useState(me!.profile.country ?? ''); const [profileTheme, setProfileTheme] = useState(me!.profile.profile_theme ?? 'classic');
   const q = useQuery([me?.profile.id], async () => ({
     badges: await unwrap(sb.from<Row[]>('user_badges').select('awarded_at,badges(*)').order('awarded_at')).catch(() => [] as Row[]),
     goals: (await sb.from('goals').select('id', { count: 'exact', head: true }).eq('status', 'completed')).count ?? 0,
     certs: (await sb.from('certificates').select('id', { count: 'exact', head: true })).count ?? 0,
     avatar: me!.profile.avatar_path ? await sb.storage.signedUrl('avatars', me!.profile.avatar_path).then((r) => r.data) : null,
+    profileCustomization: (await sb.from<Row>('app_settings').select('value').eq('key','pro.profile_customization_enabled').maybeSingle()).data?.value ?? true,
   }));
-  async function save() { const r = await sb.from('profiles').update({ display_name: name.trim(), bio: bio || null, country: country || null }).eq('id', me!.profile.id); if (r.error) toast(r.error.message, 'err'); else { toast('Saved'); reload(); } }
+  async function save() { const r = await sb.from('profiles').update({ display_name: name.trim(), bio: bio || null, country: country || null, profile_theme: profileTheme }).eq('id', me!.profile.id); if (r.error) toast(r.error.message, 'err'); else { toast('Saved'); reload(); } }
   async function upload(file: File) {
     const head = await headBytes(file, 16);
     if (!validateImage(file.name, file.size, head, 2 * 1024 * 1024)) { toast('Use a PNG, JPG or WebP image up to 2 MB.', 'err'); return; }
@@ -243,12 +244,14 @@ export function ProfilePage() {
   async function priv(patch: Partial<Settings>) { const r = await sb.from('user_settings').update(patch).eq('user_id', me!.profile.id); if (r.error) toast(r.error.message, 'err'); else reload(); }
   const s = me!.settings;
   return <div><PageHeader title={t('nav.profile')} />
-    <div className="grid gap-4 lg:grid-cols-3"><Card className="text-center"><div className="mx-auto mb-3 grid h-24 w-24 place-items-center overflow-hidden rounded-full bg-royal text-4xl text-white">{q.data?.avatar ? <img src={q.data.avatar} alt="" className="h-full w-full object-cover" /> : me!.profile.display_name[0]}</div>
+    <div className="grid gap-4 lg:grid-cols-3"><Card className={`text-center ${profileTheme === 'ocean' ? 'bg-sky-50' : profileTheme === 'royal' ? 'bg-violet-50' : profileTheme === 'forest' ? 'bg-emerald-50' : ''}`}><div className={`mx-auto mb-3 grid h-24 w-24 place-items-center overflow-hidden rounded-full border-4 ${profileTheme === 'ocean' ? 'border-sky-400 bg-sky-700' : profileTheme === 'royal' ? 'border-violet-400 bg-violet-800' : profileTheme === 'forest' ? 'border-emerald-400 bg-emerald-800' : 'border-royal bg-royal'} text-4xl text-white`}>{q.data?.avatar ? <img src={q.data.avatar} alt="" className="h-full w-full object-cover" /> : me!.profile.display_name[0]}</div>
       <label className="cursor-pointer text-sm text-royal underline">Change photo<input type="file" accept="image/png,image/jpeg,image/webp" className="hidden" onChange={(e) => e.target.files?.[0] && upload(e.target.files[0])} /></label>
       <h2 className="mt-2 text-lg font-semibold text-royal">{me!.profile.display_name}</h2><p className="text-sm text-slate-500">{me!.level ? tr_(me!.level.name_i18n) : ''} · XP {me!.stats.xp_total} · Level {me!.stats.student_level} · 🔥 {me!.stats.streak_current}</p>
       <p className="mt-1 text-xs text-slate-500">Goals done {q.data?.goals ?? 0} · Certificates {q.data?.certs ?? 0}</p></Card>
-      <Card className="space-y-3 lg:col-span-2"><Field label="Name"><Input value={name} onChange={(e) => setName(e.target.value)} maxLength={60} /></Field><Field label="Country"><Input value={country} onChange={(e) => setCountry(e.target.value)} /></Field><Field label="About"><TextArea value={bio} maxLength={300} onChange={(e) => setBio(e.target.value)} /></Field><Button onClick={save}>{t('common.save')}</Button></Card>
-      <Card><h3 className="mb-2 font-semibold text-royal">Badges</h3>{q.data?.badges.length ? <div className="flex flex-wrap gap-2">{q.data.badges.map((b, i) => <span key={i} title={tr_(b.badges?.description_i18n)} className="rounded-full bg-mist px-3 py-1 text-sm">{b.badges?.icon} {tr_(b.badges?.name_i18n)}</span>)}</div> : <p className="text-sm text-slate-500">No badges yet.</p>}</Card>
+      <Card className="space-y-3 lg:col-span-2"><Field label="Name"><Input value={name} onChange={(e) => setName(e.target.value)} maxLength={60} /></Field><Field label="Country"><Input value={country} onChange={(e) => setCountry(e.target.value)} /></Field><Field label="About"><TextArea value={bio} maxLength={300} onChange={(e) => setBio(e.target.value)} /></Field>
+        {isPremium && q.data?.profileCustomization !== false ? <Field label="Ороиши профили Pro"><Select value={profileTheme} onChange={e=>setProfileTheme(e.target.value as typeof profileTheme)}><option value="classic">Classic</option><option value="ocean">Ocean</option><option value="royal">Royal</option><option value="forest">Forest</option></Select></Field> : <p className="text-xs text-slate-500">Ороиши махсуси профил барои Pro дастрас аст.</p>}
+        <Button onClick={save}>{t('common.save')}</Button></Card>
+      <Card><h3 className="mb-2 font-semibold text-royal">Badges</h3>{q.data?.badges.length ? <div className="flex flex-wrap gap-2">{q.data.badges.map((b, i) => <span key={i} title={tr_(b.badges?.description_i18n)} className={`rounded-full border px-3 py-1 text-sm ${b.badges?.badge_style === 'verified' ? 'border-sky-300 bg-sky-50 text-sky-700' : b.badges?.badge_style === 'royal' ? 'border-amber-300 bg-amber-50 text-amber-800' : b.badges?.badge_style === 'gradient' ? 'border-violet-300 bg-violet-50 text-violet-800' : 'border-slate-200 bg-mist text-slate-700'}`}>{b.badges?.icon} {tr_(b.badges?.name_i18n)}</span>)}</div> : <p className="text-sm text-slate-500">No badges yet.</p>}</Card>
       <Card className="space-y-2 lg:col-span-2"><h3 className="font-semibold text-royal">Privacy</h3>
         {([['privacy_leaderboard', 'Show me on leaderboards'], ['privacy_profile_visible', 'Public profile'], ['privacy_find_me', 'Let other learners find me'], ['privacy_show_badges', 'Show my badges']] as const).map(([k, l]) => <label key={k} className="flex items-center justify-between rounded-xl bg-mist/50 px-3 py-2.5 text-sm"><span>{l}</span><input type="checkbox" className="h-5 w-5 accent-[#123B72]" checked={!!s[k]} onChange={(e) => priv({ [k]: e.target.checked })} /></label>)}</Card></div></div>;
 }
