@@ -34,11 +34,34 @@ export function Dashboard() {
  });
  if(!me)return null;
  return <div className="hy-dashboard space-y-5">
-  <section className="hy-welcome relative overflow-hidden rounded-[26px] p-5 text-white sm:p-7 lg:p-8"><div className="pointer-events-none absolute -right-8 -top-16 h-64 w-64 rounded-full border border-white/10"/><div className="pointer-events-none absolute -right-1 top-2 h-44 w-44 rounded-full border border-white/10"/>
-   <div className="relative z-10 max-w-2xl"><p className="mb-2 text-[11px] font-bold uppercase tracking-[.2em] text-white/65">XUE HANYU · 汉语</p><p className="text-sm font-medium text-white/75">{t('dash.welcome')}</p>
-    <h1 className="mt-1 text-2xl font-semibold tracking-tight sm:text-3xl">{me.profile.display_name}</h1><p className="mt-3 max-w-lg text-sm leading-6 text-white/75">{me.level?t('common.level')+': '+tr(me.level.name_i18n):t('dash.dailyChinese')} · {t('dash.continue')}</p>
-    <div className="mt-5 flex flex-wrap gap-2"><Link to="/app/path" className="inline-flex items-center rounded-xl bg-white px-4 py-2.5 text-sm font-semibold text-royal shadow-lg">{t('nav.path')} <span className="ml-2">→</span></Link><Link to="/app/courses" className="inline-flex items-center rounded-xl border border-white/25 bg-white/10 px-4 py-2.5 text-sm font-semibold text-white">{t('nav.courses')}</Link></div>
-   </div><div className="absolute bottom-4 right-6 hidden select-none text-[104px] font-semibold leading-none text-white/10 sm:block hanzi">汉</div>
+  <section className="hy-student-hero relative overflow-hidden rounded-[26px] border border-[#e3ebf6] p-5 sm:p-7 lg:p-8">
+   <div className="pointer-events-none absolute -right-20 -top-24 h-80 w-80 rounded-full bg-[#e6efff] blur-3xl"/>
+   <div className="relative grid items-center gap-7 lg:grid-cols-[1fr_1fr]">
+    <div className="max-w-xl"><p className="mb-2 text-[10px] font-bold uppercase tracking-[.2em] text-[#1769ff]">HAN YU ACADEMY · 汉语</p>
+     <p className="text-sm font-medium text-[#71819a]">{t('dash.welcome')}</p>
+     <h1 className="mt-1 text-3xl font-semibold tracking-tight text-[#102344] sm:text-4xl">{me.profile.display_name}</h1>
+     <p className="mt-3 max-w-lg text-sm leading-6 text-[#71819a]">{me.level?t('common.level')+': '+tr(me.level.name_i18n):t('dash.dailyChinese')} · {t('dash.continue')}</p>
+     <div className="mt-5 flex flex-wrap gap-2"><Link to="/app/path" className="inline-flex items-center rounded-xl bg-[#1769ff] px-4 py-2.5 text-sm font-semibold text-white shadow-lg shadow-[#1769ff]/20">{t('nav.path')} <span className="ml-2">→</span></Link><Link to="/app/courses" className="inline-flex items-center rounded-xl border border-[#dce5f2] bg-white px-4 py-2.5 text-sm font-semibold text-[#203b61]">{t('nav.courses')}</Link></div>
+    </div>
+    <div className="relative grid gap-3 sm:grid-cols-[.8fr_1.2fr]">
+     <div className="flex flex-col items-center justify-center rounded-[22px] border border-[#e7edf6] bg-white/90 p-4 text-center shadow-sm">
+      <div className="hy-dashboard-ring"><div><strong>68%</strong><span>общий прогресс</span></div></div>
+      <p className="mt-3 text-xs font-semibold text-[#536985]">Ваш учебный путь</p>
+     </div>
+     <div className="flex flex-col justify-between gap-3">
+      <div className="rounded-[20px] border border-[#e7edf6] bg-white/90 p-4 shadow-sm">
+       <p className="text-[10px] font-bold uppercase tracking-[.16em] text-[#91a0b4]">Текущий уровень</p>
+       <p className="mt-1 text-lg font-semibold text-[#102344]">{me.level?tr(me.level.name_i18n):'HSK —'}</p>
+       <p className="mt-1 text-xs text-[#71819a]">Продолжайте изучать китайский каждый день</p>
+       <div className="mt-3 h-2 rounded-full bg-[#e9eff8]"><div className="h-2 w-[68%] rounded-full bg-[#1769ff]"/></div>
+      </div>
+      <div className="rounded-[20px] bg-gradient-to-br from-[#102344] to-[#1769ff] p-4 text-white shadow-lg shadow-[#102344]/10">
+       <div className="flex items-center justify-between"><span className="text-[10px] font-bold uppercase tracking-[.15em] text-white/65">Урок дня</span><span className="text-[10px] text-white/65">汉语</span></div>
+       <p className="hanzi mt-2 text-3xl">你好</p><p className="mt-1 text-sm font-semibold">Приветствие и знакомство</p><p className="mt-1 text-xs text-white/70">Nǐ hǎo · Здравствуйте</p>
+      </div>
+     </div>
+    </div>
+   </div>
   </section>
   <section className="grid grid-cols-2 gap-3 xl:grid-cols-4">
    <div className="hy-metric"><span className="hy-metric-icon">✦</span><p className="hy-metric-label">XP</p><p className="hy-metric-value">{me.stats.xp_total.toLocaleString()}</p><p className="hy-metric-note">Level {me.stats.student_level}</p></div>
