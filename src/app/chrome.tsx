@@ -34,8 +34,14 @@ const NAV_GROUPS: { title: string; items: NavItem[] }[] = [
   {to:'/app/library',key:'nav.library',icon:'book-open'},
   {to:'/app/listening',key:'nav.listening',icon:'headphones'},
   {to:'/app/profile',key:'nav.profile',icon:'user'},
-  {to:'/app/badges',key:'nav.badgeShop',icon:'award'},
   {to:'/app/leaderboard',key:'nav.leaderboard',icon:'trophy'}
+ ]},
+ {title:'nav.group.rewards',items:[
+  {to:'/app/badges',key:'nav.badgeShop',icon:'award'}
+ ]},
+ {title:'nav.group.pro',items:[
+  {to:'/app/pro-practice',key:'nav.proPractice',icon:'clipboard'},
+  {to:'/app/calendar',key:'nav.calendar',icon:'calendar'}
  ]}
 ];
 const NAV = NAV_GROUPS.flatMap((g) => g.items);
