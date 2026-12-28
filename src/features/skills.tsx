@@ -92,8 +92,10 @@ export function ExercisePage() {
           await unwrap(sb.from('speaking_submissions').insert({ user_id: me!.profile.id, question_id: question.id, audio_path: path, status: 'recorded' }));
         } else objective[question.id] = v;
       }
-      setRes(await unwrap(sb.rpc('submit_exercise', { p_exercise: id, p_answers: objective })));
-      toast('Your responses have been saved. Automatic evaluation is disabled.');
+      const result = await unwrap(sb.rpc('submit_exercise', { p_exercise: id, p_answers: objective }));
+      await unwrap(sb.rpc('generate_learning_path'));
+      setRes(result);
+      toast('Ҷавобҳо санҷида шуданд; хатогиҳо ба нақшаи такрор илова шуданд.');
     } catch (e) { toast(errText(e), 'err'); }
     setBusy(false);
   }
