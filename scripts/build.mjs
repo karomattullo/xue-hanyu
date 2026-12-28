@@ -80,7 +80,11 @@ async function main() {
   });
   const entry = Object.entries(res.metafile.outputs).find(([, o]) => o.entryPoint)?.[0];
   if (!entry) throw new Error('esbuild did not produce an entry-point bundle');
-  const js = '/' + path.relative(dist, path.join(root, entry)).replace(/\\/g, '/');
+  // esbuild metafile output keys may be absolute or cwd-relative; resolve both safely.
+  const entryPath = path.isAbsolute(entry) ? entry : path.resolve(root, entry);
+  const js = '/' + path.relative(dist, entryPath).replace(/\\/g, '/');
+  if (js.startsWith('/../') || js === '/') throw new Error(`Invalid entry bundle path: ${entry} -> ${js}`);
+  if (!fs.existsSync(entryPath)) throw new Error(`Entry bundle missing from dist: ${entryPath}`);
   const css = await buildCss(true);
   const cssName = `assets/styles-${Date.now().toString(36)}.css`;
   fs.writeFileSync(path.join(dist, cssName), css);
