@@ -156,7 +156,9 @@ let lang: Lang = ((): Lang => {
 })();
 const subs = new Set<() => void>();
 export function setLang(l: Lang) {
-  lang = l;
+  // Older accounts may still have the removed English locale saved in Supabase.
+  // Normalize unsupported values before any component reads the dictionary.
+  lang = Object.prototype.hasOwnProperty.call(DICTS, l) ? l : 'tg';
   try { localStorage.setItem('hy.lang', l); } catch { /* ignore */ }
   if (typeof document !== 'undefined') document.documentElement.lang = l;
   subs.forEach((s) => s());
@@ -164,7 +166,8 @@ export function setLang(l: Lang) {
 export const getLang = () => lang;
 
 export function translate(l: Lang, key: string, vars?: Record<string, string | number>): string {
-  let s = DICTS[l][key] ?? tg[key] ?? ru[key] ?? key;
+  const safeLang: Lang = Object.prototype.hasOwnProperty.call(DICTS, l) ? l : 'tg';
+  let s = DICTS[safeLang][key] ?? tg[key] ?? ru[key] ?? key;
   if (vars) for (const [k, v] of Object.entries(vars)) s = s.replaceAll(`{${k}}`, String(v));
   return s;
 }
