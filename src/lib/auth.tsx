@@ -44,7 +44,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const load = useCallback(async () => {
     const s = sb.session();
     if (!s) { setMe(null); return; }
-    try { const m = await loadMe(s.user.id); setMe(m); if (m) setLang(m.settings.ui_language); } catch { setMe(null); }
+    try {
+      // Daily reward RPC is idempotent per local calendar day.
+      await sb.rpc('claim_daily_login_bonus');
+      const m = await loadMe(s.user.id); setMe(m); if (m) setLang(m.settings.ui_language);
+    } catch { setMe(null); }
   }, []);
 
   useEffect(() => {
