@@ -132,7 +132,7 @@ export function LibraryReader() {
     const item = await unwrap(sb.from<Row>('library_items').select('*').eq('id', id).maybeSingle());
     const texts = await unwrap(sb.from<Row[]>('library_texts').select('*').eq('item_id', id).order('chapter_no'));
     const asset = await unwrap(sb.from<Row>('library_assets').select('*').eq('item_id', id).maybeSingle());
-    const pdfUrl = asset?.storage_path ? await unwrap(sb.storage.signedUrl('presentations', asset.storage_path, 3600)).catch(() => null) : null;
+    const pdfUrl = asset?.storage_path ? await unwrap(sb.storage.signedUrl('library', asset.storage_path, 3600)).catch(() => null) : null;
     return { item, texts, asset, pdfUrl };
   });
   if (q.loading) return <Loading />;
