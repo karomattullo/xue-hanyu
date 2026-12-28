@@ -37,7 +37,7 @@ export async function createMock(port = 54399) {
   const state = { aiConfigured: false, adminCalls: [], fnCalls: [] };
   T('subscriptions').push({ id: uid(), user_id: premId, plan_id: 'plan1', status: 'active', starts_at: now(), ends_at: new Date(Date.now() + 20 * 864e5).toISOString() });
   T('subscriptions').push({ id: uid(), user_id: expId, plan_id: 'plan1', status: 'active', starts_at: new Date(Date.now() - 40 * 864e5).toISOString(), ends_at: new Date(Date.now() - 10 * 864e5).toISOString() });
-  db.plans = [{ id: 'plan1', code: 'premium_30d', name_i18n: I('Premium'), price_amount: 50, currency: 'TJS', duration_days: 30, is_active: true }];
+  db.plans = [{ id: 'plan1', code: 'premium_30d', name_i18n: I('Premium'), price_amount: 49, currency: 'TJS', duration_days: 30, is_active: true }];
   db.app_settings = [{ key: 'premium.whatsapp_url', value: 'https://wa.me/992757543300', is_confirmed: true }, { key: 'premium.alif_number', value: '757543300' }, { key: 'xp.video_unlock_cost', value: 500 }, { key: 'xp.video_unlock_hours', value: 24 }];
   db.courses = [{ id: 'c1', level_id: 'lv1', title_i18n: I('Demo Course', undefined, '示范课程'), description_i18n: I('A demo course', undefined, '示范课程'), status: 'published', access_level: 'free', sort_order: 1, is_demo: true }];
   db.units = [{ id: 'u1', course_id: 'c1', title_i18n: I('Unit 1', undefined, '第一单元'), status: 'published', sort_order: 1 }];
@@ -103,7 +103,7 @@ export async function createMock(port = 54399) {
   }
 
   const rpc = {
-    request_premium: (u) => { const code = 'HY-' + uid().slice(0, 6).toUpperCase(); T('payments').push({ id: uid(), user_id: u.id, plan_id: 'plan1', request_code: code, amount: 50, currency: 'TJS', status: 'pending', created_at: now() }); return { request_code: code, amount: 49, currency: 'TJS' }; },
+    request_premium: (u) => { const code = 'HY-' + uid().slice(0, 6).toUpperCase(); T('payments').push({ id: uid(), user_id: u.id, plan_id: 'plan1', request_code: code, amount: 49, currency: 'TJS', status: 'pending', created_at: now() }); return { request_code: code, amount: 49, currency: 'TJS' }; },
     complete_lesson: (u, a) => { const l = db.lessons.find((x) => x.id === a.p_lesson); if (!l || (l.access_level === 'premium' && !premium(u))) throw new Error('LESSON_NOT_AVAILABLE'); if (!T('student_progress').some((p) => p.user_id === u.id && p.lesson_id === l.id)) T('student_progress').push({ user_id: u.id, lesson_id: l.id, status: 'completed', completed_at: now() }); return null; },
     start_exam_attempt: (u, a) => { if (a.p_type === 'final') { const done = T('student_progress').filter((p) => p.user_id === u.id).length; if (done < 1) throw new Error('LESSONS_INCOMPLETE'); throw new Error('NO_BLUEPRINT'); } throw new Error('NO_BLUEPRINT'); },
     admin_stats: (u) => { if (!isAdmin(u)) throw new Error('FORBIDDEN'); return { students: users.length, active_premium: 1, pending_payments: T('payments').filter((p) => p.status === 'pending').length, lessons_published: 2, attempts_last_7d: 0, ai_messages_today: 0, open_reports: 0, ungraded_answers: 0, demo_rows: 4 }; },
