@@ -30,7 +30,7 @@ async function newPage(viewport = { width: 1280, height: 800 }, extra = {}) {
 }
 async function login(page, email, password) {
   await page.goto(BASE + '/auth/login'); await page.locator('input[type=email]').fill(email); await page.locator('input[type=password]').fill(password);
-  await page.locator('form button[type=submit]').click(); await page.waitForURL('**/app**');
+  await page.locator('form button').click(); await page.waitForURL('**/app**');
 }
 async function test(name, fn, viewport, extra) {
   mock.state.aiConfigured = false;
@@ -54,22 +54,22 @@ await test('landing page renders and language switch updates the active locale',
   assert.ok(await page.getByText('Стандарт HSK 3.0', { exact: false }).count() > 0, 'HSK 3.0 standard label is visible');
 });
 await test('protected routes redirect to login when signed out', async (page) => {
-  await page.goto(BASE + '/app/courses'); await page.waitForURL('**/auth/login'); assert.ok(await page.locator('form button[type=submit]').isVisible());
+  await page.goto(BASE + '/app/courses'); await page.waitForURL('**/auth/login'); assert.ok(await page.locator('form button').isVisible());
   await page.goto(BASE + '/admin'); await page.waitForURL('**/auth/login');
 });
 await test('register a student, land on dashboard, log out and back in', async (page) => {
   await page.goto(BASE + '/auth/register');
-  await page.locator('form input[type=text]').fill('Test Student'); await page.locator('form input[type=email]').fill('newstudent@test.dev');
-  await page.locator('form input[type=password]').fill('short'); await page.locator('form button[type=submit]').click();
+  await page.locator('form input[autocomplete=name]').fill('Test Student'); await page.locator('form input[type=email]').fill('newstudent@test.dev');
+  await page.locator('form input[type=password]').fill('short'); await page.locator('form button').click();
   await page.waitForTimeout(150); assert.equal(new URL(page.url()).pathname, '/auth/register', 'short password must be rejected client-side');
-  await page.locator('form input[type=password]').fill('LongEnough-123'); await page.locator('form button[type=submit]').click();
+  await page.locator('form input[type=password]').fill('LongEnough-123'); await page.locator('form button').click();
   await page.waitForURL('**/app'); await page.getByText('Test Student').first().waitFor();
   await page.getByRole('button', { name: 'Log out' }).click(); await page.waitForURL(BASE + '/');
   await login(page, 'newstudent@test.dev', 'LongEnough-123'); await page.getByText('Test Student').first().waitFor();
 });
 await test('wrong password shows an error', async (page) => {
   await page.goto(BASE + '/auth/login'); await page.locator('input[type=email]').fill('admin@test.dev'); await page.locator('input[type=password]').fill('nope-nope-nope');
-  await page.locator('form button[type=submit]').click(); await page.getByRole('alert').waitFor(); assert.match(await page.getByRole('alert').innerText(), /Invalid login/);
+  await page.locator('form button').click(); await page.getByRole('alert').waitFor(); assert.match(await page.getByRole('alert').innerText(), /Invalid login/);
 });
 await test('free student: courses, locked premium lesson, lesson completion', async (page) => {
   await login(page, 'newstudent@test.dev', 'LongEnough-123'); await page.getByLabel('Language').first().selectOption('tg'); await page.goto(BASE + '/app/courses');
