@@ -30,7 +30,7 @@ export function RewardsShopPage() {
   const { me, isPremium } = useAuth();
   const q = useQuery([me?.profile.id, 'rewards-shop'], async () => {
     const [videos, unlocks, balance, costRow, hoursRow] = await Promise.all([
-      unwrap(sb.from<Row[]>('video_lessons').select('id,title_i18n,description_i18n,level_id,access_level').eq('status', 'published').order('sort_order')),
+      unwrap(sb.from<Row[]>('video_lessons').select('id,title_i18n,description_i18n,level_id,access_level,xp_unlock_cost').eq('status', 'published').order('sort_order')),
       unwrap(sb.from<Row[]>('video_xp_unlocks').select('video_id,expires_at').gt('expires_at', new Date().toISOString())),
       unwrap(sb.rpc<number>('my_xp_balance')),
       unwrap(sb.from<Row>('app_settings').select('value').eq('key', 'xp.video_unlock_cost').maybeSingle()),
