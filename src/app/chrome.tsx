@@ -9,9 +9,12 @@ import { Badge, Button, TelegramLink, cn } from '../components/ui';
 import { useStudyTimer } from '../lib/study-timer';
 
 export const Logo = ({ light, compact }: { light?: boolean; compact?: boolean }) => (
-  <Link to="/" className="flex items-center gap-2 font-semibold" aria-label="HanYu Academy 汉语">
-    <span className="hanzi grid h-10 w-10 place-items-center rounded-[14px] bg-gradient-to-br from-[#1769ff] to-[#102344] text-xl font-bold text-white shadow-[0_5px_14px_rgba(16,35,68,.18)]">汉</span>
-    <span className={cn('tracking-tight', compact && 'hidden sm:inline', light ? 'text-white' : 'text-[#14294b]')}>HanYu Academy <span className="hanzi text-[#1769ff]">汉语</span></span>
+  <Link to="/" className="flex items-center gap-2.5 font-semibold" aria-label="Xue Hanyu 学汉语">
+    <img src="/xue-hanyu-mark.svg" alt="" className="h-10 w-10 shrink-0 rounded-[13px] shadow-[0_5px_14px_rgba(16,35,68,.18)]" />
+    <span className={cn('min-w-0 leading-tight tracking-tight', compact && 'hidden sm:inline', light ? 'text-white' : 'text-[#14294b]')}>
+      <span className="block text-[15px] font-semibold lowercase tracking-[.04em]">xue hanyu</span>
+      <span className={cn('mt-0.5 block text-[9px] font-medium uppercase tracking-[.28em]', light ? 'text-white/70' : 'text-[#1769ff]')}>Learn Chinese · 学汉语</span>
+    </span>
   </Link>
 );
 
