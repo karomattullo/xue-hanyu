@@ -2,7 +2,7 @@ import { Link } from '../lib/router';
 import { useAuth } from '../lib/auth';
 import { sb, unwrap } from '../lib/supabase';
 import { useQuery } from '../lib/query';
-import { Badge, Card, Empty, ErrorBox, Loading, LinkButton, PageHeader, ProgressBar } from '../components/ui';
+import { Badge, Card, Empty, ErrorBox, Loading, LinkButton, ProgressBar } from '../components/ui';
 import { useLearningText } from '../lib/i18n';
 import type { Row } from '../types';
 
@@ -60,6 +60,5 @@ export function HomeDashboard() {
       {[['/app/vocabulary','Луғат','字'],['/app/library','Китобхона','书'],['/app/listening','Listening','听'],['/app/leaderboard','Рейтинг','🏆']].map(([to,label,icon])=><Link key={to} to={to} className="flex items-center gap-3 rounded-2xl border border-slate-200 bg-white p-4 hover:border-[#1769ff]/40"><span className="hanzi text-2xl text-royal">{icon}</span><b className="text-sm text-royal">{label}</b></Link>)}
     </div>
     <div className="flex flex-wrap gap-2"><LinkButton to="/app/profile" variant="secondary">Профил</LinkButton><LinkButton to="/app/leaderboard" variant="secondary">Рейтинг</LinkButton></div>
-    <PageHeader title="" sub=""/>
   </div>;
 }
