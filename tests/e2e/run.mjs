@@ -113,7 +113,7 @@ await test('final exam stays locked until all level videos are completed', async
   await login(page, 'premium@test.dev', 'PremiumPass-12345'); await page.goto(BASE + '/app/exams');
   const start = page.getByRole('button', { name: 'Start' }).nth(1); await start.waitFor();
   assert.equal(await start.isDisabled(), true, 'final exam remains locked while plan videos are incomplete');
-  await page.getByText(/видео|video/i).last().waitFor();
+  await page.getByText(/Супоридани имтиҳони ниҳоӣ баъди анҷоми ҳамаи видеоҳои сатҳи шумо дастрас мешавад/).waitFor();
 });
 await test('student cannot open the admin panel', async (page) => {
   await login(page, 'newstudent@test.dev', 'LongEnough-123'); await page.goto(BASE + '/admin'); await page.getByText('Page not found').waitFor();
