@@ -61,3 +61,32 @@ jobs:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           command: deploy --config wrangler.test.toml
+
+      - name: Smoke-test deployed JavaScript assets
+        run: |
+          node --input-type=module <<'NODE'
+          const base = 'https://xue-hanyu-test.amir-abos-2202.workers.dev';
+          const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+          let htmlResponse;
+          for (let attempt = 0; attempt < 8; attempt++) {
+            htmlResponse = await fetch(base, { cache: 'no-store' });
+            if (htmlResponse.ok) break;
+            await sleep(1500);
+          }
+          if (!htmlResponse?.ok) throw new Error(`TEST homepage returned HTTP ${htmlResponse?.status}`);
+          const html = await htmlResponse.text();
+          const scripts = [...html.matchAll(/<script[^>]+type=["']module["'][^>]+src=["']([^"']+)["']/gi)].map((m) => m[1]);
+          if (!scripts.length) throw new Error('No module script URL found in deployed index.html');
+          for (const asset of scripts) {
+            const url = new URL(asset, base);
+            const response = await fetch(url, { cache: 'no-store' });
+            const type = response.headers.get('content-type') || '';
+            const body = await response.text();
+            if (!response.ok) throw new Error(`JavaScript asset ${url.pathname} returned HTTP ${response.status}`);
+            if (!/(javascript|ecmascript)/i.test(type) || /^\\s*<!doctype html|^\\s*<html/i.test(body)) {
+              throw new Error(`JavaScript asset ${url.pathname} returned invalid content-type/body: ${type}`);
+            }
+            console.log(`OK ${url.pathname} — ${type}`);
+          }
+          console.log('TEST deployment JavaScript smoke-test: OK');
+          NODE
