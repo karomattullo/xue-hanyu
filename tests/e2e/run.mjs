@@ -71,6 +71,35 @@ await test('wrong password shows an error', async (page) => {
   await page.goto(BASE + '/auth/login'); await page.locator('input[type=email]').fill('admin@test.dev'); await page.locator('input[type=password]').fill('nope-nope-nope');
   await page.locator('form button').click(); await page.getByRole('alert').waitFor(); assert.match(await page.getByRole('alert').innerText(), /Invalid login/);
 });
+await test('signup network failure restores the create-account button', async (page) => {
+  await page.route('**/auth/v1/signup', (route) => route.abort('failed'));
+  await page.goto(BASE + '/auth/register');
+  await page.locator('input[autocomplete=name]').fill('Network Test');
+  await page.locator('input[type=email]').fill('network-signup@test.dev');
+  await page.locator('input[type=password]').fill('LongEnough-123');
+  const button = page.locator('form button');
+  await button.click();
+  await page.getByRole('alert').waitFor();
+  await page.waitForFunction(() => {
+    const b = document.querySelector('form button');
+    return b && !b.disabled;
+  });
+  assert.ok(await button.isEnabled(), 'create-account button must recover after a network failure');
+});
+await test('login network failure restores the login button', async (page) => {
+  await page.route('**/auth/v1/token?grant_type=password', (route) => route.abort('failed'));
+  await page.goto(BASE + '/auth/login');
+  await page.locator('input[type=email]').fill('admin@test.dev');
+  await page.locator('input[type=password]').fill('AdminPass-12345');
+  const button = page.locator('form button');
+  await button.click();
+  await page.getByRole('alert').waitFor();
+  await page.waitForFunction(() => {
+    const b = document.querySelector('form button');
+    return b && !b.disabled;
+  });
+  assert.ok(await button.isEnabled(), 'login button must recover after a network failure');
+});
 await test('free student: courses, locked premium lesson, lesson completion', async (page) => {
   await login(page, 'newstudent@test.dev', 'LongEnough-123'); await page.getByLabel('Language').first().selectOption('tg'); await page.goto(BASE + '/app/courses');
   await page.getByRole('heading', { name: '示范课程' }).waitFor(); assert.ok(await page.getByText('Premium lesson').isVisible());
