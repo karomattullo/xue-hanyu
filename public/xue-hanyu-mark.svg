@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+<defs><linearGradient id="b" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#071b55"/><stop offset=".58" stop-color="#123f9c"/><stop offset="1" stop-color="#1687ec"/></linearGradient><linearGradient id="w" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fff"/><stop offset="1" stop-color="#dcecff"/></linearGradient></defs>
+<rect x="2" y="2" width="124" height="124" rx="29" fill="url(#b)"/>
+<path d="M96 3c-12 18-4 28 12 39 10 7 15 17 18 30" fill="none" stroke="#4b8df2" stroke-opacity=".28" stroke-width="1.2"/>
+<path d="M11 88c14 18 28 25 48 38" fill="none" stroke="#8be5ff" stroke-width="5" stroke-opacity=".8"/>
+<path d="M19 72c12-8 24-8 39 2 4 3 7 8 8 15-12-11-25-14-42-9z" fill="url(#w)"/>
+<path d="M109 72c-12-8-24-8-39 2-4 3-7 8-8 15 12-11 25-14 42-9z" fill="url(#w)"/>
+<path d="M64 87V50" stroke="#fff" stroke-width="3.2" stroke-linecap="round"/>
+<text x="64" y="48" text-anchor="middle" font-family="Noto Sans SC, sans-serif" font-size="39" font-weight="700" fill="#fff">学</text>
+<circle cx="91" cy="36" r="5.5" fill="#f0442d"/><path d="M82 43h16" stroke="#f0442d" stroke-width="3" stroke-linecap="round"/>
+</svg>
