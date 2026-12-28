@@ -83,7 +83,7 @@ export function VideoPage() {
     const chars = words.length ? await unwrap(sb.from<Row[]>('characters').select('*').in('hanzi', words.map(w => w.hanzi)).eq('status', 'published')) : [];
     const exercises = v.lesson_id ? await unwrap(sb.from<Row[]>('exercises').select('*').eq('lesson_id', v.lesson_id).eq('status', 'published').order('created_at')) : [];
     const counts = exercises.length ? await unwrap(sb.from<{exercise_id:string}[]>('questions').select('exercise_id').eq('status','published').in('exercise_id',exercises.map(e=>e.id))) : [];
-    return { v, url, p, external: asset?.external_url as string | null | undefined, words, chars, exercises: exercises.map(e=>({...e, question_count:counts.filter(x=>x.exercise_id===e.id).length})) };
+    return { v, url, p, external: asset?.external_url as string | null | undefined, words, chars, exercises: exercises.map((e): Row => ({...e, question_count:counts.filter(x=>x.exercise_id===e.id).length})) };
   });
   const save = (done = false) => { if (!me || !ref.current) return; sb.from('video_progress').upsert({ user_id: me.profile.id, video_id: id, position_seconds: Math.floor(ref.current.currentTime), completed: done, updated_at: new Date().toISOString() }, { onConflict: 'user_id,video_id' }).then(() => {}); };
   if (q.loading) return <Loading />;
