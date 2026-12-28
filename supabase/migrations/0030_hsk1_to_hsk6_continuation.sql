@@ -118,7 +118,7 @@ begin
         'published','admin_authored') returning id into v_exercise;
     end if;
     for q in select * from jsonb_array_elements(p.questions) loop
-      if not exists(select 1 from public.questions z where z.exercise_id=v_exercise and z.sort_order=(q->>'a')::int+1 and z.prompt->>'text'=q->>'prompt') then
+      if not exists(select 1 from public.questions z where z.exercise_id=v_exercise and z.prompt->'text_i18n'->>'tg'=q->>'prompt') then
         insert into public.questions(exercise_id,lesson_id,skill,type,level_id,difficulty,pool,prompt,options,max_score,sort_order,status,source)
         values(v_exercise,v_lesson,'vocab_grammar','single_choice',v_level,p.lvl,'practice',
           jsonb_build_object('text_i18n',jsonb_build_object('tg',q->>'prompt','ru',q->>'prompt','en',q->>'prompt','zh',q->>'prompt')),
