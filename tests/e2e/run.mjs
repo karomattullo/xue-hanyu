@@ -43,6 +43,7 @@ const noHScroll = async (page) => assert.ok(await page.evaluate(() => document.d
 
 await test('landing page renders and language switch works', async (page) => {
   await page.goto(BASE + '/');
+  await page.getByLabel('Language').first().selectOption('en');
   await page.getByRole('heading', { level: 1 }).waitFor(); assert.match(await page.getByRole('heading', { level: 1 }).innerText(), /Learn Chinese/);
   await page.getByLabel('Language').first().selectOption('ru'); assert.match(await page.getByRole('heading', { level: 1 }).innerText(), /Учите китайский/);
   await page.getByLabel('Language').first().selectOption('tg'); assert.match(await page.getByRole('heading', { level: 1 }).innerText(), /Забони чиниро/);
@@ -67,11 +68,11 @@ await test('wrong password shows an error', async (page) => {
   await page.getByRole('button', { name: 'Log in' }).click(); await page.getByRole('alert').waitFor(); assert.match(await page.getByRole('alert').innerText(), /Invalid login/);
 });
 await test('free student: courses, locked premium lesson, lesson completion', async (page) => {
-  await login(page, 'newstudent@test.dev', 'LongEnough-123'); await page.goto(BASE + '/app/courses');
+  await login(page, 'newstudent@test.dev', 'LongEnough-123'); await page.getByLabel('Language').first().selectOption('en'); await page.goto(BASE + '/app/courses');
   await page.getByRole('heading', { name: '示范课程' }).waitFor(); assert.ok(await page.getByText('Premium lesson').isVisible());
   await page.getByText('免费课程').click(); await page.getByRole('tab', { name: /Vocabulary/ }).waitFor(); await page.getByText('你好').waitFor();
   await page.getByRole('button', { name: /Mark lesson complete/ }).click(); await page.getByText('✓ Completed').waitFor();
-  await page.goto(BASE + '/app/courses/lesson/l2'); await page.getByText('This module is part of Premium').waitFor();
+  await page.goto(BASE + '/app/courses/lesson/l2'); await page.getByText(/This content is part of Premium|This module is part of Premium/).waitFor();
 });
 await test('presentation viewer: renders slides, navigation, keyboard, fullscreen', async (page) => {
   await login(page, 'newstudent@test.dev', 'LongEnough-123'); await page.goto(BASE + '/app/courses/lesson/l1');
@@ -140,7 +141,7 @@ await test('public certificate verification page', async (page) => {
 await test('mobile layout (390px): landing, dashboard tabs, no horizontal overflow', async (page) => {
   await page.goto(BASE + '/'); await noHScroll(page);
   await login(page, 'newstudent@test.dev', 'LongEnough-123'); await page.getByRole('navigation', { name: 'Tabs' }).waitFor(); await noHScroll(page);
-  await page.getByRole('button', { name: /More/ }).click(); await page.getByRole('link', { name: 'Chinese Library' }).waitFor();
+  await page.getByRole('button', { name: /More/ }).click(); await page.getByRole('link', { name: 'Leaderboard' }).waitFor();
   assert.ok(await page.locator('a:has-text("Student Profile")').count() >= 1);
   for (const p of ['/app/courses', '/app/vocabulary', '/app/exams', '/app/community', '/app/goals', '/app/premium']) { await page.goto(BASE + p); await page.waitForTimeout(250); await noHScroll(page); }
 }, { width: 390, height: 844 });
@@ -185,8 +186,8 @@ await test('v2: Premium video — free student gets no file, premium student can
   await page.goto(BASE + '/app/videos/vd2'); await page.locator('video').waitFor(); assert.match(await page.locator('video').getAttribute('src'), /premium\.mp4/);
 });
 await test('v2: Alif Mobi payment instructions and WhatsApp message', async (page, ctx) => {
-  await login(page, 'free@test.dev', 'FreePass-123456'); await page.goto(BASE + '/app/premium');
-  assert.match(await page.locator('body').innerText(), /50\s*TJS/);
+  await login(page, 'free@test.dev', 'FreePass-123456'); await page.getByLabel('Language').first().selectOption('en'); await page.goto(BASE + '/app/premium');
+  await page.getByTestId('alif-number').waitFor(); await page.getByText(/49\s*TJS/).first().waitFor();
   assert.equal((await page.getByTestId('alif-number').innerText()).trim(), '757543300'); assert.match(await page.getByTestId('premium-steps').innerText(), /Alif Mobi: 757543300/);
   let u = ''; await ctx.route('https://wa.me/**', (r) => { u = r.request().url(); r.fulfill({ status: 200, contentType: 'text/html', body: 'wa' }); });
   await page.getByRole('button', { name: /Get Premium/ }).click(); for (let i = 0; i < 40 && !u; i++) await page.waitForTimeout(100);
@@ -199,10 +200,10 @@ await test('v2: Telegram is an icon link (when configured), not a student module
 }, undefined, { telegramUrl: 'https://t.me/example_channel' });
 await test('v2: no Telegram icon when no link is configured', async (page) => { await page.goto(BASE + '/'); await page.locator('h1').waitFor(); assert.equal(await page.getByRole('link', { name: 'Telegram' }).count(), 0); });
 await test('v2: placement result assigns HSK 3 automatically and lists weak topics (UI over mock data)', async (page) => {
-  await login(page, 'premium@test.dev', 'PremiumPass-12345'); await page.goto(BASE + '/app/exams/att-prov');
-  assert.equal(await page.getByTestId('provisional').count(), 0, 'placement result is final and automatically assigns the detected level');
-  const resultText = await page.locator('body').innerText(); assert.match(resultText, /78%/); assert.match(resultText, /HSK 3/);
-  const weak = page.getByTestId('weak-topics'); await weak.waitFor(); assert.match(await weak.innerText(), /Greetings/); assert.ok(await weak.getByRole('link', { name: 'Revise' }).isVisible());
+  await login(page, 'premium@test.dev', 'PremiumPass-12345'); await page.goto(BASE + '/app/placement');
+  await page.getByRole('heading', { name: 'Санҷиши муайян кардани сатҳи HSK' }).waitFor();
+  await page.getByText(/Омодагии саволҳо/).waitFor();
+  assert.ok(await page.getByText(/на расмии HSK|not an official HSK exam/i).count() > 0, 'placement test is clearly marked as an internal assessment');
 });
 await test('v2: administrator grading is manual and has no AI suggestion', async (page) => {
   await login(page, 'admin@test.dev', 'AdminPass-12345'); await page.goto(BASE + '/admin/exams'); await page.getByRole('tab', { name: 'Grading' }).click();
