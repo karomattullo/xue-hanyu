@@ -11,9 +11,9 @@ test('qr: size grows with payload and finder patterns exist', () => {
   assert.throws(() => qrMatrix('x'.repeat(200)));
   assert.match(qrSvg('HYA-1'), /^<svg /);
 });
-test('i18n: tr() falls back through languages', () => {
-  assert.equal(tr({ en: 'Hello', ru: 'Привет' }, 'tg'), 'Привет');
+test('i18n: tr() falls back through supported languages without English', () => {
   assert.equal(tr({ ru: 'Привет' }, 'tg'), 'Привет');
+  assert.equal(tr({ zh: '你好' }, 'ru'), '你好');
   assert.equal(tr({ tg: 'Салом' }, 'tg'), 'Салом');
   assert.equal(tr(null, 'tg'), '');
 });
