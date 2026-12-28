@@ -177,14 +177,14 @@ export function DictionaryPage() {
 
 interface Ch { id: string; hanzi: string; pinyin: string; meaning_i18n: Record<string, string>; radical: string | null; stroke_count: number | null; strokes: string[]; compounds: { hanzi: string; pinyin?: string; meaning?: string }[] }
 
-function StrokeAnimation({ strokes, run }: { strokes: string[]; run: number }) {
+export function StrokeAnimation({ strokes, run }: { strokes: string[]; run: number }) {
   return <svg key={run} viewBox="0 0 1024 1024" className="h-56 w-56 rounded-2xl bg-mist/60" role="img" aria-label="Stroke order">
     <style>{`@keyframes draw{to{stroke-dashoffset:0}}`}</style>
     <path d="M512 0V1024M0 512H1024" stroke="#c9d8ee" strokeWidth="6" strokeDasharray="20 20" />
     {strokes.map((d, i) => <path key={i} d={d} pathLength={1} fill="none" stroke="#123B72" strokeWidth="64" strokeLinecap="round" strokeLinejoin="round"
       style={{ strokeDasharray: 1, strokeDashoffset: 1, animation: `draw .8s ease forwards`, animationDelay: `${i * 0.9}s` }} />)}</svg>;
 }
-function WritingPad({ guide }: { guide: string }) {
+export function WritingPad({ guide }: { guide: string }) {
   const ref = useRef<HTMLCanvasElement>(null); const drawing = useRef(false);
   const pos = (e: RPointerEvent) => { const r = ref.current!.getBoundingClientRect(); return [(e.clientX - r.left) * (ref.current!.width / r.width), (e.clientY - r.top) * (ref.current!.height / r.height)] as const; };
   return <div><div className="relative h-56 w-56"><div className="hanzi pointer-events-none absolute inset-0 grid place-items-center text-[10rem] leading-none text-royal/10">{guide}</div>
