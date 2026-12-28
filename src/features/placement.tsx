@@ -18,7 +18,9 @@ export function PlacementRedirect() {
     const rows = await unwrap(sb.from<{ skill: string }[]>('questions').select('skill').eq('pool', 'placement').eq('status', 'published'));
     return REQUIRED.map((skill) => ({ skill, count: rows.filter((x) => x.skill === skill).length }));
   });
-  const ready = !!q.data && q.data.every((x) => x.count >= 10);\n  const alreadyPlaced = useQuery(['placement-completed', me?.profile.id], () => unwrap(sb.from<{ placement_attempt_id: string | null }>('learning_profiles').select('placement_attempt_id').maybeSingle()));\n  useEffect(() => { if (alreadyPlaced.data?.placement_attempt_id) navigate('/app/path', { replace: true }); }, [alreadyPlaced.data?.placement_attempt_id]);
+  const ready = !!q.data && q.data.every((x) => x.count >= 10);
+  const alreadyPlaced = useQuery(['placement-completed', me?.profile.id], () => unwrap(sb.from<{ placement_attempt_id: string | null }>('learning_profiles').select('placement_attempt_id').maybeSingle()));
+  useEffect(() => { if (alreadyPlaced.data?.placement_attempt_id) navigate('/app/path', { replace: true }); }, [alreadyPlaced.data?.placement_attempt_id]);
   async function start() {
     if (!me || !ready || alreadyPlaced.data?.placement_attempt_id) return;
     setBusy(true);
@@ -28,7 +30,9 @@ export function PlacementRedirect() {
     } catch (e) { toast(errText(e), 'err'); }
     setBusy(false);
   }
-  if (alreadyPlaced.loading) return <Loading />;\n  if (alreadyPlaced.data?.placement_attempt_id) return <Loading />;\n  return <div className="mx-auto max-w-3xl">
+  if (alreadyPlaced.loading) return <Loading />;
+  if (alreadyPlaced.data?.placement_attempt_id) return <Loading />;
+  return <div className="mx-auto max-w-3xl">
     <PageHeader title="Санҷиши муайян кардани сатҳи HSK" sub="Placement Test · 汉语水平分级测试" />
     <Card className="mb-4 space-y-3">
       <div className="hanzi text-4xl text-royal">你好！</div>
