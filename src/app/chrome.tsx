@@ -9,9 +9,9 @@ import { Badge, Button, TelegramLink, cn } from '../components/ui';
 import { useStudyTimer } from '../lib/study-timer';
 
 export const Logo = ({ light, compact }: { light?: boolean; compact?: boolean }) => (
-  <Link to="/" className="flex items-center gap-2 font-semibold" aria-label="Сюэ Ханьюй 学汉语">
-    <span className="hanzi grid h-10 w-10 place-items-center rounded-[14px] bg-[#102344] text-xl font-bold text-white shadow-[0_5px_14px_rgba(16,35,68,.18)]">学<i className="absolute ml-5 -mt-5 h-2 w-2 rounded-full bg-[#4f9bff]" /></span>
-    <span className={cn('tracking-tight', compact && 'hidden sm:inline', light ? 'text-white' : 'text-[#14294b]')}>Сюэ Ханьюй <span className="hanzi text-[#1769ff]">学汉语</span></span>
+  <Link to="/" className="flex items-center gap-2 font-semibold" aria-label="HanYu Academy 汉语">
+    <span className="hanzi grid h-10 w-10 place-items-center rounded-[14px] bg-gradient-to-br from-[#1769ff] to-[#102344] text-xl font-bold text-white shadow-[0_5px_14px_rgba(16,35,68,.18)]">汉</span>
+    <span className={cn('tracking-tight', compact && 'hidden sm:inline', light ? 'text-white' : 'text-[#14294b]')}>HanYu Academy <span className="hanzi text-[#1769ff]">汉语</span></span>
   </Link>
 );
 
@@ -27,7 +27,7 @@ const NAV_GROUPS: { title: string; items: NavItem[] }[] = [
  {title:'nav.group.navigation',items:[{to:'/app',key:'nav.dashboard',icon:'grid'},{to:'/app/path',key:'nav.path',icon:'route'},{to:'/app/courses',key:'nav.courses',icon:'book'}]},
  {title:'nav.group.learning',items:[{to:'/app/vocabulary',key:'nav.vocabulary',icon:'languages'},{to:'/app/grammar',key:'nav.grammar',icon:'braces'},{to:'/app/listening',key:'nav.listening',icon:'headphones'},{to:'/app/speaking',key:'nav.speaking',icon:'mic'},{to:'/app/reading',key:'nav.reading',icon:'book-open'},{to:'/app/writing',key:'nav.writing',icon:'pen'},{to:'/app/characters',key:'nav.characters',icon:'character'},{to:'/app/dictionary',key:'nav.dictionary',icon:'search'}]},
  {title:'nav.group.practice',items:[{to:'/app/exams',key:'nav.exams',icon:'clipboard'},{to:'/app/placement',key:'dash.placement',icon:'clipboard'},{to:'/app/videos',key:'nav.videos',icon:'play'},{to:'/app/rewards',key:'nav.rewards',icon:'sparkles'},{to:'/app/progress',key:'nav.progress',icon:'chart'},{to:'/app/mistakes',key:'nav.mistakes',icon:'clipboard'},{to:'/app/daily-challenge',key:'nav.dailyChallenge',icon:'sparkles'},{to:'/app/completed',key:'nav.completed',icon:'check'}]},
- {title:'nav.group.culture',items:[{to:'/app/library',key:'nav.library',icon:'library'},{to:'/app/culture',key:'nav.culture',icon:'landmark'},{to:'/app/community',key:'nav.community',icon:'users'},{to:'/app/leaderboard',key:'nav.leaderboard',icon:'trophy'}]},
+ {title:'nav.group.culture',items:[{to:'/app/culture',key:'nav.culture',icon:'landmark'},{to:'/app/community',key:'nav.community',icon:'users'},{to:'/app/leaderboard',key:'nav.leaderboard',icon:'trophy'}]},
  {title:'nav.group.personal',items:[{to:'/app/goals',key:'nav.goals',icon:'target'},{to:'/app/calendar',key:'nav.calendar',icon:'calendar'},{to:'/app/weekly-plan',key:'nav.weeklyPlan',icon:'calendar'},{to:'/app/chat',key:'nav.adminChat',icon:'users'},{to:'/app/homework',key:'nav.homework',icon:'clipboard'},{to:'/app/reminders',key:'nav.reminders',icon:'bell'},{to:'/app/stats',key:'nav.stats',icon:'chart'},{to:'/app/profile',key:'nav.profile',icon:'user'},{to:'/app/certificates',key:'nav.certificates',icon:'award'},{to:'/app/achievements',key:'nav.achievements',icon:'award'},{to:'/app/settings',key:'nav.settings',icon:'settings'}]},
 ];
 const NAV = NAV_GROUPS.flatMap((g) => g.items);
@@ -58,11 +58,11 @@ export function StudentShell({ children }: { children: ReactNode }) {
    <Link to="/app/reminders" aria-label="Notifications" className="relative grid h-9 w-9 place-items-center rounded-full text-slate-600 hover:bg-mist"><NavIcon name="bell"/>{!!unread.data&&<span className="absolute right-0 top-0 grid h-4 min-w-4 place-items-center rounded-full bg-cred px-1 text-[10px] text-white">{unread.data}</span>}</Link><TelegramLink/><LangSwitch/>
    {isAdmin&&adminEnabled()&&<Link to="/admin" className="hidden rounded-full bg-mist px-3 py-2 text-xs font-semibold text-royal sm:block">{t('nav.admin')}</Link>}
    <Button variant="ghost" size="sm" onClick={async()=>{await signOut();navigate('/');}}>{t('nav.logout')}</Button></div></header>
-  <div className="mx-auto flex max-w-[1560px] gap-6 px-3 pb-24 pt-5 sm:px-6 lg:px-8 lg:pb-10 lg:pt-7">
-   <aside className="hy-sidebar sticky top-[88px] hidden h-[calc(100vh-108px)] w-[254px] shrink-0 flex-col overflow-hidden rounded-[22px] border border-royal/10 bg-white lg:flex">
-    <div className="border-b border-royal/8 px-4 py-4"><p className="text-[10px] font-bold uppercase tracking-[.18em] text-slate-400">Learning workspace</p><p className="mt-1 text-sm font-semibold text-royal">{t('nav.group.workspace')}</p></div>
+  <div className="mx-auto flex max-w-[1440px] gap-5 px-3 pb-24 pt-5 sm:px-6 lg:px-8 lg:pb-10 lg:pt-6">
+   <aside className="hy-sidebar sticky top-[82px] hidden h-[calc(100vh-100px)] w-[254px] shrink-0 flex-col overflow-hidden rounded-[22px] border border-royal/10 bg-white lg:flex">
+    <div className="border-b border-royal/8 px-4 py-4"><p className="text-[10px] font-bold uppercase tracking-[.18em] text-slate-400">HAN YU ACADEMY · 汉语</p><p className="mt-1 text-sm font-semibold text-royal">{t('nav.group.workspace')}</p></div>
     <nav aria-label="Main" className="min-h-0 flex-1 overflow-y-auto px-3 py-3">{NAV_GROUPS.map(g=><section key={g.title} className="mb-4"><h2 className="mb-2 px-3 text-[10px] font-bold uppercase tracking-[.15em] text-slate-400">{t(g.title)}</h2>{g.items.map(n=>item(n))}</section>)}</nav>
-    <div className="border-t border-royal/8 p-3"><Link to="/app/premium" className="flex items-center gap-3 rounded-xl bg-[#f7f0ed] px-3 py-3 text-sm font-semibold text-[#9f3b31]"><NavIcon name="award"/>{t('nav.premium')}<span className="ml-auto text-xs">49 TJS</span></Link></div>
+    <div className="border-t border-royal/8 p-3"><Link to="/app/premium" className="flex items-center gap-3 rounded-xl bg-[#f7f0ed] px-3 py-3 text-sm font-semibold text-[#9f3b31]"><NavIcon name="award"/>{t('nav.premium')}<span className="ml-auto text-xs">50 TJS</span></Link></div>
    </aside><main className="hy-main min-w-0 flex-1 fade-in">{children}</main>
   </div>
   <nav aria-label="Tabs" className="hy-mobile-tabs fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-royal/10 bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl lg:hidden">{NAV.filter(n=>TABS.includes(n.to)).map(n=>item(n,true))}<button onClick={()=>setMore(true)} className="flex min-h-[74px] flex-col items-center justify-center gap-1 text-[11px] font-medium text-slate-500"><span className="text-xl">•••</span>{t('nav.more')}</button></nav>
