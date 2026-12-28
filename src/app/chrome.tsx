@@ -34,6 +34,7 @@ const NAV_GROUPS: { title: string; items: NavItem[] }[] = [
   {to:'/app/library',key:'nav.library',icon:'book-open'},
   {to:'/app/listening',key:'nav.listening',icon:'headphones'},
   {to:'/app/profile',key:'nav.profile',icon:'user'},
+  {to:'/app/badges',key:'nav.badgeShop',icon:'award'},
   {to:'/app/leaderboard',key:'nav.leaderboard',icon:'trophy'}
  ]}
 ];
