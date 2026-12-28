@@ -14,5 +14,5 @@ export interface Question { id: string; skill: string; type: string; prompt: { t
 export interface Exercise { id: string; lesson_id: string | null; skill: string; level_id: string | null; title_i18n: I18nText; instructions_i18n: I18nText; status: Status; is_demo: boolean }
 export interface Stats { xp_total: number; student_level: number; streak_current: number; streak_longest: number; last_study_day: string | null }
 export interface Settings { ui_language: 'tg' | 'ru' | 'en' | 'zh'; show_pinyin: boolean; daily_goal_minutes: number | null; notify_study: boolean; notify_goals: boolean; notify_vocab: boolean; notify_unfinished: boolean; preferred_study_time: string | null; privacy_leaderboard: boolean; privacy_profile_visible: boolean; privacy_show_badges: boolean; privacy_find_me: boolean }
-export interface Profile { id: string; display_name: string; avatar_path: string | null; bio: string | null; country: string | null }
+export interface Profile { id: string; display_name: string; avatar_path: string | null; bio: string | null; country: string | null; profile_theme?: 'classic' | 'ocean' | 'royal' | 'forest' }
 export type Row = Record<string, any>;
