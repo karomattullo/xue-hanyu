@@ -22,16 +22,25 @@ export function useCapabilities(): Capabilities {
 }
 
 async function loadMe(uid: string): Promise<Me | null> {
-  const [profile, settings, stats, role, state, subs] = await Promise.all([
+  // Only the three identity records are required to enter the learning app.
+  // Entitlements and level metadata are optional: a policy/schema issue in one must not block every student.
+  const [profile, settings, stats] = await Promise.all([
     unwrap(sb.from<Profile>('profiles').select('*').eq('id', uid).maybeSingle()),
     unwrap(sb.from<Settings>('user_settings').select('*').eq('user_id', uid).maybeSingle()),
     unwrap(sb.from<Stats>('user_stats').select('*').eq('user_id', uid).maybeSingle()),
-    unwrap(sb.from<{ role: 'student' | 'super_admin' }>('user_roles').select('role').eq('user_id', uid).maybeSingle()),
-    unwrap(sb.from<{ current_level_id: string }>('student_level_state').select('current_level_id').eq('user_id', uid).maybeSingle()),
-    unwrap(sb.from<{ ends_at: string }[]>('subscriptions').select('ends_at').eq('user_id', uid).eq('status', 'active').gt('ends_at', new Date().toISOString()).order('ends_at', { ascending: false }).limit(1)),
   ]);
   if (!profile || !settings || !stats) return null;
-  const level = state ? await unwrap(sb.from<Level>('hsk_levels').select('*').eq('id', state.current_level_id).maybeSingle()) : null;
+
+  const optional = async <T,>(label: string, request: PromiseLike<{ data: T | null; error: { message: string } | null }>): Promise<T | null> => {
+    try { return await unwrap(request); }
+    catch (error) { console.warn(`HanYu optional profile data unavailable (${label}):`, error); return null; }
+  };
+  const [role, state, subs] = await Promise.all([
+    optional('role', sb.from<{ role: 'student' | 'super_admin' }>('user_roles').select('role').eq('user_id', uid).maybeSingle()),
+    optional('level state', sb.from<{ current_level_id: string }>('student_level_state').select('current_level_id').eq('user_id', uid).maybeSingle()),
+    optional('subscription', sb.from<{ ends_at: string }[]>('subscriptions').select('ends_at').eq('user_id', uid).eq('status', 'active').gt('ends_at', new Date().toISOString()).order('ends_at', { ascending: false }).limit(1)),
+  ]);
+  const level = state ? await optional('level', sb.from<Level>('hsk_levels').select('*').eq('id', state.current_level_id).maybeSingle()) : null;
   return { profile, settings, stats, role: role?.role ?? 'student', level, premiumUntil: subs?.[0]?.ends_at ?? null };
 }
 
