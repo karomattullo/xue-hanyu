@@ -22,10 +22,21 @@ function normalize(j: any): Session | null {
   return { access_token: j.access_token, refresh_token: j.refresh_token, user: j.user,
     expires_at: j.expires_at ?? Math.floor(Date.now() / 1000) + (j.expires_in ?? 3600) };
 }
+// Bound every Supabase network request so a stalled connection cannot leave the app on “Loading…” forever.
+async function fetchWithTimeout(input: RequestInfo | URL, init: RequestInit = {}, timeoutMs = 12000): Promise<Response> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    return await fetch(input, { ...init, signal: init.signal ?? controller.signal });
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 async function raw(path: string, init: RequestInit & { token?: string | null } = {}): Promise<Response> {
   const headers: Record<string, string> = { apikey: config.anonKey, ...(init.headers as Record<string, string> | undefined) };
   headers.Authorization = 'Bearer ' + (init.token ?? session?.access_token ?? config.anonKey);
-  return fetch(config.url + path, { ...init, headers });
+  return fetchWithTimeout(config.url + path, { ...init, headers });
 }
 async function errorOf(r: Response): Promise<SbError> {
   let b: any = null;
@@ -36,7 +47,7 @@ async function fresh(): Promise<string | null> {
   if (!session) return null;
   if (session.expires_at - 30 > Date.now() / 1000) return session.access_token;
   refreshing ??= (async () => {
-    const r = await fetch(config.url + '/auth/v1/token?grant_type=refresh_token', {
+    const r = await fetchWithTimeout(config.url + '/auth/v1/token?grant_type=refresh_token', {
       method: 'POST', headers: { apikey: config.anonKey, 'content-type': 'application/json' },
       body: JSON.stringify({ refresh_token: session!.refresh_token }) });
     if (!r.ok) { save(null); return null; }
