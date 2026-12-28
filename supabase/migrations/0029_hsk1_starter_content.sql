@@ -7,7 +7,6 @@ declare
   v_unit uuid;
   v_lesson uuid;
   v_exercise uuid;
-  v_entry uuid;
 begin
   select id into v_level from public.hsk_levels where level = 1;
   if v_level is null then raise exception 'HSK 1 level is missing'; end if;
@@ -40,13 +39,6 @@ begin
       20,'published','free',1,'admin_authored',now()) returning id into v_lesson;
   end if;
 
-  -- Vocabulary records are linked to both the HSK 1 level and this lesson.
-  for v_entry in
-    select id from public.dictionary_entries where false
-  loop
-    null;
-  end loop;
-
   insert into public.dictionary_entries(hanzi,pinyin,pinyin_plain,tones,translations,pos,examples,source)
   select x.hanzi,x.pinyin,x.pinyin_plain,x.tones,x.translations,x.pos,x.examples,'admin_authored'
   from (values
@@ -54,11 +46,11 @@ begin
     ('好','hǎo','hao',array[3]::smallint[],'{"tg":"хуб; хуб будан","ru":"хороший; хорошо","en":"good; well","zh":"好"}'::jsonb,'adjective','[{"hanzi":"你好。","pinyin":"Nǐ hǎo.","tg":"Салом."}]'::jsonb),
     ('我','wǒ','wo',array[3]::smallint[],'{"tg":"ман","ru":"я","en":"I; me","zh":"我"}'::jsonb,'pronoun','[{"hanzi":"我是学生。","pinyin":"Wǒ shì xuésheng.","tg":"Ман донишҷӯ ҳастам."}]'::jsonb),
     ('是','shì','shi',array[4]::smallint[],'{"tg":"ҳаст; будан","ru":"быть; являться","en":"to be","zh":"是"}'::jsonb,'verb','[{"hanzi":"我是学生。","pinyin":"Wǒ shì xuésheng.","tg":"Ман донишҷӯ ҳастам."}]'::jsonb),
-    ('你们','nǐmen','nimen',array[3,neutral]::smallint[],'{"tg":"шумо (ҷамъ)","ru":"вы (множественное число)","en":"you (plural)","zh":"你们"}'::jsonb,'pronoun','[{"hanzi":"你们好！","pinyin":"Nǐmen hǎo!","tg":"Салом ба шумо!"}]'::jsonb),
+    ('你们','nǐmen','nimen',array[3,0]::smallint[],'{"tg":"шумо (ҷамъ)","ru":"вы (множественное число)","en":"you (plural)","zh":"你们"}'::jsonb,'pronoun','[{"hanzi":"你们好！","pinyin":"Nǐmen hǎo!","tg":"Салом ба шумо!"}]'::jsonb),
     ('他','tā','ta',array[1]::smallint[],'{"tg":"ӯ (мард)","ru":"он (муж.)","en":"he; him","zh":"他"}'::jsonb,'pronoun','[{"hanzi":"他是老师。","pinyin":"Tā shì lǎoshī.","tg":"Ӯ омӯзгор аст."}]'::jsonb),
     ('她','tā','ta',array[1]::smallint[],'{"tg":"ӯ (зан)","ru":"она","en":"she; her","zh":"她"}'::jsonb,'pronoun','[{"hanzi":"她是学生。","pinyin":"Tā shì xuésheng.","tg":"Ӯ донишҷӯ аст."}]'::jsonb),
     ('叫','jiào','jiao',array[4]::smallint[],'{"tg":"ном доштан; номида шудан","ru":"зваться; называть","en":"to be called","zh":"叫"}'::jsonb,'verb','[{"hanzi":"我叫安娜。","pinyin":"Wǒ jiào Ānnà.","tg":"Номи ман Анна аст."}]'::jsonb),
-    ('什么','shénme','shenme',array[2,neutral]::smallint[],'{"tg":"чӣ; чӣ гуна","ru":"что; какой","en":"what","zh":"什么"}'::jsonb,'pronoun','[{"hanzi":"你叫什么名字？","pinyin":"Nǐ jiào shénme míngzi?","tg":"Номи ту чист?"}]'::jsonb),
+    ('什么','shénme','shenme',array[2,0]::smallint[],'{"tg":"чӣ; чӣ гуна","ru":"что; какой","en":"what","zh":"什么"}'::jsonb,'pronoun','[{"hanzi":"你叫什么名字？","pinyin":"Nǐ jiào shénme míngzi?","tg":"Номи ту чист?"}]'::jsonb),
     ('名字','míngzi','mingzi',array[2,neutral]::smallint[],'{"tg":"ном","ru":"имя","en":"name","zh":"名字"}'::jsonb,'noun','[{"hanzi":"我的名字是小明。","pinyin":"Wǒ de míngzi shì Xiǎomíng.","tg":"Номи ман Сяомин аст."}]'::jsonb)
   ) as x(hanzi,pinyin,pinyin_plain,tones,translations,pos,examples)
   where not exists(select 1 from public.dictionary_entries d where d.hanzi=x.hanzi and d.pinyin=x.pinyin and d.source='admin_authored');
@@ -106,7 +98,7 @@ begin
     select * from (values
       (1,'你'::text,'What does 你 mean?','你 чӣ маъно дорад؟','Что означает 你?','A','A','you','I','he','good'),
       (2,'我'::text,'Choose the pinyin for 我.','Pinyin-и 我-ро интихоб кунед.','Выберите пиньинь для 我.','A','A','wǒ','nǐ','tā','shì'),
-      (3,'是'::text,'Complete: 我 ___ 学生。','Ҷойи холиро пур кунед: 我 ___ 学生。','Заполните: 我 ___ 学生。','B','B','是','叫','好','什么'),
+      (3,'是'::text,'Complete: 我 ___ 学生。','Ҷойи холиро пур кунед: 我 ___ 学生。','Заполните: 我 ___ 学生。','A','A','是','叫','好','什么'),
       (4,'你叫什么名字？'::text,'What is being asked?','Ин савол чиро мепурсад؟','Что спрашивают в этом вопросе?','C','C','Where do you live?','How old are you?','What is your name?','Are you a teacher?'),
       (5,'他是老师。'::text,'Choose the correct translation.','Тарҷумаи дурустро интихоб кунед.','Выберите правильный перевод.','A','A','He is a teacher.','I am a student.','She is a teacher.','Hello everyone.'),
       (6,'我叫安娜。'::text,'Choose the correct meaning.','Маънои дурустро интихоб кунед.','Выберите правильное значение.','B','B','What is your name?','My name is Anna.','You are Anna.','Anna is a teacher.'),
