@@ -53,7 +53,7 @@ export function RewardsShopPage() {
   const active = q.data?.unlocks[0];
   return <div><PageHeader title="Rewards Shop" sub="Use XP to temporarily unlock one video lesson." />
     {q.loading ? <Loading /> : q.error ? <ErrorBox message={q.error} /> : <div className="space-y-4">
-      <Card className="flex flex-wrap items-center justify-between gap-3"><div><p className="text-xs uppercase tracking-wide text-slate-500">Available balance</p><p className="text-3xl font-semibold text-royal">{q.data!.balance.toLocaleString()} XP</p></div><div className="text-right text-sm text-slate-600">Video unlock: <b>{q.data!.cost} XP</b><br/>Access duration: <b>{q.data!.hours} hours</b></div></Card>
+      <Card className="flex flex-wrap items-center justify-between gap-3"><div><p className="text-xs uppercase tracking-wide text-slate-500">Available balance</p><p className="text-3xl font-semibold text-royal">{q.data!.balance.toLocaleString()} XP</p></div><div className="text-right text-sm text-slate-600">Default unlock: <b>{q.data!.cost} XP</b><br/>Access duration: <b>{q.data!.hours} hours</b></div></Card>
       {isPremium && <Card><Badge tone="green">Pro active</Badge><p className="mt-2 text-sm text-slate-600">All video lessons are already included in Pro. XP is not required to watch them.</p></Card>}
       {!isPremium && active && <Card><Badge tone="blue">Active reward</Badge><p className="mt-2 text-sm">One video is currently unlocked until {new Date(active.expires_at).toLocaleString()}. A new video can be unlocked after this reward expires.</p><LinkButton className="mt-2" to={'/app/videos/' + active.video_id}>Watch unlocked video</LinkButton></Card>}
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{q.data!.videos.map((v) => {
@@ -64,7 +64,7 @@ export function RewardsShopPage() {
           <div className="mt-auto pt-2">{isPremium || free ? <LinkButton size="sm" to={'/app/videos/' + v.id}>Watch video</LinkButton>
             : current ? <LinkButton size="sm" to={'/app/videos/' + v.id}>Watch · active</LinkButton>
             : active ? <Button size="sm" disabled>Available after current unlock expires</Button>
-            : <Button size="sm" disabled={q.data!.balance < q.data!.cost} onClick={() => unlock(v.id)}>Unlock for {q.data!.cost} XP</Button>}</div>
+            : <Button size="sm" disabled={q.data!.balance < Number(v.xp_unlock_cost ?? q.data!.cost)} onClick={() => unlock(v.id)}>Unlock for {Number(v.xp_unlock_cost ?? q.data!.cost)} XP</Button>}</div>
         </Card>;
       })}</div>
     </div>}
