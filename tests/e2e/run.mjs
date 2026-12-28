@@ -64,7 +64,7 @@ await test('register a student, land on dashboard, log out and back in', async (
   await page.waitForTimeout(150); assert.equal(new URL(page.url()).pathname, '/auth/register', 'short password must be rejected client-side');
   await page.locator('form input[type=password]').fill('LongEnough-123'); await page.locator('form button').click();
   await page.waitForURL('**/app'); await page.getByText('Test Student').first().waitFor();
-  await page.getByRole('button', { name: 'Log out' }).click(); await page.waitForURL(BASE + '/');
+  await page.getByRole('button', { name: /Баромадан|Выйти/ }).click(); await page.waitForURL(BASE + '/');
   await login(page, 'newstudent@test.dev', 'LongEnough-123'); await page.getByText('Test Student').first().waitFor();
 });
 await test('wrong password shows an error', async (page) => {
