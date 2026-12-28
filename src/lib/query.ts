@@ -11,9 +11,14 @@ export function useQuery<T>(deps: unknown[], fn: () => Promise<T>, enabled = tru
     if (!enabled) { setState({ data: null, error: null, loading: false }); return; }
     let alive = true;
     setState((s) => ({ ...s, loading: true, error: null }));
-    fnRef.current().then(
+    let timeoutId: ReturnType<typeof setTimeout> | undefined;
+    const timeout = new Promise<never>((_, reject) => {
+      timeoutId = setTimeout(() => reject(new Error('Request timed out. Please try again.')), 18000);
+    });
+    Promise.race([Promise.resolve().then(() => fnRef.current()), timeout]).then(
       (data) => { if (alive) setState({ data, error: null, loading: false }); },
-      (e: Error) => { if (alive) setState({ data: null, error: e.message || 'Error', loading: false }); });
+      (e: unknown) => { if (alive) setState({ data: null, error: e instanceof Error ? e.message : 'Unable to load data. Please try again.', loading: false }); },
+    ).finally(() => { if (timeoutId) clearTimeout(timeoutId); });
     return () => { alive = false; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [...deps, enabled, tick]);
