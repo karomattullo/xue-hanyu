@@ -19,7 +19,7 @@ export function AdminRewards() {
       ids.length ? unwrap(sb.from<Row[]>('profiles').select('id,display_name').in('id',ids)) : Promise.resolve([]),
       bids.length ? unwrap(sb.from<Row[]>('badges').select('id,code,name_i18n,icon').in('id',bids)) : Promise.resolve([]),
     ]);
-    return { settings, requests: requests.map(x => ({...x, student: profiles.find(p=>p.id===x.user_id)?.display_name, badge: badges.find(b=>b.id===x.badge_id)})) };
+    return { settings, requests: requests.map((x): Row => ({...x, student: profiles.find(p=>p.id===x.user_id)?.display_name, badge: badges.find(b=>b.id===x.badge_id)})) };
   });
   useEffect(() => {
     const row = q.data?.settings.find(x=>x.key==='daily_login.schedule');
