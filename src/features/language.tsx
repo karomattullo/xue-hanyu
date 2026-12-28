@@ -61,11 +61,7 @@ function Browse() {
   const lang = useLang(); const tr_ = useLearningText(); const { me } = useAuth(); const levels = useLevels();
   const [lvl, setLvl] = useState(''); const [text, setText] = useState('');
   const level = lvl || me?.level?.id || '';
-  const q = useQuery([level], async () => ({
-    vocab: await unwrap(sb.from<Vocab[]>('vocabulary_items').select('*').eq('level_id', level).eq('status', 'published').order('hanzi').limit(300)),
-    favs: new Set((await unwrap(sb.from<{ target_id: string }[]>('favorites').select('target_id').eq('target_type', 'vocabulary'))).map((f) => f.target_id)),
-    lists: await unwrap(sb.from<Row[]>('vocab_lists').select('*').order('created_at')),
-  }), !!level);
+  const q = useQuery([level], async () => {\n    const vocab = await unwrap(sb.from<Vocab[]>('vocabulary_items').select('*').eq('level_id', level).eq('status', 'published').order('hanzi').limit(300));\n    const chars = vocab.length ? await unwrap(sb.from<Ch[]>('characters').select('*').in('hanzi', vocab.map(v => v.hanzi)).eq('status', 'published')) : [];\n    return { vocab, chars,\n      favs: new Set((await unwrap(sb.from<{ target_id: string }[]>('favorites').select('target_id').eq('target_type', 'vocabulary'))).map((f) => f.target_id)),\n      lists: await unwrap(sb.from<Row[]>('vocab_lists').select('*').order('created_at')),\n    };\n  }, !!level);
   const filtered = (q.data?.vocab ?? []).filter((v) => !text || v.hanzi.includes(text) || plainPinyin(v.pinyin).includes(plainPinyin(text)) || meaning(v.translations, lang).toLowerCase().includes(text.toLowerCase()));
   async function fav(v: Vocab) {
     const on = q.data?.favs.has(v.id);
@@ -77,10 +73,10 @@ function Browse() {
   return <div><div className="mb-4 flex flex-wrap gap-2"><Select aria-label="Level" value={level} onChange={(e) => setLvl(e.target.value)} className="!w-auto">{levels.data?.map((l) => <option key={l.id} value={l.id}>{tr_(l.name_i18n)}</option>)}</Select>
     <Input placeholder="Filter…" value={text} onChange={(e) => setText(e.target.value)} className="!w-56" /></div>
     {q.loading ? <Loading /> : !filtered.length ? <Empty>No vocabulary published for this level yet.</Empty> :
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">{filtered.map((v) => <Card key={v.id} className="!p-4"><div className="flex justify-between"><div><div className="hanzi text-3xl text-royal">{v.hanzi}</div><div className="text-sm text-royal/70">{v.pinyin}</div></div>
+      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">{filtered.map((v) => { const ch = q.data?.chars.find(c => c.hanzi === v.hanzi); return <Card key={v.id} className="!p-4"><div className="flex justify-between"><div><div className="hanzi text-3xl text-royal">{v.hanzi}</div><div className="text-sm text-royal/70">{v.pinyin}</div></div>
         <div className="flex"><SpeakButton text={v.hanzi} /><button aria-label="Favorite" onClick={() => fav(v)} className="p-1.5">{q.data?.favs.has(v.id) ? '⭐' : '☆'}</button></div></div>
         <p className="mt-1 text-sm">{meaning(v.translations, lang)}</p>
-        <div className="mt-3 flex flex-wrap gap-2"><Button size="sm" variant="secondary" onClick={() => review(v)}>+ Review</Button>
+        <div className="mt-3 flex flex-wrap gap-2"><Button size="sm" variant="secondary" onClick={() => review(v)}>Добавить в карточку</Button>
           {!!q.data?.lists.length && <Select aria-label="Add to list" className="!w-auto !py-1 text-sm" defaultValue="" onChange={(e) => { toList(v, e.target.value); e.target.value = ''; }}><option value="">+ List…</option>{q.data.lists.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}</Select>}</div></Card>)}</div>}</div>;
 }
 
