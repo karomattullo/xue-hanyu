@@ -3,29 +3,63 @@ import { Link, Switch, usePath, type RouteDef } from '../../lib/router';
 import { sb, unwrap } from '../../lib/supabase';
 import { toast, useQuery } from '../../lib/query';
 
-import { useCapabilities, useAuth } from '../../lib/auth';
-import { Badge, Button, Card, Empty, ErrorBox, Input, Loading, LinkButton, NotConfigured, PageHeader, Select, Stat, Table, Tabs, cn } from '../../components/ui';
+import { useAuth } from '../../lib/auth';
+import { Badge, Button, Card, Empty, ErrorBox, Input, Loading, LinkButton, PageHeader, Select, Stat, Table, Tabs, cn } from '../../components/ui';
 import { Logo } from '../../app/chrome';
 import { AdminCrud, R } from './crud';
-import { GradingAdmin, ImportAdmin, PresentationsAdmin } from './content';
+import { GradingAdmin, HomeworkReview, ImportAdmin, PresentationsAdmin } from './content';
+import { AdminRewards } from './rewards';
 import type { Row } from '../../types';
 
 const dt = (s?: string | null) => (s ? new Date(s).toLocaleString() : '–');
 
+function AdminChat() {
+  const [selected, setSelected] = useState(''); const [body, setBody] = useState('');
+  const q = useQuery(['admin-chat-inbox'], async () => {
+    const messages = await unwrap(sb.from<Row[]>('admin_chat_messages').select('*').order('created_at').limit(1000));
+    const ids = [...new Set(messages.map((m) => m.user_id))];
+    const profiles = ids.length ? await unwrap(sb.from<Row[]>('profiles').select('id,display_name').in('id', ids)) : [];
+    return { messages, profiles };
+  });
+  const threads = [...new Set((q.data?.messages ?? []).map((m) => m.user_id))].map((id) => ({
+    id, profile: q.data?.profiles.find((x) => x.id === id),
+    latest: [...(q.data?.messages ?? [])].reverse().find((m) => m.user_id === id),
+  })).sort((x, y) => (y.latest?.created_at ?? '').localeCompare(x.latest?.created_at ?? ''));
+  const activeId = selected || threads[0]?.id || '';
+  const messages = (q.data?.messages ?? []).filter((m) => m.user_id === activeId);
+  async function send() {
+    const message = body.trim(); if (!message || !activeId) return;
+    const r = await sb.rpc('admin_reply_message', { p_user: activeId, p_body: message });
+    if (r.error) toast(r.error.message, 'err'); else { setBody(''); q.reload(); }
+  }
+  return <div><PageHeader title="Direct admin chat" sub="Messages from active Pro students." />
+    {q.loading ? <Loading /> : q.error ? <ErrorBox message={q.error} /> : !threads.length ? <Empty>No messages yet.</Empty> :
+      <div className="grid gap-3 lg:grid-cols-[250px_1fr]"><Card className="space-y-2">{threads.map((t) => <button key={t.id} onClick={() => setSelected(t.id)} className={'w-full rounded-xl p-3 text-left ' + (activeId === t.id ? 'bg-mist ring-1 ring-royal/20' : 'hover:bg-mist/60')}><b className="block truncate text-sm text-royal">{t.profile?.display_name ?? 'Student'}</b><span className="block truncate text-xs text-slate-500">{t.latest?.body ?? ''}</span></button>)}</Card>
+        <Card><div className="max-h-[55vh] space-y-3 overflow-y-auto">{messages.map((m) => <div key={m.id} className={'flex ' + (m.sender_role === 'admin' ? 'justify-end' : 'justify-start')}><div className={'max-w-[85%] rounded-2xl px-4 py-3 ' + (m.sender_role === 'admin' ? 'bg-royal text-white' : 'bg-mist text-ink')}><p className="whitespace-pre-wrap text-sm">{m.body}</p><p className={'mt-1 text-[10px] ' + (m.sender_role === 'admin' ? 'text-white/65' : 'text-slate-400')}>{new Date(m.created_at).toLocaleString()}</p></div></div>)}</div>
+          <div className="mt-4 space-y-2"><textarea value={body} onChange={(e) => setBody(e.target.value)} maxLength={2000} rows={3} placeholder="Reply to student…" className="w-full rounded-xl border border-royal/15 p-3 text-sm outline-none focus:border-royal"/><Button className="w-full" disabled={!body.trim()} onClick={send}>Send reply</Button></div></Card>
+      </div>}
+  </div>;
+}
+
+function HomeworkHub() {
+  const [tab,setTab]=useState('assignments');
+  return <div><Tabs value={tab} onChange={setTab} tabs={[{id:'assignments',label:'Assignments'},{id:'review',label:'Student submissions'}]}/>
+    {tab==='review' ? <HomeworkReview/> : <AdminCrud res={R.homework!}/>}
+  </div>;
+}
 function Dashboard() {
   const q = useQuery(['stats'], async () => ({
     s: await unwrap(sb.rpc<Row>('admin_stats')),
     un: (await sb.from('app_settings').select('key', { count: 'exact', head: true }).eq('is_confirmed', false)).count ?? 0,
     up: (await sb.from('access_policies').select('module', { count: 'exact', head: true }).eq('is_confirmed', false)).count ?? 0,
   }));
-  const caps = useCapabilities();
   if (q.loading) return <Loading />; if (q.error) return <ErrorBox message={q.error} />;
   const s = q.data!.s;
   return <div><PageHeader title="Dashboard" />
-    <div className="grid grid-cols-2 gap-3 lg:grid-cols-4"><Stat label="Students" value={s.students} /><Stat label="Active Premium" value={s.active_premium} /><Stat label="Pending payments" value={s.pending_payments} /><Stat label="Published lessons" value={s.lessons_published} /><Stat label="Exam attempts (7d)" value={s.attempts_last_7d} /><Stat label="AI messages today" value={s.ai_messages_today} /><Stat label="Open reports" value={s.open_reports} /><Stat label="Answers to grade" value={s.ungraded_answers} /></div>
+    <div className="grid grid-cols-2 gap-3 lg:grid-cols-4"><Stat label="Students" value={s.students} /><Stat label="Active Premium" value={s.active_premium} /><Stat label="Pending payments" value={s.pending_payments} /><Stat label="Published lessons" value={s.lessons_published} /><Stat label="Exam attempts (7d)" value={s.attempts_last_7d} /><Stat label="Open reports" value={s.open_reports} /><Stat label="Answers to grade" value={s.ungraded_answers} /></div>
     {(q.data!.un > 0 || q.data!.up > 0) && <Card className="mt-4 bg-cred/5 ring-cred/20"><b className="text-cred">Decisions pending</b><p className="text-sm">{q.data!.un} settings and {q.data!.up} access-policy defaults are placeholders (not confirmed). Review them in <Link to="/admin/settings" className="underline">Settings</Link> before launch.</p></Card>}
     {s.demo_rows > 0 && <Card className="mt-4"><b className="text-royal">DEMO content present</b> <span className="text-sm text-slate-600">({s.demo_rows} rows) — remove it under Content import before launch.</span></Card>}
-    <Card className="mt-4"><h3 className="mb-2 font-semibold text-royal">Integrations</h3><div className="flex flex-wrap gap-2">{([['AI provider', caps.ai], ['Speech analysis', caps.speech], ['PPTX converter', caps.converter], ['Push (FCM)', caps.push]] as const).map(([n, ok]) => <Badge key={n} tone={ok ? 'green' : 'gray'}>{n}: {ok ? 'configured' : 'not configured'}</Badge>)}</div></Card></div>;
+</div>;
 }
 
 function Students() {
@@ -88,15 +122,6 @@ function Analytics() {
     <Card><h3 className="mb-2 font-semibold text-royal">Exams</h3><p className="text-sm">Attempts: <b>{d.att.length}</b> · Final exams graded: <b>{finals.length}</b> · pass rate: <b>{finals.length ? Math.round((finals.filter((a) => a.passed).length * 100) / finals.length) + '%' : '–'}</b></p></Card></div></div>;
 }
 
-function AISettings() {
-  const caps = useCapabilities();
-  const row = (name: string, p?: { configured: boolean; provider: string | null; model: string | null; error: string | null }) => <tr><td className="px-3 py-2 font-medium">{name}</td><td className="px-3 py-2"><Badge tone={p?.configured ? 'green' : 'gray'}>{p?.configured ? 'configured' : 'not configured'}</Badge></td><td className="px-3 py-2">{p?.provider ?? '–'}</td><td className="px-3 py-2 font-mono text-xs">{p?.model ?? '–'}</td><td className="px-3 py-2 text-xs text-cred">{p?.error ?? ''}</td></tr>;
-  return <div><PageHeader title="AI Teacher settings" sub="AI Teacher, Writing and Speaking are Premium-only. Provider credentials are Edge Function secrets — never stored in the database or sent to browsers." />
-    <Table head={['Service', 'Status', 'Provider', 'Model', 'Problem']}>{row('Chat (AI Teacher, writing, goals)', caps.providers?.chat)}{row('Speech recognition (Speaking)', caps.providers?.stt)}{row('Text to speech (correct pronunciation)', caps.providers?.tts)}</Table>
-    {!caps.chat && <div className="mt-4"><NotConfigured what="a chat provider. Set AI_CHAT_PROVIDER (workers-ai | ollama | openai-compatible) and its variables; see supabase/functions/.env.example" /></div>}
-    <Card className="mt-4 space-y-2 text-sm"><h3 className="font-semibold text-royal">Free-tier notes</h3><ul className="list-disc space-y-1 pl-5 text-slate-700"><li>Cloudflare Workers AI free pool: 10,000 Neurons per day for the whole account, reset at 00:00 UTC. Keep the account on the Workers <b>Free</b> plan so usage stops instead of being billed.</li><li>Models change and some require the paid plan: if the status shows a model error, pick another model from the Workers AI catalog.</li><li>Chinese text-to-speech is not guaranteed on Workers AI (MeloTTS was scheduled for removal on 2026-11-20). Use a self-hosted TTS server or the browser voice fallback.</li><li>The platform never switches to a paid service automatically. Daily caps: Settings → <code>ai.global_daily_calls</code>, <code>ai.limit.*</code>.</li></ul><LinkButton to="/admin/settings" variant="secondary">Open settings</LinkButton></Card></div>;
-}
-
 function Paths() {
   const q = useQuery(['paths'], async () => { const ps = await unwrap(sb.from<Row[]>('learning_paths').select('*').order('created_at', { ascending: false }).limit(100)); const pr = ps.length ? await unwrap(sb.from<Row[]>('profiles').select('id,display_name').in('id', [...new Set(ps.map((p) => p.user_id))])) : []; const lp = await unwrap(sb.from<Row[]>('learning_profiles').select('*')); return { ps: ps.map((p): Row => ({ ...p, name: pr.find((x) => x.id === p.user_id)?.display_name })), lp }; });
   return <div><PageHeader title="Learning paths" sub="Paths are generated per student from placement results and progress. Rules (XP, placement accuracy) are configured in Settings." />
@@ -120,31 +145,41 @@ function LanguageHub() {
   const [tab, setTab] = useState('dictionary');
   return <div><Tabs value={tab} onChange={setTab} tabs={[{ id: 'dictionary', label: 'Dictionary' }, { id: 'characters', label: 'Characters' }]} /><AdminCrud key={tab} res={R[tab]!} /></div>;
 }
-function MediaHub() {
+function LibraryHub() {
   const [tab, setTab] = useState('library');
-  return <div><Tabs value={tab} onChange={setTab} tabs={[{ id: 'library', label: 'Library items' }, { id: 'libraryTexts', label: 'Library texts' }, { id: 'culture', label: 'Culture articles' }, { id: 'cultureBodies', label: 'Culture text' }]} /><AdminCrud key={tab} res={R[tab]!} /></div>;
+  return <div><Tabs value={tab} onChange={setTab} tabs={[{ id: 'library', label: 'Books & items' }, { id: 'libraryAssets', label: 'PDF files' }, { id: 'libraryTexts', label: 'Reading texts' }]} /><AdminCrud key={tab} res={R[tab]!} /></div>;
+}
+function MediaHub() {
+  const [tab, setTab] = useState('culture');
+  return <div><Tabs value={tab} onChange={setTab} tabs={[{ id: 'culture', label: 'Culture articles' }, { id: 'cultureBodies', label: 'Culture text' }]} /><AdminCrud key={tab} res={R[tab]!} /></div>;
 }
 
 const NAVA: { to: string; label: string; icon: string }[] = [
-  { to: '/admin', label: 'Dashboard', icon: '📊' }, { to: '/admin/students', label: 'Students', icon: '👥' }, { to: '/admin/courses', label: 'Courses & HSK', icon: '📚' }, { to: '/admin/grammar', label: 'Grammar', icon: '🧩' },
-  { to: '/admin/vocabulary', label: 'Vocabulary', icon: '🔤' }, { to: '/admin/language', label: 'Dictionary & 汉字', icon: '🔍' }, { to: '/admin/videos', label: 'Video lessons', icon: '🎬' }, { to: '/admin/media', label: 'Library & Culture', icon: '🏛️' },
-  { to: '/admin/exams', label: 'Exercises & Exams', icon: '📝' }, { to: '/admin/presentations', label: 'Presentations', icon: '🖼️' }, { to: '/admin/ai', label: 'AI Teacher', icon: '🤖' }, { to: '/admin/paths', label: 'Learning paths', icon: '🧭' },
+  { to: '/admin', label: 'Dashboard', icon: '📊' }, { to: '/admin/students', label: 'Students', icon: '👥' }, { to: '/admin/chat', label: 'Direct chat', icon: '💬' }, { to: '/admin/homework', label: 'Homework', icon: '📘' }, { to: '/admin/courses', label: 'Courses & HSK', icon: '📚' }, { to: '/admin/grammar', label: 'Grammar', icon: '🧩' },
+  { to: '/admin/vocabulary', label: 'Vocabulary', icon: '🔤' }, { to: '/admin/language', label: 'Dictionary & 汉字', icon: '🔍' }, { to: '/admin/videos', label: 'Video lessons', icon: '🎬' }, { to: '/admin/library', label: 'Library', icon: '📖' }, { to: '/admin/media', label: 'Culture', icon: '🏛️' },
+  { to: '/admin/exams', label: 'Exercises & Exams', icon: '📝' }, { to: '/admin/presentations', label: 'Presentations', icon: '🖼️' }, { to: '/admin/paths', label: 'Learning paths', icon: '🧭' },
   { to: '/admin/payments', label: 'Payments', icon: '💳' }, { to: '/admin/subscriptions', label: 'Subscriptions', icon: '⭐' }, { to: '/admin/moderation', label: 'Community', icon: '💬' }, { to: '/admin/analytics', label: 'Analytics', icon: '📈' },
-  { to: '/admin/import', label: 'Content import', icon: '⬆️' }, { to: '/admin/audit', label: 'Audit log', icon: '🧾' }, { to: '/admin/settings', label: 'Settings', icon: '⚙️' },
+  { to: '/admin/import', label: 'Content import', icon: '⬆️' }, { to: '/admin/audit', label: 'Audit log', icon: '🧾' }, { to: '/admin/rewards', label: 'Rewards & Pro', icon: '🎁' }, { to: '/admin/settings', label: 'Settings', icon: '⚙️' },
 ];
 const routes: RouteDef[] = [
-  { path: '/admin', render: () => <Dashboard /> }, { path: '/admin/students', render: () => <Students /> }, { path: '/admin/courses', render: () => <CoursesHub /> },
+  { path: '/admin', render: () => <Dashboard /> }, { path: '/admin/students', render: () => <Students /> }, { path: '/admin/chat', render: () => <AdminChat /> }, { path: '/admin/homework', render: () => <HomeworkHub /> }, { path: '/admin/courses', render: () => <CoursesHub /> },
   { path: '/admin/grammar', render: () => <AdminCrud res={R.grammar!} /> }, { path: '/admin/vocabulary', render: () => <AdminCrud res={R.vocabulary!} /> }, { path: '/admin/language', render: () => <LanguageHub /> },
-  { path: '/admin/videos', render: () => <AdminCrud res={R.videos!} /> }, { path: '/admin/media', render: () => <MediaHub /> }, { path: '/admin/exams', render: () => <ExamsHub /> },
-  { path: '/admin/presentations', render: () => <PresentationsAdmin /> }, { path: '/admin/ai', render: () => <AISettings /> }, { path: '/admin/paths', render: () => <Paths /> },
+  { path: '/admin/videos', render: () => <AdminCrud res={R.videos!} /> }, { path: '/admin/library', render: () => <LibraryHub /> }, { path: '/admin/media', render: () => <MediaHub /> }, { path: '/admin/exams', render: () => <ExamsHub /> },
+  { path: '/admin/presentations', render: () => <PresentationsAdmin /> }, { path: '/admin/paths', render: () => <Paths /> },
   { path: '/admin/payments', render: () => <Payments /> }, { path: '/admin/subscriptions', render: () => <Subscriptions /> }, { path: '/admin/moderation', render: () => <Moderation /> },
-  { path: '/admin/analytics', render: () => <Analytics /> }, { path: '/admin/import', render: () => <ImportAdmin /> }, { path: '/admin/audit', render: () => <Audit /> }, { path: '/admin/settings', render: () => <SettingsHub /> },
+  { path: '/admin/analytics', render: () => <Analytics /> }, { path: '/admin/import', render: () => <ImportAdmin /> }, { path: '/admin/audit', render: () => <Audit /> }, { path: '/admin/rewards', render: () => <AdminRewards /> }, { path: '/admin/settings', render: () => <SettingsHub /> },
 ];
 
 export default function AdminApp() {
   const path = usePath(); const { signOut } = useAuth();
-  return <div className="min-h-screen bg-[#F5F8FD] text-ink"><header className="sticky top-0 z-30 flex items-center justify-between border-b border-royal/10 bg-white/90 px-4 py-3 shadow-[0_5px_24px_-22px_rgba(18,59,114,.5)] backdrop-blur-2xl sm:px-6"><div className="flex items-center gap-3"><Logo /><Badge tone="red">Super Admin</Badge></div><div className="flex gap-2"><LinkButton to="/app" variant="secondary" size="sm">Student view</LinkButton><Button size="sm" variant="ghost" onClick={() => signOut()}>Log out</Button></div></header>
-    <div className="mx-auto flex max-w-[1500px] gap-6 px-3 py-5 sm:px-6 lg:px-8 lg:py-7"><nav aria-label="Admin" className="sticky top-20 hidden h-[calc(100vh-6rem)] w-[258px] shrink-0 overflow-y-auto rounded-[26px] border border-royal/8 bg-white/90 p-3 shadow-[0_16px_44px_-36px_rgba(18,59,114,.4)] lg:block">{NAVA.map((n) => <Link key={n.to} to={n.to} className={cn('mb-1 flex items-center gap-2 rounded-xl px-3 py-2.5 text-[13px] font-medium transition', (n.to === '/admin' ? path === '/admin' : path.startsWith(n.to)) ? 'bg-royal text-white shadow-md shadow-royal/15' : 'text-slate-600 hover:bg-mist hover:text-royal')}><span>{n.icon}</span>{n.label}</Link>)}</nav>
-      <main className="min-w-0 flex-1 rounded-[26px]"><div className="mb-3 lg:hidden"><Select aria-label="Admin section" value={NAVA.find((n) => (n.to === '/admin' ? path === '/admin' : path.startsWith(n.to)))?.to ?? '/admin'} onChange={(e) => { history.pushState(null, '', e.target.value); window.dispatchEvent(new Event('hy:nav')); }}>{NAVA.map((n) => <option key={n.to} value={n.to}>{n.label}</option>)}</Select></div>
-        <Switch routes={routes} fallback={<Empty>Not found</Empty>} /></main></div></div>;
+  const groups = [
+    { title: 'Overview', items: NAVA.slice(0, 3) },
+    { title: 'Learning content', items: NAVA.slice(3, 13) },
+    { title: 'Students & revenue', items: NAVA.slice(13, 16) },
+    { title: 'Reports & system', items: NAVA.slice(16) },
+  ];
+  const active = NAVA.find((n) => (n.to === '/admin' ? path === '/admin' : path.startsWith(n.to)));
+  return <div className="hy-app hy-premium-refresh min-h-screen bg-[#f4f7fc] text-ink"><header className="hy-topbar sticky top-0 z-30 flex items-center justify-between gap-3 px-3 py-3 sm:px-6"><div className="flex min-w-0 items-center gap-3"><Logo compact/><span className="hidden rounded-full bg-[#edf4ff] px-3 py-1.5 text-xs font-semibold text-royal sm:inline-flex">Admin workspace</span><Badge tone="red">Super Admin</Badge></div><div className="flex shrink-0 items-center gap-2"><LinkButton to="/app" variant="secondary" size="sm">Student view</LinkButton><Button size="sm" variant="ghost" onClick={() => signOut()}>Log out</Button></div></header>
+    <div className="mx-auto flex max-w-[1500px] gap-5 px-3 py-5 sm:px-6 lg:px-8 lg:py-6"><aside aria-label="Admin" className="hy-sidebar sticky top-[82px] hidden h-[calc(100vh-100px)] w-[260px] shrink-0 flex-col overflow-y-auto rounded-[22px] border border-royal/10 bg-white p-3 lg:flex"><div className="mb-3 rounded-2xl bg-[#f0f5ff] p-4"><p className="text-[10px] font-bold uppercase tracking-[.18em] text-slate-400">XUE HANYU · 汉语</p><p className="mt-1 text-sm font-semibold text-royal">Administration</p><p className="mt-1 text-xs text-slate-500">Manage learning platform</p></div>{groups.map((g) => <section key={g.title} className="mb-4"><h2 className="mb-2 px-3 text-[10px] font-bold uppercase tracking-[.15em] text-slate-400">{g.title}</h2>{g.items.map((n) => <Link key={n.to} to={n.to} aria-current={active?.to===n.to?'page':undefined} className={cn('mb-1 flex items-center gap-3 rounded-xl px-3 py-2.5 text-[13px] font-medium transition-all', (n.to === '/admin' ? path === '/admin' : path.startsWith(n.to)) ? 'bg-royal text-white shadow-lg shadow-royal/15' : 'text-slate-600 hover:bg-[#edf3fb] hover:text-royal')}><span className="grid h-6 w-6 shrink-0 place-items-center rounded-lg bg-black/5 text-sm">{n.icon}</span>{n.label}</Link>)}</section>)}</aside>
+      <main className="hy-main min-w-0 flex-1"><div className="mb-4 flex items-center justify-between rounded-2xl border border-royal/10 bg-white px-4 py-3 shadow-sm"><div><p className="text-[10px] font-bold uppercase tracking-[.16em] text-slate-400">Admin panel</p><p className="text-sm font-semibold text-royal">{active?.label ?? 'Administration'}</p></div><div className="lg:hidden"><Select aria-label="Admin section" value={active?.to ?? '/admin'} onChange={(e) => { history.pushState(null, '', e.target.value); window.dispatchEvent(new Event('hy:nav')); }}>{NAVA.map((n) => <option key={n.to} value={n.to}>{n.label}</option>)}</Select></div></div><Switch routes={routes} fallback={<Empty>Not found</Empty>} /></main></div></div>;
 }

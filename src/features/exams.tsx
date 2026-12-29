@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { sb, unwrap } from '../lib/supabase';
-import { errText, fnError, toast, useQuery } from '../lib/query';
+import { errText, toast, useQuery } from '../lib/query';
 import { learningText as tr, useT, useLearningText as useTr } from '../lib/i18n';
-import { useAuth, useCapabilities } from '../lib/auth';
+import { useAuth } from '../lib/auth';
 import { navigate, useParams } from '../lib/router';
 import { Badge, Button, Card, Empty, ErrorBox, Loading, LinkButton, PageHeader, Table } from '../components/ui';
 import { useLevels } from './learn';
@@ -19,10 +19,16 @@ interface Attempt { id: string; exam_type: string; level_id: string | null; stat
 
 export function ExamsPage() {
   const t = useT(); const tr_ = useTr(); const { me } = useAuth(); const levels = useLevels(); const [busy, setBusy] = useState('');
-  const q = useQuery([me?.profile.id], async () => ({
-    attempts: await unwrap(sb.from<Attempt[]>('exam_attempts').select('*').order('started_at', { ascending: false }).limit(50)),
-    bps: await unwrap(sb.from<Row[]>('exam_blueprints').select('id,exam_type,level_id,title,duration_minutes').eq('status', 'published')),
-  }));
+  const q = useQuery([me?.profile.id, me?.level?.id], async () => {
+    const videos = me?.level?.id ? await unwrap(sb.from<Row[]>('video_lessons').select('id').eq('level_id', me.level.id).eq('status', 'published')) : [];
+    const videoProgress = videos.length ? await unwrap(sb.from<Row[]>('video_progress').select('video_id,completed').in('video_id', videos.map(v => v.id))) : [];
+    return {
+      attempts: await unwrap(sb.from<Attempt[]>('exam_attempts').select('*').order('started_at', { ascending: false }).limit(50)),
+      bps: await unwrap(sb.from<Row[]>('exam_blueprints').select('id,exam_type,level_id,title,duration_minutes').eq('status', 'published')),
+      placementQuestions: await unwrap(sb.from<Row[]>('questions').select('skill').eq('pool', 'placement').eq('status', 'published')),
+      videos, videoProgress,
+    };
+  });
   async function start(type: string, level: string | null) {
     setBusy(type + level);
     try { const id = await unwrap(sb.rpc<string>('start_exam_attempt', { p_type: type, p_level: level })); navigate(`/app/exams/${id}`); }
@@ -30,14 +36,19 @@ export function ExamsPage() {
   }
   const active = q.data?.attempts.find((a) => a.status === 'in_progress');
   const hasBp = (type: string, lvl: string | null) => q.data?.bps.some((b) => b.exam_type === type && (b.level_id ?? null) === lvl);
+  const placementReady = ['listening', 'reading', 'writing', 'vocab_grammar'].every((skill) => (q.data?.placementQuestions.filter((x) => x.skill === skill).length ?? 0) >= 10);
+  const completedVideoIds = new Set((q.data?.videoProgress ?? []).filter(v => v.completed).map(v => v.video_id));
+  const finalVideosReady = (q.data?.videos ?? []).every(v => completedVideoIds.has(v.id));
   return <div><PageHeader title={t('nav.exams')} sub={t('exam.internal')} />
     {active && <Card className="mb-4 flex items-center justify-between bg-mist"><span>You have an exam in progress ({active.exam_type}).</span><LinkButton to={`/app/exams/${active.id}`}>Continue</LinkButton></Card>}
     {q.loading ? <Loading /> : q.error ? <ErrorBox message={q.error} /> : <div className="grid gap-4 md:grid-cols-2">
-      <Card><h2 className="font-semibold text-royal">Placement test</h2><p className="my-2 text-sm text-slate-600">40 questions: 10 listening, 10 reading, 10 writing, 10 vocabulary &amp; grammar. Adaptive difficulty. It <b>recommends</b> a starting point and personalises your path — it does not unlock levels.</p>
-        <Button disabled={!!busy || !!active} onClick={() => start('placement', null)}>{t('common.start')}</Button></Card>
+      <Card><h2 className="font-semibold text-royal">Placement test</h2><p className="my-2 text-sm text-slate-600">Adaptive questions across Listening, Reading, Writing, Vocabulary and Grammar. The result automatically sets and opens your HSK starting level.</p>
+        <Button disabled={!!busy || !!active || !placementReady} onClick={() => start('placement', null)}>{t('common.start')}</Button>
+        {!placementReady && <p className="mt-2 text-xs text-cred">Placement test unavailable: the administrator must publish at least 10 questions for each skill (listening, reading, writing and vocabulary &amp; grammar).</p>}</Card>
       <Card><h2 className="font-semibold text-royal">Final exam — {me?.level ? tr_(me.level.name_i18n) : ''}</h2><p className="my-2 text-sm text-slate-600">Mandatory to unlock the next level. Pass mark 70%. One attempt per day. Premium does not bypass it.</p>
-        <Button disabled={!!busy || !!active || !me?.level} onClick={() => start('final', me!.level!.id)}>{t('common.start')}</Button>
-        {me?.level && !hasBp('final', me.level.id) && <p className="mt-2 text-xs text-cred">This exam has not been configured by the administrator yet.</p>}</Card>
+        <Button disabled={!!busy || !!active || !me?.level || !finalVideosReady} onClick={() => start('final', me!.level!.id)}>{t('common.start')}</Button>
+        {me?.level && !hasBp('final', me.level.id) && <p className="mt-2 text-xs text-cred">This exam has not been configured by the administrator yet.</p>}
+        {!finalVideosReady && <p className="mt-2 text-xs text-cred">Супоридани имтиҳони ниҳоӣ баъди анҷоми ҳамаи видеоҳои сатҳи шумо дастрас мешавад.</p>}</Card>
       <Card className="md:col-span-2"><h2 className="font-semibold text-royal">HSK mock exams &amp; progress tests</h2><div className="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">{levels.data?.filter((l) => me?.level && l.level <= me.level.level).map((l) => <div key={l.id} className="flex items-center justify-between rounded-xl bg-mist/60 p-2.5"><span className="text-sm font-medium">{tr_(l.name_i18n)}</span>
         <span className="flex gap-1"><Button size="sm" variant="secondary" disabled={!!busy || !!active || !hasBp('mock', l.id)} onClick={() => start('mock', l.id)}>Mock</Button><Button size="sm" variant="secondary" disabled={!!busy || !!active || !hasBp('progress', l.id)} onClick={() => start('progress', l.id)}>Progress</Button></span></div>)}</div>
         <p className="mt-2 text-xs text-slate-500">Buttons are enabled when the administrator has published a blueprint for that exam.</p></Card></div>}
@@ -100,28 +111,29 @@ export function ExamAttemptPage() {
 }
 
 export function ExamResult({ id }: { id: string }) {
-  const t = useT(); const { isPremium } = useAuth(); const caps = useCapabilities(); const [advice, setAdvice] = useState(''); const [busy, setBusy] = useState(false);
+  const t = useT();
   const q = useQuery([id], () => unwrap(sb.rpc<{ attempt: Attempt; items: { question: Question; section: string; answer: unknown; is_correct: boolean | null; score: number | null; max_score: number | null; feedback: string | null; correct: unknown; explanation: Record<string, string> | null }[] }>('get_attempt_review', { p_attempt: id })));
   const lessons = useQuery([id, q.data?.attempt.weak_topics?.length], async () => { const ids = (q.data?.attempt.weak_topics ?? []).map((w) => w.lesson_id).filter(Boolean) as string[]; return ids.length ? unwrap(sb.from<Row[]>('lessons').select('id,title_i18n').in('id', ids)) : []; }, !!q.data);
   if (q.loading) return <Loading />;
   if (q.error || !q.data) return <div className="mx-auto max-w-xl"><Card className="text-center"><h2 className="text-lg font-semibold text-royal">Submitted</h2><p className="my-2 text-slate-600">Your writing and speaking answers are waiting for grading. The result will appear in your exam history once they are graded.</p><LinkButton to="/app/exams">{t('nav.exams')}</LinkButton></Card></div>;
   const a = q.data.attempt; const wrong = q.data.items.filter((i) => i.is_correct === false); const pending = q.data.items.filter((i) => i.score === null);
-  const aiPending = pending.some((i) => i.question.type === 'free_writing');
-  async function aiEvaluate() { setBusy(true); const r = await sb.functions.invoke('ai', { task: 'grade_attempt', attempt_id: id }); setBusy(false); if (r.error) toast(fnError(r.error), 'err'); else { toast('AI suggestions saved for the administrator'); q.reload(); } }
-  async function aiRevision() { setBusy(true); const r = await sb.functions.invoke<{ advice: string }>('ai', { task: 'revision', attempt_id: id }); setBusy(false); if (r.error) toast(fnError(r.error), 'err'); else setAdvice(r.data!.advice); }
-  return <div className="mx-auto max-w-3xl"><PageHeader title="Result" sub={t('exam.internal')} />
-    {a.provisional && <div className="mb-4" role="status" data-testid="provisional"><ErrorBox message={`Provisional result: ${a.pending_manual ?? pending.length} writing/speaking answer(s) are not graded yet. Scores and the recommended level will update when they are graded.`} /></div>}
-    <Card className="mb-4 text-center"><div className="text-5xl font-semibold text-royal">{a.score_percent}%</div>
-      {a.passed === true && <p className="mt-2 text-lg text-emerald-700">✅ Passed — next level unlocked</p>}{a.passed === false && <p className="mt-2 text-lg text-cred">Not passed (70% required for a final exam). You can try again tomorrow.</p>}
-      {a.estimated_level && <div className="mt-2"><p className="text-lg">Recommended level: <b>HSK {a.estimated_level}</b>{a.provisional ? ' (provisional)' : ''}</p><p className="mx-auto mt-1 max-w-md text-xs text-slate-600">{t('recommended.note')}</p></div>}
-      {a.score_by_skill && <div className="mt-4 flex flex-wrap justify-center gap-2">{Object.entries(a.score_by_skill).map(([k, v]) => <Badge key={k}>{k}: {v}%</Badge>)}{aiPending && <Badge tone="gray">writing: pending</Badge>}</div>}</Card>
-    {pending.length > 0 && <Card className="mb-4"><h3 className="font-semibold text-royal">Waiting for grading ({pending.length})</h3><p className="text-sm text-slate-600">The administrator grades writing and speaking with a rubric (grammar, vocabulary, sentence structure, relevance).</p>
-      {aiPending && (isPremium ? (caps.chat ? <Button className="mt-2" variant="secondary" size="sm" disabled={busy} onClick={aiEvaluate}>🤖 Ask AI for a writing evaluation (suggestion)</Button> : <p className="mt-2 text-xs text-slate-500">{t('ai.unavailable')} No AI provider is configured.</p>) : <p className="mt-2 text-xs text-slate-500">AI writing evaluation is a Premium feature.</p>)}</Card>}
+  return <div className="mx-auto max-w-3xl">
+    <PageHeader title="Result" sub={t('exam.internal')} />
+    {a.provisional && <div className="mb-4" role="status" data-testid="provisional"><ErrorBox message={`Provisional result: ${a.pending_manual ?? pending.length} writing/speaking answer(s) are not graded yet. The result will update after administrator review.`} /></div>}
+    <Card className="mb-4 text-center">
+      <div className="text-5xl font-semibold text-royal">{a.score_percent}%</div>
+      {a.passed === true && <p className="mt-2 text-lg text-emerald-700">✅ Passed — next level unlocked</p>}
+      {a.passed === false && <p className="mt-2 text-lg text-cred">Not passed (70% required for a final exam). You can try again tomorrow.</p>}
+      {a.estimated_level && <div className="mt-2"><p className="text-lg">{a.exam_type === 'placement' ? 'Your HSK level — unlocked:' : 'Recommended level:'} <b>HSK {a.estimated_level}</b>{a.provisional ? ' (provisional)' : ''}</p><p className="mx-auto mt-1 max-w-md text-xs text-slate-600">{t('recommended.note')}</p></div>}
+      {a.score_by_skill && <div className="mt-4 flex flex-wrap justify-center gap-2">{Object.entries(a.score_by_skill).map(([k, v]) => <Badge key={k}>{k}: {v}%</Badge>)}</div>}
+    </Card>
+    {pending.length > 0 && <Card className="mb-4"><h3 className="font-semibold text-royal">Waiting for administrator review ({pending.length})</h3><p className="text-sm text-slate-600">Writing and speaking responses are reviewed by an administrator using the published rubric. No automated evaluation is used.</p></Card>}
     {!!a.weak_topics?.length && <Card className="mb-4" data-testid="weak-topics"><h3 className="font-semibold text-royal">Weak topics to revise</h3><p className="mb-2 text-xs text-slate-500">Detected from your wrong answers (rule-based).</p>
       <ul className="space-y-1 text-sm">{a.weak_topics.map((w, i) => { const l = lessons.data?.find((x) => x.id === w.lesson_id); return <li key={i} className="flex justify-between"><span>{w.topic ?? (l ? tr(l.title_i18n as never) : w.section)} <Badge tone="gray">{w.section}</Badge></span>{w.lesson_id ? <LinkButton size="sm" variant="ghost" to={`/app/courses/lesson/${w.lesson_id}`}>Revise</LinkButton> : <span>{w.wrong} wrong</span>}</li>; })}</ul>
-      {isPremium && caps.chat && <Button className="mt-2" size="sm" variant="secondary" disabled={busy} onClick={aiRevision}>🤖 AI revision advice</Button>}{advice && <p className="mt-2 whitespace-pre-wrap text-sm">{advice}</p>}</Card>}
+    </Card>}
     <h2 className="mb-2 font-semibold text-royal">Wrong-answer analysis ({wrong.length})</h2>
     {!wrong.length ? <Empty>No wrong answers 🎉</Empty> : <div className="space-y-3">{wrong.map((w, i) => <Card key={i} className="!p-4"><Badge tone="gray">{w.section}</Badge><p className="hanzi mt-1 text-xl">{w.question.prompt.hanzi ?? tr(w.question.prompt.text_i18n as never)}</p>
       <p className="mt-1 text-sm">Your answer: <b>{JSON.stringify(w.answer)}</b></p>{w.correct != null && <p className="text-sm">Correct: <b>{JSON.stringify((w.correct as Row | null)?.answer ?? (w.correct as Row | null)?.answers)}</b></p>}{w.feedback && <p className="mt-1 text-sm text-slate-600">{w.feedback}</p>}{w.explanation && <p className="mt-1 text-sm text-slate-600">{tr(w.explanation as never)}</p>}</Card>)}</div>}
-    <div className="mt-6 flex gap-2"><LinkButton to="/app/exams">{t('nav.exams')}</LinkButton><LinkButton variant="secondary" to="/app/courses">{t('nav.courses')}</LinkButton></div></div>;
+    <div className="mt-6 flex gap-2"><LinkButton to="/app/exams">{t('nav.exams')}</LinkButton><LinkButton variant="secondary" to="/app/courses">{t('nav.courses')}</LinkButton></div>
+  </div>;
 }

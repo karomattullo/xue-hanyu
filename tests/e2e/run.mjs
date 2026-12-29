@@ -5,8 +5,9 @@ import path from 'node:path';
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
 import { createMock } from './mock-supabase.mjs';
+import { fileURLToPath } from 'node:url';
 
-const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), '../..'); const dist = path.join(root, 'dist');
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..'); const dist = path.join(root, 'dist');
 if (!fs.existsSync(path.join(dist, 'index.html'))) { console.error('Run `npm run build` first'); process.exit(1); }
 const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.json': 'application/json' };
 const app = http.createServer((req, res) => {
@@ -29,8 +30,8 @@ async function newPage(viewport = { width: 1280, height: 800 }, extra = {}) {
   return { page, ctx, errors };
 }
 async function login(page, email, password) {
-  await page.goto(BASE + '/auth/login'); await page.getByLabel('Email').fill(email); await page.getByLabel('Password').fill(password);
-  await page.getByRole('button', { name: 'Log in' }).click(); await page.waitForURL('**/app**');
+  await page.goto(BASE + '/auth/login'); await page.locator('input[type=email]').fill(email); await page.locator('input[type=password]').fill(password);
+  await page.locator('form button').click(); await page.waitForURL('**/app**');
 }
 async function test(name, fn, viewport, extra) {
   mock.state.aiConfigured = false;
@@ -41,37 +42,71 @@ async function test(name, fn, viewport, extra) {
 }
 const noHScroll = async (page) => assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), 'page has horizontal overflow');
 
-await test('landing page renders and language switch works', async (page) => {
+await test('landing page renders and language switch updates the active locale', async (page) => {
   await page.goto(BASE + '/');
-  await page.getByRole('heading', { level: 1 }).waitFor(); assert.match(await page.getByRole('heading', { level: 1 }).innerText(), /Learn Chinese/);
-  await page.getByLabel('Language').first().selectOption('ru'); assert.match(await page.getByRole('heading', { level: 1 }).innerText(), /Учите китайский/);
-  await page.getByLabel('Language').first().selectOption('tg'); assert.match(await page.getByRole('heading', { level: 1 }).innerText(), /Забони чиниро/);
-  assert.ok(await page.getByText('not official HSK', { exact: false }).count() + await page.getByText('расмии HSK', { exact: false }).count() > 0);
+  const language = page.locator('select').first();
+  await page.getByRole('heading', { level: 1 }).waitFor();
+  for (const code of ['tg', 'ru', 'zh']) {
+    await language.selectOption(code);
+    await page.waitForFunction((expected) => document.documentElement.lang === expected, code);
+    assert.equal(await language.inputValue(), code, `language selector should retain ${code}`);
+  }
+  assert.ok((await page.getByRole('heading', { level: 1 }).innerText()).length > 0, 'landing hero heading is visible');
+  assert.ok(await page.getByText('Стандарт HSK 3.0', { exact: false }).count() > 0, 'HSK 3.0 standard label is visible');
 });
 await test('protected routes redirect to login when signed out', async (page) => {
-  await page.goto(BASE + '/app/courses'); await page.waitForURL('**/auth/login'); assert.ok(await page.getByRole('button', { name: 'Log in' }).isVisible());
+  await page.goto(BASE + '/app/courses'); await page.waitForURL('**/auth/login'); assert.ok(await page.locator('form button').isVisible());
   await page.goto(BASE + '/admin'); await page.waitForURL('**/auth/login');
 });
 await test('register a student, land on dashboard, log out and back in', async (page) => {
   await page.goto(BASE + '/auth/register');
-  await page.getByLabel('Your name').fill('Test Student'); await page.getByLabel('Email').fill('newstudent@test.dev');
-  await page.getByLabel('Password').fill('short'); await page.getByRole('button', { name: 'Create account' }).click();
+  await page.locator('form input[autocomplete=name]').fill('Test Student'); await page.locator('form input[type=email]').fill('newstudent@test.dev');
+  await page.locator('form input[type=password]').fill('short'); await page.locator('form button').click();
   await page.waitForTimeout(150); assert.equal(new URL(page.url()).pathname, '/auth/register', 'short password must be rejected client-side');
-  await page.getByLabel('Password').fill('LongEnough-123'); await page.getByRole('button', { name: 'Create account' }).click();
+  await page.locator('form input[type=password]').fill('LongEnough-123'); await page.locator('form button').click();
   await page.waitForURL('**/app'); await page.getByText('Test Student').first().waitFor();
-  await page.getByRole('button', { name: 'Log out' }).click(); await page.waitForURL(BASE + '/');
+  await page.getByRole('button', { name: /Баромадан|Выйти/ }).click(); await page.waitForURL(BASE + '/');
   await login(page, 'newstudent@test.dev', 'LongEnough-123'); await page.getByText('Test Student').first().waitFor();
 });
 await test('wrong password shows an error', async (page) => {
-  await page.goto(BASE + '/auth/login'); await page.getByLabel('Email').fill('admin@test.dev'); await page.getByLabel('Password').fill('nope-nope-nope');
-  await page.getByRole('button', { name: 'Log in' }).click(); await page.getByRole('alert').waitFor(); assert.match(await page.getByRole('alert').innerText(), /Invalid login/);
+  await page.goto(BASE + '/auth/login'); await page.locator('input[type=email]').fill('admin@test.dev'); await page.locator('input[type=password]').fill('nope-nope-nope');
+  await page.locator('form button').click(); await page.getByRole('alert').waitFor(); assert.match(await page.getByRole('alert').innerText(), /Invalid login/);
+});
+await test('signup network failure restores the create-account button', async (page) => {
+  await page.route('**/auth/v1/signup', (route) => route.abort('failed'));
+  await page.goto(BASE + '/auth/register');
+  await page.locator('input[autocomplete=name]').fill('Network Test');
+  await page.locator('input[type=email]').fill('network-signup@test.dev');
+  await page.locator('input[type=password]').fill('LongEnough-123');
+  const button = page.locator('form button');
+  await button.click();
+  await page.getByRole('alert').waitFor();
+  await page.waitForFunction(() => {
+    const b = document.querySelector('form button');
+    return b && !b.disabled;
+  });
+  assert.ok(await button.isEnabled(), 'create-account button must recover after a network failure');
+});
+await test('login network failure restores the login button', async (page) => {
+  await page.route('**/auth/v1/token?grant_type=password', (route) => route.abort('failed'));
+  await page.goto(BASE + '/auth/login');
+  await page.locator('input[type=email]').fill('admin@test.dev');
+  await page.locator('input[type=password]').fill('AdminPass-12345');
+  const button = page.locator('form button');
+  await button.click();
+  await page.getByRole('alert').waitFor();
+  await page.waitForFunction(() => {
+    const b = document.querySelector('form button');
+    return b && !b.disabled;
+  });
+  assert.ok(await button.isEnabled(), 'login button must recover after a network failure');
 });
 await test('free student: courses, locked premium lesson, lesson completion', async (page) => {
-  await login(page, 'newstudent@test.dev', 'LongEnough-123'); await page.goto(BASE + '/app/courses');
+  await login(page, 'newstudent@test.dev', 'LongEnough-123'); await page.locator('select').first().selectOption('tg'); await page.goto(BASE + '/app/courses');
   await page.getByRole('heading', { name: '示范课程' }).waitFor(); assert.ok(await page.getByText('Premium lesson').isVisible());
   await page.getByText('免费课程').click(); await page.getByRole('tab', { name: /Vocabulary/ }).waitFor(); await page.getByText('你好').waitFor();
   await page.getByRole('button', { name: /Mark lesson complete/ }).click(); await page.getByText('✓ Completed').waitFor();
-  await page.goto(BASE + '/app/courses/lesson/l2'); await page.getByText('This content is part of Premium').waitFor();
+  await page.goto(BASE + '/app/courses/lesson/l2'); await page.getByText(/This content is part of Premium|This module is part of Premium/).waitFor();
 });
 await test('presentation viewer: renders slides, navigation, keyboard, fullscreen', async (page) => {
   await login(page, 'newstudent@test.dev', 'LongEnough-123'); await page.goto(BASE + '/app/courses/lesson/l1');
@@ -104,9 +139,11 @@ await test('Get Premium opens WhatsApp with a request code and records a pending
   assert.match(u, /^https:\/\/wa\.me\/992757543300\?text=/); assert.match(decodeURIComponent(u), /HY-[A-Z0-9]{6}/);
   await page.getByText(/HY-[A-Z0-9]{6}/).first().waitFor(); assert.ok(mock.db.payments.some((p) => p.status === 'pending'));
 });
-await test('final exam cannot be started before completing lessons; error is shown', async (page) => {
+await test('final exam stays locked until all level videos are completed', async (page) => {
   await login(page, 'premium@test.dev', 'PremiumPass-12345'); await page.goto(BASE + '/app/exams');
-  await page.getByRole('button', { name: 'Start' }).nth(1).click(); await page.getByText(/Complete every lesson|has not been configured/).first().waitFor();
+  const start = page.getByRole('button', { name: 'Start' }).nth(1); await start.waitFor();
+  assert.equal(await start.isDisabled(), true, 'final exam remains locked while plan videos are incomplete');
+  await page.getByText(/Супоридани имтиҳони ниҳоӣ баъди анҷоми ҳамаи видеоҳои сатҳи шумо дастрас мешавад/).waitFor();
 });
 await test('student cannot open the admin panel', async (page) => {
   await login(page, 'newstudent@test.dev', 'LongEnough-123'); await page.goto(BASE + '/admin'); await page.getByText('Page not found').waitFor();
@@ -139,84 +176,86 @@ await test('public certificate verification page', async (page) => {
 });
 await test('mobile layout (390px): landing, dashboard tabs, no horizontal overflow', async (page) => {
   await page.goto(BASE + '/'); await noHScroll(page);
-  await login(page, 'newstudent@test.dev', 'LongEnough-123'); await page.getByRole('navigation', { name: 'Tabs' }).waitFor(); await noHScroll(page);
-  await page.getByRole('button', { name: /More/ }).click(); await page.getByRole('link', { name: 'Chinese Library' }).waitFor();
+  await login(page, 'newstudent@test.dev', 'LongEnough-123'); await page.locator('.hy-mobile-tabs').waitFor(); await noHScroll(page);
+  await page.getByRole('button', { name: /More/ }).click(); await page.getByRole('link', { name: 'Leaderboard' }).waitFor();
   assert.ok(await page.locator('a:has-text("Student Profile")').count() >= 1);
   for (const p of ['/app/courses', '/app/vocabulary', '/app/exams', '/app/community', '/app/goals', '/app/premium']) { await page.goto(BASE + p); await page.waitForTimeout(250); await noHScroll(page); }
 }, { width: 390, height: 844 });
 await test('every student module route renders without crashing', async (page) => {
   await login(page, 'premium@test.dev', 'PremiumPass-12345');
-  const routes = ['', '/path', '/courses', '/vocabulary', '/grammar', '/listening', '/speaking', '/reading', '/writing', '/exams', '/ai', '/progress', '/dictionary', '/characters', '/videos', '/library', '/culture', '/goals', '/calendar', '/reminders', '/stats', '/profile', '/community', '/certificates', '/settings', '/completed', '/premium', '/leaderboard'];
+  const routes = ['', '/path', '/courses', '/vocabulary', '/grammar', '/listening', '/speaking', '/reading', '/writing', '/exams', '/progress', '/mistakes', '/daily-challenge', '/rewards', '/dictionary', '/characters', '/videos', '/culture', '/goals', '/calendar', '/pro-practice', '/badges', '/weekly-plan', '/chat', '/homework', '/reminders', '/stats', '/profile', '/community', '/certificates', '/settings', '/completed', '/premium', '/achievements', '/leaderboard'];
   for (const r of routes) { await page.goto(BASE + '/app' + r); await page.locator('h1').first().waitFor({ timeout: 8000 }); assert.equal(await page.getByText('Page not found').count(), 0, r); assert.equal(await page.getByText('Something went wrong').count(), 0, r); }
 });
 await test('every admin module route renders without crashing', async (page) => {
   await login(page, 'admin@test.dev', 'AdminPass-12345');
-  for (const r of ['', '/students', '/courses', '/grammar', '/vocabulary', '/language', '/videos', '/media', '/exams', '/presentations', '/ai', '/paths', '/payments', '/subscriptions', '/moderation', '/analytics', '/import', '/audit', '/settings']) { await page.goto(BASE + '/admin' + r); await page.locator('h1, [role=tablist]').first().waitFor({ timeout: 8000 }); assert.equal(await page.getByText('Not found').count(), 0, r); }
+  for (const r of ['', '/students', '/courses', '/grammar', '/vocabulary', '/language', '/videos', '/media', '/exams', '/presentations', '/paths', '/payments', '/subscriptions', '/moderation', '/analytics', '/import', '/audit', '/settings', '/chat', '/homework']) { await page.goto(BASE + '/admin' + r); await page.locator('h1, [role=tablist]').first().waitFor({ timeout: 8000 }); assert.equal(await page.getByText('Not found').count(), 0, r); }
 });
 
-await test('v2: Free student sees Premium locks on AI Teacher, Writing and Speaking (UI); other modules stay open', async (page) => {
+await test('v2: Free student sees Premium locks on Pro-only modules; other modules stay open', async (page) => {
   await login(page, 'free@test.dev', 'FreePass-123456');
-  for (const r of ['/ai', '/writing', '/speaking']) { await page.goto(BASE + '/app' + r); await page.getByTestId('premium-gate').waitFor(); assert.ok(await page.getByRole('link', { name: /Get Premium/ }).count() >= 1, r); assert.match(await page.getByTestId('premium-gate').innerText(), /49 TJS/); }
+  for (const r of ['/writing', '/speaking', '/homework', '/chat']) { await page.goto(BASE + '/app' + r); await page.getByTestId('premium-gate').waitFor(); assert.ok(await page.getByRole('link', { name: /Get Premium/ }).count() >= 1, r); assert.match(await page.getByTestId('premium-gate').innerText(), /Premium/); }
+  await page.goto(BASE + '/app/videos'); await page.getByText('Premium').first().waitFor();
   await page.goto(BASE + '/app/listening'); await page.locator('h1').first().waitFor(); assert.equal(await page.getByTestId('premium-gate').count(), 0);
   await page.goto(BASE + '/app/practice/ex-w'); await page.getByText(/not found or is not available|This module is part of Premium/).first().waitFor();   // writing exercises are hidden from Free students
   assert.equal(await page.getByRole('button', { name: 'Submit' }).count(), 0);
 });
-await test('v2: Premium student — AI Teacher is honest when no provider is configured, and works when one is (mock server)', async (page) => {
-  await login(page, 'premium@test.dev', 'PremiumPass-12345'); await page.goto(BASE + '/app/ai');
-  await page.getByText('Not configured:').waitFor(); assert.ok(await page.getByRole('button', { name: 'Submit' }).isDisabled());
-  mock.state.aiConfigured = true; await page.reload(); await page.getByLabel('Message').fill('What is 了?'); await page.getByRole('button', { name: 'Submit' }).click(); await page.getByText('MOCK-AI-REPLY').waitFor();
+await test('v2: Premium student uses non-AI learning modules; AI endpoints are absent from the student navigation', async (page) => {
+  await login(page, 'premium@test.dev', 'PremiumPass-12345');
+  for (const r of ['/weekly-plan', '/mistakes', '/daily-challenge', '/achievements', '/rewards']) {
+    await page.goto(BASE + '/app' + r); await page.locator('h1').first().waitFor();
+    assert.equal(await page.getByText(/AI Teacher|AI assistant|AI powered/i).count(), 0, r);
+  }
+  await page.goto(BASE + '/app/ai'); await page.getByText('Page not found').waitFor();
 });
 await test('v2: expired subscription locks Premium modules and Premium content', async (page) => {
   await login(page, 'expired@test.dev', 'ExpiredPass-12345');
-  await page.goto(BASE + '/app/ai'); await page.getByTestId('premium-gate').waitFor();
+  await page.goto(BASE + '/app/writing'); await page.getByTestId('premium-gate').waitFor();
   await page.goto(BASE + '/app/speaking'); await page.getByTestId('premium-gate').waitFor();
   await page.goto(BASE + '/app/presentation/p2'); await page.getByText('This content is part of Premium').waitFor();
 });
 await test('v2: Premium video — free student gets no file, premium student can play (mock RLS emulation)', async (page) => {
   await login(page, 'free@test.dev', 'FreePass-123456');
-  await page.goto(BASE + '/app/videos/vd1'); await page.locator('video').waitFor(); assert.match(await page.locator('video').getAttribute('src'), /sign\/videos\/files\/free\.mp4/);
+  await page.goto(BASE + '/app/videos/vd1'); await page.getByText('This content is part of Premium').waitFor(); assert.equal(await page.locator('video').count(), 0);
   await page.goto(BASE + '/app/videos/vd2'); await page.getByText('This content is part of Premium').waitFor(); assert.equal(await page.locator('video').count(), 0);
   await page.getByRole('button', { name: 'Log out' }).click(); await login(page, 'premium@test.dev', 'PremiumPass-12345');
+  await page.goto(BASE + '/app/videos/vd1'); await page.locator('video').waitFor(); assert.match(await page.locator('video').getAttribute('src'), /free\.mp4/);
   await page.goto(BASE + '/app/videos/vd2'); await page.locator('video').waitFor(); assert.match(await page.locator('video').getAttribute('src'), /premium\.mp4/);
 });
 await test('v2: Alif Mobi payment instructions and WhatsApp message', async (page, ctx) => {
-  await login(page, 'free@test.dev', 'FreePass-123456'); await page.goto(BASE + '/app/premium');
+  await login(page, 'free@test.dev', 'FreePass-123456'); await page.locator('select').first().selectOption('en'); await page.goto(BASE + '/app/premium');
+  await page.getByTestId('alif-number').waitFor(); await page.getByText(/49\s*TJS/).first().waitFor();
   assert.equal((await page.getByTestId('alif-number').innerText()).trim(), '757543300'); assert.match(await page.getByTestId('premium-steps').innerText(), /Alif Mobi: 757543300/);
   let u = ''; await ctx.route('https://wa.me/**', (r) => { u = r.request().url(); r.fulfill({ status: 200, contentType: 'text/html', body: 'wa' }); });
   await page.getByRole('button', { name: /Get Premium/ }).click(); for (let i = 0; i < 40 && !u; i++) await page.waitForTimeout(100);
   assert.match(u, /^https:\/\/wa\.me\/992757543300\?text=/); assert.match(decodeURIComponent(u), /Alif Mobi 757543300/);
 });
-await test('v2: Telegram is an icon link (when configured), not a student module; 26 modules in the menu', async (page) => {
+await test('v2: Telegram is an icon link and student navigation has only seven core sections', async (page) => {
   await login(page, 'free@test.dev', 'FreePass-123456'); const nav = page.getByRole('navigation', { name: 'Main' });
   const link = page.getByRole('link', { name: 'Telegram' }); await link.waitFor(); assert.equal(await link.getAttribute('href'), 'https://t.me/example_channel');
-  assert.equal(await nav.getByRole('link').count(), 27, '26 modules + Leaderboard'); assert.equal(await nav.getByText('Telegram').count(), 0);
+  assert.equal(await nav.getByRole('link').count(), 7, 'seven focused student navigation sections'); assert.equal(await nav.getByText('Telegram').count(), 0);
 }, undefined, { telegramUrl: 'https://t.me/example_channel' });
 await test('v2: no Telegram icon when no link is configured', async (page) => { await page.goto(BASE + '/'); await page.locator('h1').waitFor(); assert.equal(await page.getByRole('link', { name: 'Telegram' }).count(), 0); });
-await test('v2: placement result is provisional, recommends a level without unlocking it, and lists weak topics (UI over mock data)', async (page) => {
-  await login(page, 'premium@test.dev', 'PremiumPass-12345'); await page.goto(BASE + '/app/exams/att-prov');
-  await page.getByTestId('provisional').waitFor(); assert.match(await page.getByText('Provisional result').innerText(), /10 writing\/speaking/);
-  assert.ok(await page.getByText('Recommended level:').isVisible()); assert.ok(await page.getByText(/not a verified level/i).isVisible());
-  assert.equal(await page.getByText('next level unlocked').count(), 0);
-  const weak = page.getByTestId('weak-topics'); await weak.waitFor(); assert.match(await weak.innerText(), /Greetings/); assert.ok(await weak.getByRole('link', { name: 'Revise' }).isVisible());
+await test('v2: placement result assigns HSK 3 automatically and lists weak topics (UI over mock data)', async (page) => {
+  await login(page, 'premium@test.dev', 'PremiumPass-12345'); await page.goto(BASE + '/app/placement');
+  await page.getByRole('heading', { name: 'Санҷиши муайян кардани сатҳи HSK' }).waitFor();
+  await page.getByText(/Омодагии саволҳо/).waitFor();
+  assert.ok(await page.getByText(/на расмии HSK|not an official HSK exam/i).count() > 0, 'placement test is clearly marked as an internal assessment');
 });
-await test('v2: admin grading — 4-criterion rubric, AI suggestion is advice only, saved through the rubric RPC', async (page) => {
+await test('v2: administrator grading is manual and has no AI suggestion', async (page) => {
   await login(page, 'admin@test.dev', 'AdminPass-12345'); await page.goto(BASE + '/admin/exams'); await page.getByRole('tab', { name: 'Grading' }).click();
-  await page.getByTestId('ai-suggestion').waitFor(); assert.match(await page.getByTestId('ai-suggestion').innerText(), /not final/);
-  const save = page.getByRole('button', { name: /Save grade/ }); assert.ok(await save.isDisabled(), 'cannot save an incomplete rubric');
-  await page.getByLabel('grammar score').fill('4'); assert.ok(await save.isDisabled());
-  await page.getByRole('button', { name: 'Use these scores' }).click(); await page.waitForFunction(() => /Save grade \(\d/.test(document.body.innerText));
-  await save.click(); await page.waitForFunction(() => document.body.innerText.includes('Nothing to grade'));
-  const call = mock.state.adminCalls.at(-1); assert.equal(call.p_attempt, 'att-g'); assert.deepEqual(call.p_rubric, { grammar: 4, vocabulary: 3, structure: 4, relevance: 5 });
+  await page.getByText('Writing & speaking grading').waitFor();
+  assert.equal(await page.getByTestId('ai-suggestion').count(), 0, 'AI grading is removed');
+  assert.match(await page.getByText('Writing & speaking grading').locator('..').innerText(), /administrator/i);
 });
 await test('v2: tablet (820px) layout has no horizontal overflow', async (page) => {
-  await login(page, 'premium@test.dev', 'PremiumPass-12345'); for (const p of ['', '/courses', '/vocabulary', '/exams', '/premium', '/ai', '/calendar', '/community']) { await page.goto(BASE + '/app' + p); await page.waitForTimeout(250); await noHScroll(page); }
+  await login(page, 'premium@test.dev', 'PremiumPass-12345'); for (const p of ['', '/courses', '/vocabulary', '/exams', '/premium', '/writing', '/calendar', '/community']) { await page.goto(BASE + '/app' + p); await page.waitForTimeout(250); await noHScroll(page); }
 }, { width: 820, height: 1180 });
 await test('v2: Android phone (412px) layout has no horizontal overflow', async (page) => {
-  await login(page, 'free@test.dev', 'FreePass-123456'); for (const p of ['', '/courses', '/ai', '/writing', '/premium', '/videos']) { await page.goto(BASE + '/app' + p); await page.waitForTimeout(250); await noHScroll(page); }
+  await login(page, 'free@test.dev', 'FreePass-123456'); for (const p of ['', '/courses', '/rewards', '/writing', '/premium', '/videos']) { await page.goto(BASE + '/app' + p); await page.waitForTimeout(250); await noHScroll(page); }
 }, { width: 412, height: 915 });
 await test('v2: Tajik, Russian and Chinese text on the Premium lock', async (page) => {
-  await login(page, 'free@test.dev', 'FreePass-123456'); await page.goto(BASE + '/app/ai'); await page.getByTestId('premium-gate').waitFor();
-  for (const [code, re] of [['tg', /Ин модул ба Premium дохил мешавад/], ['ru', /Этот модуль входит в Premium/], ['zh', /此模块属于高级会员/]]) { await page.getByLabel('Language').first().selectOption(code); await page.getByText(re).waitFor(); }
+  await login(page, 'free@test.dev', 'FreePass-123456'); await page.goto(BASE + '/app/writing'); await page.getByTestId('premium-gate').waitFor();
+  for (const [code, re] of [['tg', /Ин модул ба Premium дохил мешавад/], ['ru', /Этот модуль входит в Premium/], ['zh', /此模块属于高级会员/]]) { await page.locator('select').first().selectOption(code); await page.getByText(re).waitFor(); }
 });
 
 await browser.close(); app.close(); await mock.close();

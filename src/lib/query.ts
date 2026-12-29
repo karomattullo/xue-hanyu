@@ -11,9 +11,14 @@ export function useQuery<T>(deps: unknown[], fn: () => Promise<T>, enabled = tru
     if (!enabled) { setState({ data: null, error: null, loading: false }); return; }
     let alive = true;
     setState((s) => ({ ...s, loading: true, error: null }));
-    fnRef.current().then(
+    let timeoutId: ReturnType<typeof setTimeout> | undefined;
+    const timeout = new Promise<never>((_, reject) => {
+      timeoutId = setTimeout(() => reject(new Error('Request timed out. Please try again.')), 18000);
+    });
+    Promise.race([Promise.resolve().then(() => fnRef.current()), timeout]).then(
       (data) => { if (alive) setState({ data, error: null, loading: false }); },
-      (e: Error) => { if (alive) setState({ data: null, error: e.message || 'Error', loading: false }); });
+      (e: unknown) => { if (alive) setState({ data: null, error: e instanceof Error ? e.message : 'Unable to load data. Please try again.', loading: false }); },
+    ).finally(() => { if (timeoutId) clearTimeout(timeoutId); });
     return () => { alive = false; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [...deps, enabled, tick]);
@@ -56,7 +61,11 @@ export const ERROR_TEXT: Record<string, string> = {
   PROVIDER_UNAVAILABLE: 'The AI service is not reachable right now. Please try again later.',
   PLATFORM_DAILY_LIMIT: 'The AI service reached its daily capacity. It resets at 00:00 UTC.',
   RATE_LIMITED: 'Too many requests. Please wait a minute.',
-  BAD_RESPONSE: 'The AI service returned an unusable answer. Nothing was scored.',
+  BAD_RESPONSE: 'The AI provider returned an empty or invalid response. Please try again; no score was saved.',
+  PLAN_CONTEXT_UNAVAILABLE: 'Your learning progress could not be loaded. Please try again.',
+  PLACEMENT_TEST_NOT_READY: 'The placement test is not ready yet. The administrator must publish enough questions for all four skills.',
+  PLACEMENT_TEST_INCOMPLETE: 'The placement test was not completed. Please answer all questions before submitting.',
+  PLACEMENT_TEST_NOT_CONFIGURED: 'The placement test has not been configured by the administrator yet.',
   LEVEL_LOCKED: 'This content belongs to a level you have not unlocked yet.',
   LEVEL_ALREADY_COMPLETED: 'You already passed this level.',
   RUBRIC_INCOMPLETE: 'Score every criterion from 0 to 5.',

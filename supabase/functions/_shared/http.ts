@@ -51,21 +51,3 @@ export async function requirePremium(req: Request): Promise<{ user: User; db: Su
   if (!data?.premium) return json(req, { error: 'PREMIUM_REQUIRED', message: 'This feature is part of Premium.' }, 403);
   return { ...r, ent: data };
 }
-
-/** Per-user per-minute rate limit + platform-wide daily cap (protects the free provider quota). Returns a Response when blocked. */
-export async function guard(req: Request, admin: SupabaseClient, userId: string, feature: string, perMinute = 10): Promise<Response | null> {
-  const user = await admin.rpc('hit_rate_limit', { p_key: `u:${userId}:${feature}`, p_max: perMinute, p_window_seconds: 60 });
-  if (user.error) return json(req, { error: 'RATE_LIMIT_UNAVAILABLE' }, 503);
-  if (user.data === false) return json(req, { error: 'RATE_LIMITED', message: 'Too many requests. Please wait a minute.' }, 429);
-  const { data: cap } = await admin.from('app_settings').select('value').eq('key', 'ai.global_daily_calls').maybeSingle();
-  const day = new Date().toISOString().slice(0, 10);
-  const g = await admin.rpc('hit_rate_limit', { p_key: `g:${day}`, p_max: Number(cap?.value ?? 400), p_window_seconds: 86400 });
-  if (g.error) return json(req, { error: 'GLOBAL_RATE_LIMIT_UNAVAILABLE' }, 503);
-  if (g.data === false) return json(req, { error: 'PLATFORM_DAILY_LIMIT', message: 'The AI service reached its daily capacity. It resets at 00:00 UTC.' }, 429);
-  return null;
-}
-
-export async function setting<T = unknown>(admin: SupabaseClient, key: string, fallback: T): Promise<T> {
-  const { data } = await admin.from('app_settings').select('value').eq('key', key).maybeSingle();
-  return (data?.value ?? fallback) as T;
-}

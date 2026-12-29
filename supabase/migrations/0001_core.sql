@@ -207,7 +207,7 @@ insert into public.access_policies(module, default_level, is_confirmed, note) va
  ('culture_articles','free',false,'UNRESOLVED U-01');
 
 insert into public.plans(code, name_i18n, price_amount, currency, duration_days) values
- ('premium_30d','{"en":"Premium (30 days)","ru":"Премиум (30 дней)","tg":"Premium (30 рӯз)","zh":"高级会员（30天）"}',49,'TJS',30);
+ ('premium_30d','{"en":"Premium (30 days)","ru":"Премиум (30 дней)","tg":"Premium (30 рӯз)","zh":"高级会员（30天）"}',50,'TJS',30);
 
 -- Default access: new gated rows take the module default; first N videos are free.
 create or replace function app.apply_default_access() returns trigger language plpgsql

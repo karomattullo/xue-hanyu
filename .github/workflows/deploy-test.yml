@@ -3,7 +3,7 @@ name: Deploy test website
 on:
   workflow_dispatch:
   push:
-    branches: [main]
+    branches: [main, feature/hanyu-final-plan]
 
 permissions:
   contents: read
@@ -61,3 +61,51 @@ jobs:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           command: deploy --config wrangler.test.toml
+
+      - name: Smoke-test deployed JavaScript assets
+        run: |
+          node --input-type=module <<'NODE'
+          const base = 'https://xue-hanyu-test.amir-abos-2202.workers.dev';
+          const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+          let lastError = 'No successful response';
+          for (let attempt = 0; attempt < 12; attempt++) {
+            try {
+              const htmlResponse = await fetch(`${base}/?deploy-check=${Date.now()}-${attempt}`, { cache: 'no-store' });
+              if (!htmlResponse.ok) throw new Error(`TEST homepage returned HTTP ${htmlResponse.status}`);
+              const html = await htmlResponse.text();
+              const scripts = [...html.matchAll(/<script[^>]+type=["']module["'][^>]+src=["']([^"']+)["']/gi)].map((m) => m[1]);
+          const styles = [...html.matchAll(/<link[^>]+rel=["']stylesheet["'][^>]+href=["']([^"']+)["']/gi)].map((m) => m[1]);
+          if (!scripts.length) throw new Error('No module script URL found in deployed index.html');
+          if (!styles.length) throw new Error('No stylesheet URL found in deployed index.html');
+          for (const asset of styles) {
+            const url = new URL(asset, base);
+            const response = await fetch(url, { cache: 'no-store', headers: { 'cache-control': 'no-cache' } });
+            const type = response.headers.get('content-type') || '';
+            const body = await response.text();
+            if (!response.ok) throw new Error(`Stylesheet ${url.pathname} returned HTTP ${response.status}`);
+            if (!type.toLowerCase().includes('text/css') || !body.includes('.hy-premium-refresh') || !body.includes('.hy-dashboard-hero')) {
+              throw new Error(`Stylesheet ${url.pathname} failed CSS delivery/premium-selector verification: ${type}`);
+            }
+            console.log(`OK ${url.pathname} — ${type}; Xue Hanyu Premium CSS verified`);
+          }
+          for (const asset of scripts) {
+                const url = new URL(asset, base);
+                const response = await fetch(url, { cache: 'no-store', headers: { 'cache-control': 'no-cache' } });
+                const type = response.headers.get('content-type') || '';
+                const body = await response.text();
+                if (!response.ok) throw new Error(`JavaScript asset ${url.pathname} returned HTTP ${response.status}`);
+                if (!/(javascript|ecmascript)/i.test(type) || /^\\s*<!doctype html|^\\s*<html/i.test(body)) {
+                  throw new Error(`JavaScript asset ${url.pathname} returned invalid content-type/body: ${type}`);
+                }
+                console.log(`OK ${url.pathname} — ${type}`);
+              }
+              console.log('TEST deployment JavaScript + CSS smoke-test: OK');
+              process.exit(0);
+            } catch (error) {
+              lastError = error instanceof Error ? error.message : String(error);
+              console.log(`Deployment propagation check ${attempt + 1}/12: ${lastError}`);
+              await sleep(2000);
+            }
+          }
+          throw new Error(`TEST deployment did not serve its current JavaScript assets: ${lastError}`);
+          NODE

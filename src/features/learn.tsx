@@ -2,9 +2,9 @@ import { useState } from 'react';
 import { sb, unwrap } from '../lib/supabase';
 import { errText, toast, useQuery } from '../lib/query';
 import { learningText as tr, useT, useLearningText as useTr } from '../lib/i18n';
-import { useAuth, useCapabilities } from '../lib/auth';
+import { useAuth } from '../lib/auth';
 import { Link, useParams } from '../lib/router';
-import { Badge, Button, Card, DemoBadge, Empty, ErrorBox, Loading, LinkButton, LockBanner, NotConfigured, PageHeader, ProgressBar, Select, SpeakButton, Stat, Tabs } from '../components/ui';
+import { Badge, Button, Card, DemoBadge, Empty, ErrorBox, Loading, LinkButton, LockBanner, PageHeader, ProgressBar, Select, SpeakButton, Stat, Tabs } from '../components/ui';
 import { LessonPresentations } from './presentations';
 import { GrammarCard } from './language';
 import type { Course, Exercise, Grammar, Lesson, Level, Unit, Vocab } from '../types';
@@ -34,11 +34,34 @@ export function Dashboard() {
  });
  if(!me)return null;
  return <div className="hy-dashboard space-y-5">
-  <section className="hy-welcome relative overflow-hidden rounded-[26px] p-5 text-white sm:p-7 lg:p-8"><div className="pointer-events-none absolute -right-8 -top-16 h-64 w-64 rounded-full border border-white/10"/><div className="pointer-events-none absolute -right-1 top-2 h-44 w-44 rounded-full border border-white/10"/>
-   <div className="relative z-10 max-w-2xl"><p className="mb-2 text-[11px] font-bold uppercase tracking-[.2em] text-white/65">XUE HANYU · 汉语</p><p className="text-sm font-medium text-white/75">{t('dash.welcome')}</p>
-    <h1 className="mt-1 text-2xl font-semibold tracking-tight sm:text-3xl">{me.profile.display_name}</h1><p className="mt-3 max-w-lg text-sm leading-6 text-white/75">{me.level?t('common.level')+': '+tr(me.level.name_i18n):t('dash.dailyChinese')} · {t('dash.continue')}</p>
-    <div className="mt-5 flex flex-wrap gap-2"><Link to="/app/path" className="inline-flex items-center rounded-xl bg-white px-4 py-2.5 text-sm font-semibold text-royal shadow-lg">{t('nav.path')} <span className="ml-2">→</span></Link><Link to="/app/courses" className="inline-flex items-center rounded-xl border border-white/25 bg-white/10 px-4 py-2.5 text-sm font-semibold text-white">{t('nav.courses')}</Link></div>
-   </div><div className="absolute bottom-4 right-6 hidden select-none text-[104px] font-semibold leading-none text-white/10 sm:block hanzi">汉</div>
+  <section className="hy-student-hero relative overflow-hidden rounded-[26px] border border-[#e3ebf6] p-5 sm:p-7 lg:p-8">
+   <div className="pointer-events-none absolute -right-20 -top-24 h-80 w-80 rounded-full bg-[#e6efff] blur-3xl"/>
+   <div className="relative grid items-center gap-7 lg:grid-cols-[1fr_1fr]">
+    <div className="max-w-xl"><p className="mb-2 text-[10px] font-bold uppercase tracking-[.2em] text-[#1769ff]">HAN YU ACADEMY · 汉语</p>
+     <p className="text-sm font-medium text-[#71819a]">{t('dash.welcome')}</p>
+     <h1 className="mt-1 text-3xl font-semibold tracking-tight text-[#102344] sm:text-4xl">{me.profile.display_name}</h1>
+     <p className="mt-3 max-w-lg text-sm leading-6 text-[#71819a]">{me.level?t('common.level')+': '+tr(me.level.name_i18n):t('dash.dailyChinese')} · {t('dash.continue')}</p>
+     <div className="mt-5 flex flex-wrap gap-2"><Link to="/app/path" className="inline-flex items-center rounded-xl bg-[#1769ff] px-4 py-2.5 text-sm font-semibold text-white shadow-lg shadow-[#1769ff]/20">{t('nav.path')} <span className="ml-2">→</span></Link><Link to="/app/courses" className="inline-flex items-center rounded-xl border border-[#dce5f2] bg-white px-4 py-2.5 text-sm font-semibold text-[#203b61]">{t('nav.courses')}</Link></div>
+    </div>
+    <div className="relative grid gap-3 sm:grid-cols-[.8fr_1.2fr]">
+     <div className="flex flex-col items-center justify-center rounded-[22px] border border-[#e7edf6] bg-white/90 p-4 text-center shadow-sm">
+      <div className="hy-dashboard-ring"><div><strong>HSK</strong><span>ваш учебный путь</span></div></div>
+      <p className="mt-3 text-xs font-semibold text-[#536985]">Ваш учебный путь</p>
+     </div>
+     <div className="flex flex-col justify-between gap-3">
+      <div className="rounded-[20px] border border-[#e7edf6] bg-white/90 p-4 shadow-sm">
+       <p className="text-[10px] font-bold uppercase tracking-[.16em] text-[#91a0b4]">Текущий уровень</p>
+       <p className="mt-1 text-lg font-semibold text-[#102344]">{me.level?tr(me.level.name_i18n):'HSK —'}</p>
+       <p className="mt-1 text-xs text-[#71819a]">Продолжайте изучать китайский каждый день</p>
+       <p className="mt-3 text-[11px] font-semibold text-[#1769ff]">Учитесь шаг за шагом →</p>
+      </div>
+      <div className="rounded-[20px] bg-gradient-to-br from-[#102344] to-[#1769ff] p-4 text-white shadow-lg shadow-[#102344]/10">
+       <div className="flex items-center justify-between"><span className="text-[10px] font-bold uppercase tracking-[.15em] text-white/65">Урок дня</span><span className="text-[10px] text-white/65">汉语</span></div>
+       <p className="hanzi mt-2 text-3xl">你好</p><p className="mt-1 text-sm font-semibold">Приветствие и знакомство</p><p className="mt-1 text-xs text-white/70">Nǐ hǎo · Здравствуйте</p>
+      </div>
+     </div>
+    </div>
+   </div>
   </section>
   <section className="grid grid-cols-2 gap-3 xl:grid-cols-4">
    <div className="hy-metric"><span className="hy-metric-icon">✦</span><p className="hy-metric-label">XP</p><p className="hy-metric-value">{me.stats.xp_total.toLocaleString()}</p><p className="hy-metric-note">Level {me.stats.student_level}</p></div>
@@ -46,22 +69,22 @@ export function Dashboard() {
    <div className="hy-metric"><span className="hy-metric-icon">◷</span><p className="hy-metric-label">{t('dash.due')}</p><p className="hy-metric-value">{q.data?.due??'–'}</p><p className="hy-metric-note">{t('dash.reviewWords')}</p></div>
    <div className="hy-metric"><span className="hy-metric-icon">◎</span><p className="hy-metric-label">{t('nav.goals')}</p><p className="hy-metric-value">{q.data?.goals??'–'}</p><p className="hy-metric-note">{t('dash.activeGoals')}</p></div>
   </section>
-  {q.data&&!q.data.placed&&<Card className="flex flex-wrap items-center justify-between gap-3 border border-blue-100 bg-[#eef5ff]"><div><b className="text-royal">{t('dash.placement')}</b><p className="text-sm text-slate-600">{t('exam.internal')}</p></div><LinkButton to="/app/exams">{t('common.start')}</LinkButton></Card>}
+  {q.data&&!q.data.placed&&<Card className="flex flex-wrap items-center justify-between gap-3 border border-blue-100 bg-[#eef5ff]"><div><b className="text-royal">{t('dash.placement')}</b><p className="text-sm text-slate-600">{t('exam.internal')}</p></div><LinkButton to="/app/placement">{t('common.start')}</LinkButton></Card>}
   <div className="grid gap-4 xl:grid-cols-[1.55fr_1fr]">
    <Card className="hy-panel"><div className="mb-4 flex items-center justify-between gap-3"><div><p className="hy-eyebrow">{t('dash.yourPlan')}</p><h2 className="text-lg font-semibold text-royal">{t('dash.today')}</h2></div><Link to="/app/path" className="text-sm font-semibold text-royal hover:underline">{t('dash.allPlan')} →</Link></div>
     {q.loading?<Loading/>:q.data?.items.length?<ul className="space-y-2">{q.data.items.map((i,idx)=><li key={i.id} className="hy-task-row"><span className="hy-task-index">{String(idx+1).padStart(2,'0')}</span><span className="min-w-0 flex-1"><span className="block truncate text-sm font-medium text-slate-800">{i.label}</span><span className="mt-0.5 block text-xs text-slate-400">{i.item_type==='review'||i.item_type==='revision'?t('dash.revision'):t('dash.lesson')}</span></span>{(i.item_type==='lesson'||i.item_type==='revision')&&i.item_id?<Link to={'/app/courses/lesson/'+i.item_id} className="rounded-lg bg-mist px-3 py-2 text-xs font-semibold text-royal">{t('common.open')}</Link>:<Link to="/app/vocabulary" className="rounded-lg bg-mist px-3 py-2 text-xs font-semibold text-royal">{t('common.open')}</Link>}</li>)}</ul>
     :<div className="rounded-2xl border border-dashed border-slate-200 px-4 py-8 text-center"><p className="text-sm text-slate-500">{t('dash.noplan')}</p><Link to="/app/path" className="mt-2 inline-block text-sm font-semibold text-royal underline">{t('nav.path')}</Link></div>}</Card>
    <Card className="hy-panel flex flex-col"><div className="mb-4"><p className="hy-eyebrow">{t('dash.membership')}</p><h2 className="text-lg font-semibold text-royal">{t('nav.premium')}</h2></div>
     {isPremium?<div className="rounded-2xl bg-emerald-50 p-4"><p className="font-semibold text-emerald-800">{t('premium.active')}</p><p className="mt-1 text-sm text-emerald-700">{me.premiumUntil?new Date(me.premiumUntil).toLocaleDateString():'∞'}</p></div>
-    :<><div className="flex-1 rounded-2xl bg-[#fbf4f1] p-4"><p className="text-3xl font-semibold tracking-tight text-royal">49 <span className="text-sm font-medium">TJS</span></p><p className="mt-1 text-sm text-slate-600">{t('premium.price')}</p><ul className="mt-3 space-y-2 text-xs text-slate-600"><li>✓ {t('dash.premiumBenefit1')}</li><li>✓ {t('dash.premiumBenefit2')}</li><li>✓ {t('dash.premiumBenefit3')}</li></ul></div><LinkButton to="/app/premium" variant="red" className="mt-4 w-full justify-center">{t('common.getpremium')}</LinkButton></>}</Card>
+    :<><div className="flex-1 rounded-2xl bg-[#fbf4f1] p-4"><p className="text-3xl font-semibold tracking-tight text-royal">50 <span className="text-sm font-medium">TJS</span></p><p className="mt-1 text-sm text-slate-600">{t('premium.price')}</p><ul className="mt-3 space-y-2 text-xs text-slate-600"><li>✓ {t('dash.premiumBenefit1')}</li><li>✓ {t('dash.premiumBenefit2')}</li><li>✓ {t('dash.premiumBenefit3')}</li></ul></div><LinkButton to="/app/premium" variant="red" className="mt-4 w-full justify-center">{t('common.getpremium')}</LinkButton></>}</Card>
   </div>
-  <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">{[{to:'/app/vocabulary',title:t('nav.vocabulary'),desc:t('dash.wordDesc'),icon:'字'},{to:'/app/grammar',title:t('nav.grammar'),desc:t('dash.grammarDesc'),icon:'文'},{to:'/app/listening',title:t('nav.listening'),desc:t('dash.listenDesc'),icon:'听'},{to:'/app/ai',title:t('nav.ai'),desc:t('dash.aiDesc'),icon:'AI'}].map(x=><Link key={x.to} to={x.to} className="hy-shortcut"><span className="hy-shortcut-mark hanzi">{x.icon}</span><span className="min-w-0 flex-1"><b className="block text-sm text-royal">{x.title}</b><span className="mt-1 block text-xs leading-5 text-slate-500">{x.desc}</span></span><span className="text-slate-300">↗</span></Link>)}</section>
+  <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">{[{to:'/app/vocabulary',title:t('nav.vocabulary'),desc:t('dash.wordDesc'),icon:'字'},{to:'/app/grammar',title:t('nav.grammar'),desc:t('dash.grammarDesc'),icon:'文'},{to:'/app/listening',title:t('nav.listening'),desc:t('dash.listenDesc'),icon:'听'}].map(x=><Link key={x.to} to={x.to} className="hy-shortcut"><span className="hy-shortcut-mark hanzi">{x.icon}</span><span className="min-w-0 flex-1"><b className="block text-sm text-royal">{x.title}</b><span className="mt-1 block text-xs leading-5 text-slate-500">{x.desc}</span></span><span className="text-slate-300">↗</span></Link>)}</section>
  </div>;
 }
 
 export function LearningPath() {
-  const t = useT(); const { me } = useAuth(); const caps = useCapabilities(); const done = useCompleted();
-  const [rec, setRec] = useState(''); const [busy, setBusy] = useState(false);
+  const t = useT(); const { me } = useAuth(); const done = useCompleted();
+  const [busy, setBusy] = useState(false);
   const q = useQuery([me?.profile.id], async () => {
     const path = await unwrap(sb.from<{ id: string; generated_by: string; rationale: string }>('learning_paths').select('*').eq('status', 'active').maybeSingle());
     const items = path ? await unwrap(sb.from<{ id: string; label: string; item_type: string; item_id: string | null; scheduled_for: string }[]>('learning_path_items').select('*').eq('path_id', path.id).order('scheduled_for').order('position')) : [];
@@ -69,10 +92,6 @@ export function LearningPath() {
     return { path, items, lp };
   });
   async function gen() { setBusy(true); try { await unwrap(sb.rpc('generate_learning_path')); toast('Path updated'); q.reload(); } catch (e) { toast(errText(e), 'err'); } setBusy(false); }
-  async function ask() {
-    const { data, error } = await sb.functions.invoke<{ recommendations: string }>('ai', { task: 'recommend' });
-    if (error) toast(errText(new Error(error.code ?? error.message)), 'err'); else setRec(data?.recommendations ?? '');
-  }
   const grouped = new Map<string, NonNullable<typeof q.data>['items']>();
   q.data?.items.forEach((i) => grouped.set(i.scheduled_for, [...(grouped.get(i.scheduled_for) ?? []), i]));
   return <div><PageHeader title={t('nav.path')} sub={q.data?.path?.rationale} actions={<Button onClick={gen} disabled={busy}>↻ Generate path</Button>} />
@@ -80,9 +99,8 @@ export function LearningPath() {
     {q.loading ? <Loading /> : !q.data?.items.length ? <Empty>{t('dash.noplan')}</Empty> :
       [...grouped.entries()].map(([day, items]) => <div key={day} className="mb-4"><h3 className="mb-2 text-sm font-semibold text-slate-500">{new Date(day).toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'short' })}</h3>
         <div className="space-y-2">{items.map((i) => <Card key={i.id} className="flex items-center justify-between !p-3"><span>{i.item_type === 'revision' ? '🔁' : done.data?.has(i.item_id ?? '') ? '✅' : i.item_type === 'review' ? '🔁' : '📘'} {i.label}</span>
-          <LinkButton size="sm" variant="secondary" to={i.item_type === 'lesson' || i.item_type === 'revision' ? `/app/courses/lesson/${i.item_id}` : '/app/vocabulary'}>{t('common.open')}</LinkButton></Card>)}</div></div>)}
-    <Card className="mt-6"><h3 className="mb-2 font-semibold text-royal">AI recommendations</h3>
-      {caps.ai ? <><Button variant="secondary" size="sm" onClick={ask}>Ask AI coach</Button>{rec && <p className="mt-3 whitespace-pre-wrap text-sm">{rec}</p>}</> : <NotConfigured what="AI provider (AI_PROVIDER, AI_API_KEY, AI_MODEL)" />}</Card></div>;
+          <LinkButton size="sm" variant="secondary" to={i.item_type === 'video' ? `/app/videos/${i.item_id}` : i.item_type === 'lesson' || i.item_type === 'revision' ? `/app/courses/lesson/${i.item_id}` : '/app/vocabulary'}>{t('common.open')}</LinkButton></Card>)}</div></div>)}
+    <Card className="mt-6"><h3 className="mb-2 font-semibold text-royal">Automatic study plan</h3><p className="text-sm text-slate-600">This plan is generated by HanYu Academy rules from your current HSK level, published lessons, completed lessons and vocabulary reviews. No AI service or API key is required.</p></Card></div>;
 }
 
 export function Courses() {
@@ -117,17 +135,20 @@ export function LessonPage() {
   const q = useQuery([id], async () => {
     const lesson = await unwrap(sb.from<Lesson>('lessons').select('*').eq('id', id).maybeSingle());
     if (!lesson) return null;
+    const canOpen = await unwrap(sb.rpc<boolean>('can_open_lesson', { p_lesson: id }));
+    if (!canOpen) return { lesson, lockedByHomework: true, vocab: [] as Vocab[], grammar: [] as Grammar[], exercises: [] as Exercise[] };
     const [vocab, grammar, exercises] = await Promise.all([
       unwrap(sb.from<Vocab[]>('vocabulary_items').select('*').eq('lesson_id', id).eq('status', 'published')),
       unwrap(sb.from<Grammar[]>('grammar_points').select('*').eq('lesson_id', id).eq('status', 'published')),
       unwrap(sb.from<Exercise[]>('exercises').select('*').eq('lesson_id', id).eq('status', 'published')),
     ]);
-    return { lesson, vocab, grammar, exercises };
+    return { lesson, lockedByHomework: false, vocab, grammar, exercises };
   });
   if (q.loading) return <Loading />;
   if (q.error) return <ErrorBox message={q.error} />;
   if (!q.data) return <Empty>This lesson is not available yet. Complete the earlier unlocked lessons first, or check that the lesson is published.</Empty>;
   const { lesson, vocab, grammar, exercises } = q.data;
+  if (q.data.lockedByHomework) return <div><PageHeader title={tr_(lesson.title_i18n)} sub={tr_(lesson.summary_i18n)} /><Card><h2 className="font-semibold text-royal">Lesson locked</h2><p className="mt-2 text-sm text-slate-600">Complete and receive approval for the previous Pro homework to unlock this lesson.</p><LinkButton className="mt-3" to="/app/homework">Open homework</LinkButton></Card></div>;
   const locked = lesson.access_level === 'premium' && !isPremium;
   async function complete() { try { await unwrap(sb.rpc('complete_lesson', { p_lesson: id })); toast('Lesson completed +XP'); done.reload(); reload(); } catch (e) { toast(errText(e), 'err'); } }
   async function addReview(v: Vocab) { try { await unwrap(sb.rpc('add_to_review', { p_vocab: v.id })); toast('Added to review'); } catch (e) { toast(errText(e), 'err'); } }
@@ -142,7 +163,61 @@ export function LessonPage() {
       {tab === 'grammar' && (grammar.length ? <div className="space-y-3">{grammar.map((g) => <GrammarCard key={g.id} g={g} />)}</div> : <Empty />)}
       {tab === 'exercises' && (exercises.length ? <div className="space-y-2">{exercises.map((e) => <Card key={e.id} className="flex items-center justify-between !p-3"><span>{tr_(e.title_i18n)} <Badge tone="gray">{e.skill}</Badge></span><LinkButton size="sm" to={`/app/practice/${e.id}`}>{t('common.start')}</LinkButton></Card>)}</div> : <Empty />)}
       {tab === 'slides' && <LessonPresentations lessonId={id} />}
+      {isPremium && <Card className="mt-5 flex flex-wrap items-center justify-between gap-3"><div><b className="text-royal">Homework</b><p className="text-sm text-slate-500">Submit your work and wait for administrator approval before moving to the next lesson.</p></div><LinkButton to="/app/homework" variant="secondary">Open homework</LinkButton></Card>}
       <div className="mt-6 flex justify-end">{done.data?.has(id) ? <Badge tone="green">✓ Completed</Badge> : <Button onClick={complete} disabled={!me}>✓ Mark lesson complete</Button>}</div></>}
+  </div>;
+}
+
+export function DailyChallengePage() {
+  const t = useT(); const tr_ = useTr(); const { me } = useAuth();
+  const today = new Date(); const startDate = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+  const day = [startDate.getFullYear(), String(startDate.getMonth() + 1).padStart(2, '0'), String(startDate.getDate()).padStart(2, '0')].join('-');
+  const q = useQuery([me?.profile.id, day, me?.level?.id], async () => {
+    if (!me?.level?.id) return { exercises: [], completed: [] as string[] };
+    const exercises = await unwrap(sb.from<Exercise[]>('exercises').select('*').eq('level_id', me.level.id).eq('status', 'published').order('id'));
+    const start = startDate.toISOString(); const endDate = new Date(startDate); endDate.setDate(endDate.getDate() + 1); const end = endDate.toISOString();
+    const completed = exercises.length ? await unwrap(sb.from<{ exercise_id: string }[]>('exercise_results').select('exercise_id').gte('created_at', start).lt('created_at', end).in('exercise_id', exercises.map((x) => x.id))) : [];
+    return { exercises, completed: completed.map((x) => x.exercise_id) };
+  });
+  const challenge = q.data?.exercises.length ? q.data.exercises[Array.from(day).reduce((n, c) => n + c.charCodeAt(0), 0) % q.data.exercises.length] : null;
+  const done = !!challenge && q.data?.completed.includes(challenge.id);
+  return <div className="mx-auto max-w-2xl"><PageHeader title="Daily Challenge" sub={day + ' · One short task for your current HSK level'} />
+    {q.loading ? <Loading /> : q.error ? <ErrorBox message={q.error} /> : !me?.level ? <Empty>Complete the Placement Test to set your learning level first.</Empty> : !challenge ? <Empty>No daily challenge is available yet. The administrator must publish practice exercises for your HSK level.</Empty> :
+      <Card className="space-y-3"><div className="flex items-center justify-between"><Badge tone="gray">{tr_(me.level.name_i18n)}</Badge>{done ? <Badge tone="green">Completed today</Badge> : <Badge tone="blue">Today's challenge</Badge>}</div>
+        <h2 className="text-xl font-semibold text-royal">{tr_(challenge.title_i18n)}</h2><p className="text-sm text-slate-600">{tr_(challenge.instructions_i18n)}</p>
+        <p className="text-sm text-slate-500">Complete the exercise to receive the regular exercise XP reward. XP is awarded once per exercise per day.</p>
+        <LinkButton to={'/app/practice/' + challenge.id}>{done ? 'Review challenge' : t('common.start')}</LinkButton>
+      </Card>}
+  </div>;
+}
+
+export function MistakeNotebook() {
+  const tr_ = useTr(); const { me } = useAuth();
+  const q = useQuery([me?.profile.id], async () => {
+    const mistakes = await unwrap(sb.from<any[]>('mistake_history').select('*').order('last_wrong_at', { ascending: false }).limit(100));
+    const qids = [...new Set(mistakes.map((m) => m.question_id).filter(Boolean))] as string[];
+    const vids = [...new Set(mistakes.map((m) => m.vocabulary_id).filter(Boolean))] as string[];
+    const questions = qids.length ? await unwrap(sb.from<any[]>('questions').select('*').in('id', qids)) : [];
+    const words = vids.length ? await unwrap(sb.from<Vocab[]>('vocabulary_items').select('*').in('id', vids)) : [];
+    return { mistakes, questions, words };
+  });
+  return <div><PageHeader title="Mistake Notebook" sub="Review questions and words you have answered incorrectly." />
+    {q.loading ? <Loading /> : q.error ? <ErrorBox message={q.error} /> : !q.data?.mistakes.length ? <Empty>No saved mistakes yet. Mistakes from exercises and exams will appear here.</Empty> :
+      <div className="space-y-3">{q.data.mistakes.map((m) => {
+        const question = q.data!.questions.find((x) => x.id === m.question_id);
+        const word = q.data!.words.find((x) => x.id === m.vocabulary_id);
+        const prompt = question?.prompt ?? {};
+        const title = word?.hanzi ?? prompt.hanzi ?? (prompt.text_i18n ? tr_(prompt.text_i18n) : 'Question');
+        return <Card key={m.id} className="flex flex-wrap items-start justify-between gap-3">
+          <div className="min-w-0 flex-1"><div className="flex flex-wrap items-center gap-2"><Badge tone="gray">{m.skill ?? 'vocabulary'}</Badge><Badge tone="red">Wrong {m.wrong_count}×</Badge></div>
+            <h3 className="hanzi mt-2 text-xl text-royal">{title}</h3>
+            {word && <p className="text-sm text-slate-600">{word.pinyin} · {word.translations?.tg ?? word.translations?.ru ?? word.translations?.en ?? ''}</p>}
+            {prompt.pinyin && <p className="text-sm text-slate-500">{prompt.pinyin}</p>}
+            <p className="mt-1 text-xs text-slate-400">Last mistake: {new Date(m.last_wrong_at).toLocaleDateString()}</p>
+          </div>
+          <LinkButton size="sm" variant="secondary" to={word ? '/app/vocabulary' : question?.exercise_id ? '/app/practice/' + question.exercise_id : '/app/exams'}>{word ? 'Review words' : 'Practise again'}</LinkButton>
+        </Card>;
+      })}</div>}
   </div>;
 }
 
@@ -155,15 +230,39 @@ export function Progress() {
     return { ...cur, mist, res };
   });
   const bySkill = new Map<string, number>(); q.data?.mist.forEach((m) => bySkill.set(m.skill ?? 'other', (bySkill.get(m.skill ?? 'other') ?? 0) + m.wrong_count));
-  return <div><PageHeader title={t('nav.progress')} />
-    {q.loading || levels.loading ? <Loading /> : <div className="grid gap-4 lg:grid-cols-2">
-      <Card><h2 className="mb-3 font-semibold text-royal">HSK</h2>{levels.data?.map((l) => {
-        const courseIds = q.data!.courses.filter((c) => c.level_id === l.id).map((c) => c.id);
-        const unitIds = q.data!.units.filter((u) => courseIds.includes(u.course_id)).map((u) => u.id);
-        const ls = q.data!.lessons.filter((x) => unitIds.includes(x.unit_id)); const n = ls.filter((x) => done.data?.has(x.id)).length;
-        return <div key={l.id} className="mb-3"><div className="mb-1 flex justify-between text-sm"><span>{tr_(l.name_i18n)} {l.id === me?.level?.id && <Badge>current</Badge>}</span><span className="text-slate-500">{n}/{ls.length}</span></div><ProgressBar value={ls.length ? (n * 100) / ls.length : 0} /></div>; })}</Card>
-      <div className="space-y-4"><Card><h2 className="mb-3 font-semibold text-royal">Mistakes by skill</h2>{bySkill.size ? [...bySkill.entries()].map(([k, v]) => <div key={k} className="flex justify-between border-b border-royal/5 py-1.5 text-sm"><span>{k}</span><b>{v}</b></div>) : <Empty />}</Card>
-        <Card><h2 className="mb-3 font-semibold text-royal">Recent exercises</h2>{q.data!.res.length ? q.data!.res.map((r, i) => <div key={i} className="flex justify-between border-b border-royal/5 py-1.5 text-sm"><span>{new Date(r.created_at).toLocaleDateString()}</span><b>{r.score_percent}%</b></div>) : <Empty />}</Card></div></div>}</div>;
+  const totalLessons = q.data?.lessons.length ?? 0;
+  const completedLessons = q.data?.lessons.filter((lesson) => done.data?.has(lesson.id)).length ?? 0;
+  const completionRate = totalLessons ? Math.round(completedLessons * 100 / totalLessons) : 0;
+  const latestScore = q.data?.res[0]?.score_percent;
+  return <div className="hy-progress-page space-y-5">
+    <section className="hy-progress-hero">
+      <div className="hy-progress-hero-copy">
+        <span className="hy-progress-eyebrow">HAN YU ACADEMY · 学习数据</span>
+        <h1>{t('nav.progress')}</h1>
+        <p>Пешрафти омӯзиш, сатҳи HSK ва натиҷаҳои машқҳоро дар як ҷо бинед.</p>
+      </div>
+      <div className="hy-progress-orbit" aria-hidden="true"><span>{completionRate}%</span><small>Иҷро шуд</small></div>
+    </section>
+    {q.loading || levels.loading ? <Loading /> : <>
+      <div className="hy-progress-metrics">
+        <article><span>Дарсҳои анҷомёфта</span><strong>{completedLessons}<small> / {totalLessons}</small></strong></article>
+        <article><span>Сатҳи ҷорӣ</span><strong>HSK {me?.level?.level ?? '—'}</strong></article>
+        <article><span>Натиҷаи охирин</span><strong>{latestScore == null ? '—' : `${latestScore}%`}</strong></article>
+      </div>
+      <div className="hy-progress-grid">
+        <Card><div className="hy-progress-card-heading"><span className="hy-progress-card-icon">学</span><div><h2>Пешрафти сатҳҳои HSK</h2><p>Раванди омӯзиш аз рӯйи ҳар сатҳ</p></div></div>{levels.data?.map((l) => {
+          const courseIds = q.data!.courses.filter((c) => c.level_id === l.id).map((c) => c.id);
+          const unitIds = q.data!.units.filter((u) => courseIds.includes(u.course_id)).map((u) => u.id);
+          const ls = q.data!.lessons.filter((x) => unitIds.includes(x.unit_id)); const n = ls.filter((x) => done.data?.has(x.id)).length;
+          const percent = ls.length ? Math.round(n * 100 / ls.length) : 0;
+          return <div key={l.id} className="hy-progress-level"><div className="hy-progress-level-top"><span>{tr_(l.name_i18n)} {l.id === me?.level?.id && <Badge>current</Badge>}</span><b>{percent}%</b></div><div className="hy-progress-track"><span style={{ width: `${percent}%` }} /></div><small>{n} аз {ls.length} дарс</small></div>; })}</Card>
+        <div className="hy-progress-side">
+          <Card><div className="hy-progress-card-heading"><span className="hy-progress-card-icon">↗</span><div><h2>Хатогиҳо аз рӯйи малака</h2><p>Мавзӯъҳое, ки машқи бештар мехоҳанд</p></div></div>{bySkill.size ? [...bySkill.entries()].map(([k, v]) => <div key={k} className="hy-progress-list-row"><span>{k}</span><b>{v}</b></div>) : <Empty />}</Card>
+          <Card><div className="hy-progress-card-heading"><span className="hy-progress-card-icon">✓</span><div><h2>Машқҳои охирин</h2><p>Натиҷаҳои охирини санҷишҳо</p></div></div>{q.data!.res.length ? q.data!.res.map((r, i) => <div key={i} className="hy-progress-list-row"><span>{new Date(r.created_at).toLocaleDateString()}</span><b>{r.score_percent}%</b></div>) : <Empty />}</Card>
+        </div>
+      </div>
+    </>}
+  </div>;
 }
 
 export function CompletedLevels() {

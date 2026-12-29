@@ -37,7 +37,7 @@ for (const [t, idx, f] of refs) { if (!created.has(t)) errors.push(`${f}: refere
 // confirmed PRD settings must be seeded as confirmed
 const core = fs.readFileSync(path.join(dir, '0001_core.sql'), 'utf8');
 for (const k of ['ai.limit.free', 'ai.limit.premium', 'exam.final.pass_percent', 'exam.final.max_per_day']) if (!new RegExp(`'${k.replace('.', '\\.')}'[^)]*true`).test(core)) errors.push(`setting ${k} is not seeded as confirmed`);
-if (!/49,'TJS',30/.test(core)) errors.push('premium plan 49 TJS / 30 days not seeded');
+if (!/50,'TJS',30/.test(core)) errors.push('premium plan 50 TJS / 30 days not seeded');
 if (!/unique index exam_one_final_per_day/.test(fs.readFileSync(path.join(dir, '0003_learning.sql'), 'utf8'))) errors.push('one-final-attempt-per-day unique index missing');
 if (!fs.readFileSync(path.join(dir, '0006_functions.sql'), 'utf8').includes("v_passed := v_pct >= v_thr")) errors.push('finalize_attempt threshold comparison missing');
 
@@ -62,7 +62,7 @@ must(/can_access\(v\.access_level\)/.test(pol('video_assets.video_assets_read'))
 must(/video_assets/.test(fn('app.can_read_object')) && !/v\.storage_path/.test(fn('app.can_read_object')), 'videos storage policy must use video_assets');
 const fin = fn('app.finalize_attempt');
 const placementBranch = fin.slice(fin.indexOf("elsif a.exam_type = 'placement'"));
-must(placementBranch.length > 50 && !/student_level_state/.test(placementBranch), 'placement must never change the verified level');
+must(placementBranch.length > 50 && /student_level_state/.test(placementBranch) && /generate_path/.test(placementBranch), 'placement must assign and open the detected HSK level');
 must(/x\.score is not null/.test(fin) && /v_passed := v_pct >= v_thr/.test(fin), 'finalize must score all graded answers and compare unrounded');
 must(/'free_writing','audio_response'/.test(fn('public.submit_exam_attempt')) && /needs_review = true/.test(fn('public.submit_exam_attempt')), 'writing and speaking answers must enter grading');
 must(/rubric_score/.test(fn('public.admin_grade_answer')), 'manual grading must use the rubric');

@@ -1,0 +1,2 @@
+-- Keep only the item link and private PDF storage path; storage metadata is managed by Supabase.
+alter table public.library_assets drop column if exists file_name, drop column if exists mime_type, drop column if exists size_bytes;

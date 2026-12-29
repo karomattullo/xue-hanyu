@@ -2,15 +2,84 @@ import { useEffect, useMemo, useState } from 'react';
 import { sb, unwrap } from '../lib/supabase';
 import { errText, toast, useQuery } from '../lib/query';
 import { LANGS, setLang, useLang, useT, useTr } from '../lib/i18n';
-import { useAuth, useCapabilities } from '../lib/auth';
+import { useAuth } from '../lib/auth';
 import { navigate } from '../lib/router';
 import { headBytes, validateImage } from '../lib/files';
-import { Badge, Button, Card, Empty, ErrorBox, Field, Input, Loading, NotConfigured, PageHeader, ProgressBar, Select, Stat, Tabs, TextArea, cn } from '../components/ui';
+import { Badge, Button, Card, Empty, ErrorBox, Field, Input, Loading, LinkButton, PageHeader, ProgressBar, Select, Stat, Tabs, TextArea, cn } from '../components/ui';
 import { useLevels } from './learn';
 import type { Row, Settings } from '../types';
 
+
+export function HomeworkPage() {
+  const { me } = useAuth(); const [answers, setAnswers] = useState<Record<string,string>>({});
+  const [files, setFiles] = useState<Record<string,File | null>>({}); const [busy, setBusy] = useState('');
+  const q = useQuery([me?.profile.id, 'homework'], async () => {
+    const assignments = await unwrap(sb.from<Row[]>('homework_assignments').select('*').eq('status','published').order('created_at'));
+    const ids = assignments.map((x) => x.id);
+    const submissions = ids.length ? await unwrap(sb.from<Row[]>('homework_submissions').select('*').in('assignment_id',ids).order('submitted_at',{ascending:false})) : [];
+    const lessonIds = [...new Set(assignments.map((x) => x.lesson_id))];
+    const lessons = lessonIds.length ? await unwrap(sb.from<Row[]>('lessons').select('id,title_i18n').in('id',lessonIds)) : [];
+    return { assignments, submissions, lessons };
+  });
+  async function submit(a: Row) {
+    if (!me?.profile.id) return;
+    const file = files[a.id] ?? null; const answer = (answers[a.id] ?? '').trim();
+    if (!file && !answer) { toast('Write an answer or attach a photo of your notebook.', 'err'); return; }
+    if (file && (!['image/jpeg','image/png','image/webp'].includes(file.type) || file.size > 10 * 1024 * 1024)) {
+      toast('Attach a JPG, PNG or WebP image up to 10 MB.', 'err'); return;
+    }
+    setBusy(a.id);
+    try {
+      let filePath: string | null = null;
+      if (file) {
+        const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, '_');
+        filePath = me.profile.id + '/homework/' + a.id + '/' + crypto.randomUUID() + '-' + safeName;
+        await unwrap(sb.storage.upload('homework', filePath, file));
+      }
+      await unwrap(sb.rpc('submit_homework', { p_assignment: a.id, p_answer: answer || null, p_file_path: filePath }));
+      setAnswers((v) => ({ ...v, [a.id]: '' })); setFiles((v) => ({ ...v, [a.id]: null }));
+      toast('Homework submitted. The administrator will review it.', 'ok'); q.reload();
+    } catch (e) { toast(errText(e), 'err'); }
+    setBusy('');
+  }
+  return <div><PageHeader title="Homework" sub="Submit your written answer or a photo of your notebook. The next lesson unlocks after approval." />
+    {q.loading ? <Loading /> : q.error ? <ErrorBox message={q.error} /> : !q.data?.assignments.length ? <Empty>No homework has been published for Pro students yet.</Empty> :
+      <div className="space-y-3">{q.data.assignments.map((a) => {
+        const latest = q.data!.submissions.find((x) => x.assignment_id === a.id);
+        const lesson = q.data!.lessons.find((x) => x.id === a.lesson_id);
+        return <Card key={a.id}><div className="mb-2 flex flex-wrap items-center gap-2"><Badge tone="gray">{lesson?.title_i18n?.tg ?? lesson?.title_i18n?.ru ?? lesson?.title_i18n?.en ?? 'Lesson'}</Badge>
+          {latest && <Badge tone={latest.status === 'approved' ? 'green' : latest.status === 'needs_revision' ? 'red' : 'blue'}>{latest.status === 'needs_revision' ? 'Needs revision' : latest.status}</Badge>}</div>
+          <h2 className="text-lg font-semibold text-royal">{a.title_i18n?.tg ?? a.title_i18n?.ru ?? a.title_i18n?.en ?? 'Homework'}</h2>
+          <p className="mt-2 whitespace-pre-wrap text-sm text-slate-600">{a.instructions_i18n?.tg ?? a.instructions_i18n?.ru ?? a.instructions_i18n?.en ?? ''}</p>
+          {latest?.admin_feedback && <div className="mt-3 rounded-xl bg-mist p-3 text-sm"><b>Administrator feedback</b><p className="mt-1 whitespace-pre-wrap">{latest.admin_feedback}</p></div>}
+          {latest?.status === 'approved' ? <p className="mt-3 text-sm font-medium text-emerald-700">✓ Approved — the next lesson is available.</p> :
+            <div className="mt-4 space-y-2"><TextArea value={answers[a.id] ?? ''} onChange={(e) => setAnswers((v) => ({ ...v, [a.id]: e.target.value }))} rows={3} placeholder="Write your answer here…" />
+              <input type="file" accept="image/jpeg,image/png,image/webp" onChange={(e) => setFiles((v) => ({ ...v, [a.id]: e.target.files?.[0] ?? null }))} className="block w-full text-sm"/>
+              {files[a.id] && <p className="text-xs text-slate-500">Attached: {files[a.id]!.name}</p>}
+              <Button disabled={busy === a.id} onClick={() => submit(a)}>{busy === a.id ? 'Submitting…' : latest?.status === 'needs_revision' ? 'Resubmit homework' : 'Submit homework'}</Button>
+            </div>}
+        </Card>;
+      })}</div>}
+  </div>;
+}
+
+export function AdminChatPage() {
+  const { me } = useAuth(); const [body, setBody] = useState('');
+  const q = useQuery([me?.profile.id, 'admin-chat'], async () => unwrap(sb.from<Row[]>('admin_chat_messages').select('*').order('created_at').limit(100)));
+  async function send() {
+    const message = body.trim(); if (!message) return;
+    const r = await sb.rpc('send_admin_message', { p_body: message });
+    if (r.error) toast(errText(r.error), 'err'); else { setBody(''); q.reload(); }
+  }
+  return <div className="mx-auto max-w-2xl"><PageHeader title="Chat with administrator" sub="Direct support is available to active Pro students." />
+    <Card><div className="max-h-[55vh] space-y-3 overflow-y-auto">{q.loading ? <Loading /> : q.error ? <ErrorBox message={q.error} /> : !q.data?.length ? <Empty>Start a conversation with the administrator.</Empty> : q.data.map((m) =>
+      <div key={m.id} className={'flex ' + (m.sender_role === 'student' ? 'justify-end' : 'justify-start')}><div className={'max-w-[85%] rounded-2xl px-4 py-3 ' + (m.sender_role === 'student' ? 'bg-royal text-white' : 'bg-mist text-ink')}><p className="whitespace-pre-wrap text-sm">{m.body}</p><p className={'mt-1 text-[10px] ' + (m.sender_role === 'student' ? 'text-white/65' : 'text-slate-400')}>{new Date(m.created_at).toLocaleString()}</p></div></div>
+    )}</div><div className="mt-4 space-y-2"><TextArea value={body} onChange={(e) => setBody(e.target.value)} placeholder="Write a message…" rows={3} maxLength={2000} /><Button className="w-full" disabled={!body.trim()} onClick={send}>Send message</Button></div></Card>
+  </div>;
+}
+
 export function GoalsPage() {
-  const t = useT(); const { me } = useAuth(); const caps = useCapabilities(); const [tab, setTab] = useState<'active' | 'history'>('active');
+  const t = useT(); const { me } = useAuth(); const [tab, setTab] = useState<'active' | 'history'>('active');
   const [f, setF] = useState({ title: '', description: '', deadline: '' });
   const q = useQuery([me?.profile.id], async () => {
     const goals = await unwrap(sb.from<Row[]>('goals').select('*').order('created_at', { ascending: false }));
@@ -21,18 +90,16 @@ export function GoalsPage() {
   const setStatus = async (id: string, status: string) => { await sb.from('goals').update({ status, completed_at: status === 'completed' ? new Date().toISOString() : null }).eq('id', id); q.reload(); };
   const addTask = async (goal: string, title: string) => { if (!title.trim()) return; await sb.from('goal_tasks').insert({ goal_id: goal, title: title.trim() }); q.reload(); };
   const toggle = async (task: Row) => { await sb.from('goal_tasks').update({ done: !task.done }).eq('id', task.id); q.reload(); };
-  async function ai(id: string) { const r = await sb.functions.invoke('ai', { task: 'goals', goal_id: id }); if (r.error) toast(errText(new Error(r.error.code ?? r.error.message)), 'err'); else { toast(`${(r.data as Row).created} tasks created`); q.reload(); } }
   const today = new Date().toISOString().slice(0, 10);
   const list = (q.data?.goals ?? []).filter((g) => (tab === 'active' ? g.status === 'active' : g.status !== 'active'));
   return <div><PageHeader title={t('nav.goals')} />
     <Card className="mb-4"><div className="grid gap-3 sm:grid-cols-4"><div className="sm:col-span-2"><Field label="New goal"><Input value={f.title} maxLength={120} onChange={(e) => setF({ ...f, title: e.target.value })} placeholder="Pass HSK 2 final exam" /></Field></div><Field label="Deadline"><Input type="date" value={f.deadline} onChange={(e) => setF({ ...f, deadline: e.target.value })} /></Field><div className="flex items-end"><Button className="w-full" onClick={add}>{t('common.add')}</Button></div></div></Card>
     <Tabs value={tab} onChange={setTab} tabs={[{ id: 'active', label: 'Active' }, { id: 'history', label: 'History' }]} />
-    {!caps.ai && <div className="mb-3"><NotConfigured what="AI goal assistant (AI provider)" /></div>}
     {q.loading ? <Loading /> : !list.length ? <Empty /> : <div className="space-y-3">{list.map((g) => { const tasks = q.data!.tasks.filter((x) => x.goal_id === g.id); const done = tasks.filter((x) => x.done).length; const late = g.status === 'active' && g.deadline && g.deadline < today;
       return <Card key={g.id}><div className="flex flex-wrap items-start justify-between gap-2"><div><h3 className="font-semibold text-royal">{g.title}</h3><p className="text-sm text-slate-500">{g.deadline ? `Due ${g.deadline}` : 'No deadline'} {late && <Badge tone="red">overdue</Badge>} {g.status !== 'active' && <Badge tone={g.status === 'completed' ? 'green' : 'gray'}>{g.status}</Badge>}</p></div>
-        {g.status === 'active' && <div className="flex gap-1">{caps.ai && <Button size="sm" variant="secondary" onClick={() => ai(g.id)}>🤖 Plan</Button>}<Button size="sm" onClick={() => setStatus(g.id, 'completed')}>✓ Complete</Button><Button size="sm" variant="ghost" onClick={() => setStatus(g.id, 'abandoned')}>Abandon</Button></div>}</div>
+        {g.status === 'active' && <div className="flex gap-1"><Button size="sm" onClick={() => setStatus(g.id, 'completed')}>✓ Complete</Button><Button size="sm" variant="ghost" onClick={() => setStatus(g.id, 'abandoned')}>Abandon</Button></div>}</div>
         {tasks.length > 0 && <div className="my-2 flex items-center gap-2"><ProgressBar value={(done * 100) / tasks.length} /><span className="text-xs text-slate-500">{done}/{tasks.length}</span></div>}
-        <ul className="space-y-1">{tasks.map((x) => <li key={x.id}><label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={x.done} onChange={() => toggle(x)} /> <span className={cn(x.done && 'line-through text-slate-400')}>{x.title}</span> {x.due_on && <span className="text-xs text-slate-400">{x.due_on}</span>} {x.generated_by === 'ai' && <Badge tone="gray">AI</Badge>}</label></li>)}</ul>
+        <ul className="space-y-1">{tasks.map((x) => <li key={x.id}><label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={x.done} onChange={() => toggle(x)} /> <span className={cn(x.done && 'line-through text-slate-400')}>{x.title}</span> {x.due_on && <span className="text-xs text-slate-400">{x.due_on}</span>} </label></li>)}</ul>
         {g.status === 'active' && <form className="mt-2 flex gap-2" onSubmit={(e) => { e.preventDefault(); const i = (e.currentTarget.elements.namedItem('task') as HTMLInputElement); addTask(g.id, i.value); i.value = ''; }}><Input name="task" placeholder="Add a task" className="!py-1.5" /><Button size="sm" variant="secondary">+</Button></form>}</Card>; })}</div>}</div>;
 }
 
@@ -90,7 +157,7 @@ function Bars({ data }: { data: { label: string; value: number }[] }) {
   return <div className="flex h-36 items-end gap-1" role="img" aria-label="Bar chart">{data.map((d, i) => <div key={i} className="flex flex-1 flex-col items-center justify-end gap-1"><div className="w-full rounded-t bg-royal" style={{ height: `${(d.value / max) * 100}%`, minHeight: d.value ? 3 : 0 }} title={`${d.label}: ${d.value}`} /><span className="text-[9px] text-slate-400">{d.label}</span></div>)}</div>;
 }
 export function StatsPage() {
-  const t = useT(); const { me } = useAuth(); const caps = useCapabilities(); const [rec, setRec] = useState('');
+  const t = useT(); const { me } = useAuth();
   const q = useQuery([me?.profile.id], async () => {
     const since = new Date(Date.now() - 14 * 864e5).toISOString().slice(0, 10);
     const xp = await unwrap(sb.from<Row[]>('xp_transactions').select('amount,created_at').gte('created_at', since));
@@ -113,19 +180,75 @@ export function StatsPage() {
         <Card><h3 className="mb-3 font-semibold text-royal">Skill scores (exams)</h3>{skills.size ? [...skills.entries()].map(([k, v]) => <div key={k} className="mb-2"><div className="flex justify-between text-sm"><span>{k}</span><b>{avg(v)}%</b></div><ProgressBar value={avg(v)} /></div>) : <Empty>Take an exam to see skill scores.</Empty>}
           <p className="mt-2 text-xs text-slate-500">Exercise average: {d!.ex.length ? avg(d!.ex.map((x) => Number(x.score_percent))) + '%' : '–'} · Speaking analysis: not available</p></Card>
         <Card><h3 className="mb-3 font-semibold text-royal">Recommendations</h3><p className="text-sm">{weakest ? `Rule-based: your weakest skill so far is ${weakest[0]} (${avg(weakest[1])}%). Practise it next.` : 'Rule-based: complete a placement test or exam to get skill-specific advice.'}</p>
-          {caps.ai ? <><Button size="sm" variant="secondary" className="mt-2" onClick={async () => { const r = await sb.functions.invoke<{ recommendations: string }>('ai', { task: 'recommend' }); if (r.error) toast(r.error.message, 'err'); else setRec(r.data!.recommendations); }}>🤖 AI recommendations</Button>{rec && <p className="mt-2 whitespace-pre-wrap text-sm">{rec}</p>}</> : <div className="mt-2"><NotConfigured what="AI provider for AI recommendations" /></div>}</Card>
+</Card>
         <Card className="lg:col-span-2"><h3 className="mb-3 font-semibold text-royal">Exam history</h3>{d!.attempts.length ? <Bars data={d!.attempts.slice(-14).map((a) => ({ label: a.exam_type[0].toUpperCase(), value: Math.round(a.score_percent) }))} /> : <Empty />}</Card></div></>}</div>;
 }
 
+export function ProPracticePage() {
+  const { me } = useAuth();
+  const q = useQuery([me?.profile.id,'pro-extra-tests'], async () => {
+    const exercises = await unwrap(sb.from<Row[]>('exercises').select('*').eq('status','published').eq('activity_type','test').eq('pro_only',true).order('created_at',{ascending:false}));
+    const ids = exercises.map(x=>x.id);
+    const questions = ids.length ? await unwrap(sb.from<Row[]>('questions').select('exercise_id').eq('status','published').in('exercise_id',ids)) : [];
+    return exercises.map((x): Row => ({...x,question_count:questions.filter(q=>q.exercise_id===x.id).length})).filter((x): x is Row => x.question_count>=3);
+  });
+  const tr_ = useTr();
+  return <div><PageHeader title="Тестҳои иловагии Pro" sub="Маҷмӯи тестҳои иловагӣ барои мустаҳкам кардани дониш." />
+    {q.loading ? <Loading/> : q.error ? <ErrorBox message={q.error}/> : !q.data?.length ? <Empty>Ҳоло админ тестҳои иловагиро нашр накардааст.</Empty> :
+      <div className="grid gap-3 sm:grid-cols-2">{q.data.map(x=><Card key={x.id} className="flex items-center justify-between gap-3"><div><h3 className="font-semibold text-royal">{tr_(x.title_i18n)}</h3><p className="text-xs text-slate-500">{x.question_count} савол · {tr_(x.instructions_i18n)}</p></div><LinkButton size="sm" to={'/app/practice/'+x.id}>Оғоз</LinkButton></Card>)}</div>}
+  </div>;
+}
+
+export function WeeklyPlanPage() {
+  const { me } = useAuth();
+  const monday = new Date(); monday.setHours(0, 0, 0, 0); monday.setDate(monday.getDate() - ((monday.getDay() + 6) % 7));
+  const dateKey = (d: Date) => [d.getFullYear(), String(d.getMonth() + 1).padStart(2, '0'), String(d.getDate()).padStart(2, '0')].join('-');
+  const start = dateKey(monday);
+  const sunday = new Date(monday); sunday.setDate(sunday.getDate() + 6);
+  const end = dateKey(sunday);
+  const q = useQuery([me?.profile.id, start], () => unwrap(sb.from<Row[]>('learning_path_items').select('*').gte('scheduled_for', start).lte('scheduled_for', end).order('scheduled_for')));
+  const days = Array.from({ length: 7 }, (_, i) => { const d = new Date(monday); d.setDate(d.getDate() + i); return dateKey(d); });
+  return <div><PageHeader title="Weekly Study Plan" sub={start + ' — ' + end} actions={<LinkButton to="/app/path" variant="secondary">Open Learning Path</LinkButton>} />
+    {q.loading ? <Loading /> : q.error ? <ErrorBox message={q.error} /> : <div className="space-y-3">{days.map((day) => {
+      const items = q.data?.filter((x) => x.scheduled_for === day) ?? [];
+      return <Card key={day}><div className="mb-2 flex items-center justify-between"><h3 className="font-semibold text-royal">{new Date(day + 'T12:00:00').toLocaleDateString(undefined, { weekday: 'long', month: 'short', day: 'numeric' })}</h3><Badge tone="gray">{items.length} tasks</Badge></div>
+        {!items.length ? <p className="text-sm text-slate-500">No study tasks scheduled.</p> : <ul className="space-y-2">{items.map((x) => <li key={x.id} className="flex items-center justify-between gap-3 rounded-xl bg-mist/60 px-3 py-2"><span className="min-w-0"><b className="block truncate text-sm">{x.label}</b><span className="text-xs text-slate-500">{x.item_type}</span></span>{x.item_id && (x.item_type === 'lesson' || x.item_type === 'revision') ? <LinkButton size="sm" variant="secondary" to={'/app/courses/lesson/' + x.item_id}>Open</LinkButton> : <LinkButton size="sm" variant="secondary" to="/app/vocabulary">Open</LinkButton>}</li>)}</ul>}
+      </Card>;
+    })}</div>}
+  </div>;
+}
+
+export function AchievementsPage() {
+  const tr_ = useTr(); const { me } = useAuth();
+  const q = useQuery([me?.profile.id], async () => {
+    const badges = await unwrap(sb.from<Row[]>('badges').select('*').order('code'));
+    const earned = await unwrap(sb.from<Row[]>('user_badges').select('badge_id,awarded_at'));
+    return { badges, earned };
+  });
+  const earned = new Map((q.data?.earned ?? []).map((x) => [x.badge_id, x.awarded_at]));
+  return <div><PageHeader title="Achievements" sub="Collect badges by studying, completing lessons and passing exams." />
+    {q.loading ? <Loading /> : q.error ? <ErrorBox message={q.error} /> : !q.data?.badges.length ? <Empty>No achievements have been configured yet.</Empty> :
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{q.data.badges.map((b) => {
+        const date = earned.get(b.id);
+        return <Card key={b.id} className={date ? 'ring-1 ring-emerald-300' : 'opacity-75'}>
+          <div className="flex items-center gap-3"><span className="grid h-12 w-12 place-items-center rounded-2xl bg-mist text-2xl">{b.icon || '🏅'}</span><div className="min-w-0"><h3 className="font-semibold text-royal">{tr_(b.name_i18n)}</h3><p className="text-xs text-slate-500">{date ? 'Earned ' + new Date(date).toLocaleDateString() : 'Not earned yet'}</p></div></div>
+          <p className="mt-3 text-sm text-slate-600">{tr_(b.description_i18n)}</p>
+          {date && <Badge tone="green">Earned</Badge>}
+        </Card>;
+      })}</div>}
+  </div>;
+}
+
 export function ProfilePage() {
-  const t = useT(); const tr_ = useTr(); const { me, reload } = useAuth(); const [name, setName] = useState(me!.profile.display_name); const [bio, setBio] = useState(me!.profile.bio ?? ''); const [country, setCountry] = useState(me!.profile.country ?? '');
+  const t = useT(); const tr_ = useTr(); const { me, reload, isPremium } = useAuth(); const [name, setName] = useState(me!.profile.display_name); const [bio, setBio] = useState(me!.profile.bio ?? ''); const [country, setCountry] = useState(me!.profile.country ?? ''); const [profileTheme, setProfileTheme] = useState(me!.profile.profile_theme ?? 'classic');
   const q = useQuery([me?.profile.id], async () => ({
     badges: await unwrap(sb.from<Row[]>('user_badges').select('awarded_at,badges(*)').order('awarded_at')).catch(() => [] as Row[]),
     goals: (await sb.from('goals').select('id', { count: 'exact', head: true }).eq('status', 'completed')).count ?? 0,
     certs: (await sb.from('certificates').select('id', { count: 'exact', head: true })).count ?? 0,
     avatar: me!.profile.avatar_path ? await sb.storage.signedUrl('avatars', me!.profile.avatar_path).then((r) => r.data) : null,
+    profileCustomization: (await sb.from<Row>('app_settings').select('value').eq('key','pro.profile_customization_enabled').maybeSingle()).data?.value ?? true,
   }));
-  async function save() { const r = await sb.from('profiles').update({ display_name: name.trim(), bio: bio || null, country: country || null }).eq('id', me!.profile.id); if (r.error) toast(r.error.message, 'err'); else { toast('Saved'); reload(); } }
+  async function save() { const r = await sb.from('profiles').update({ display_name: name.trim(), bio: bio || null, country: country || null, profile_theme: profileTheme }).eq('id', me!.profile.id); if (r.error) toast(r.error.message, 'err'); else { toast('Saved'); reload(); } }
   async function upload(file: File) {
     const head = await headBytes(file, 16);
     if (!validateImage(file.name, file.size, head, 2 * 1024 * 1024)) { toast('Use a PNG, JPG or WebP image up to 2 MB.', 'err'); return; }
@@ -136,12 +259,14 @@ export function ProfilePage() {
   async function priv(patch: Partial<Settings>) { const r = await sb.from('user_settings').update(patch).eq('user_id', me!.profile.id); if (r.error) toast(r.error.message, 'err'); else reload(); }
   const s = me!.settings;
   return <div><PageHeader title={t('nav.profile')} />
-    <div className="grid gap-4 lg:grid-cols-3"><Card className="text-center"><div className="mx-auto mb-3 grid h-24 w-24 place-items-center overflow-hidden rounded-full bg-royal text-4xl text-white">{q.data?.avatar ? <img src={q.data.avatar} alt="" className="h-full w-full object-cover" /> : me!.profile.display_name[0]}</div>
+    <div className="grid gap-4 lg:grid-cols-3"><Card className={`text-center ${profileTheme === 'ocean' ? 'bg-sky-50' : profileTheme === 'royal' ? 'bg-violet-50' : profileTheme === 'forest' ? 'bg-emerald-50' : ''}`}><div className={`mx-auto mb-3 grid h-24 w-24 place-items-center overflow-hidden rounded-full border-4 ${profileTheme === 'ocean' ? 'border-sky-400 bg-sky-700' : profileTheme === 'royal' ? 'border-violet-400 bg-violet-800' : profileTheme === 'forest' ? 'border-emerald-400 bg-emerald-800' : 'border-royal bg-royal'} text-4xl text-white`}>{q.data?.avatar ? <img src={q.data.avatar} alt="" className="h-full w-full object-cover" /> : me!.profile.display_name[0]}</div>
       <label className="cursor-pointer text-sm text-royal underline">Change photo<input type="file" accept="image/png,image/jpeg,image/webp" className="hidden" onChange={(e) => e.target.files?.[0] && upload(e.target.files[0])} /></label>
       <h2 className="mt-2 text-lg font-semibold text-royal">{me!.profile.display_name}</h2><p className="text-sm text-slate-500">{me!.level ? tr_(me!.level.name_i18n) : ''} · XP {me!.stats.xp_total} · Level {me!.stats.student_level} · 🔥 {me!.stats.streak_current}</p>
       <p className="mt-1 text-xs text-slate-500">Goals done {q.data?.goals ?? 0} · Certificates {q.data?.certs ?? 0}</p></Card>
-      <Card className="space-y-3 lg:col-span-2"><Field label="Name"><Input value={name} onChange={(e) => setName(e.target.value)} maxLength={60} /></Field><Field label="Country"><Input value={country} onChange={(e) => setCountry(e.target.value)} /></Field><Field label="About"><TextArea value={bio} maxLength={300} onChange={(e) => setBio(e.target.value)} /></Field><Button onClick={save}>{t('common.save')}</Button></Card>
-      <Card><h3 className="mb-2 font-semibold text-royal">Badges</h3>{q.data?.badges.length ? <div className="flex flex-wrap gap-2">{q.data.badges.map((b, i) => <span key={i} title={tr_(b.badges?.description_i18n)} className="rounded-full bg-mist px-3 py-1 text-sm">{b.badges?.icon} {tr_(b.badges?.name_i18n)}</span>)}</div> : <p className="text-sm text-slate-500">No badges yet.</p>}</Card>
+      <Card className="space-y-3 lg:col-span-2"><Field label="Name"><Input value={name} onChange={(e) => setName(e.target.value)} maxLength={60} /></Field><Field label="Country"><Input value={country} onChange={(e) => setCountry(e.target.value)} /></Field><Field label="About"><TextArea value={bio} maxLength={300} onChange={(e) => setBio(e.target.value)} /></Field>
+        {isPremium && q.data?.profileCustomization !== false ? <Field label="Ороиши профили Pro"><Select value={profileTheme} onChange={e=>setProfileTheme(e.target.value as typeof profileTheme)}><option value="classic">Classic</option><option value="ocean">Ocean</option><option value="royal">Royal</option><option value="forest">Forest</option></Select></Field> : <p className="text-xs text-slate-500">Ороиши махсуси профил барои Pro дастрас аст.</p>}
+        <Button onClick={save}>{t('common.save')}</Button></Card>
+      <Card><h3 className="mb-2 font-semibold text-royal">Badges</h3>{q.data?.badges.length ? <div className="flex flex-wrap gap-2">{q.data.badges.map((b, i) => <span key={i} title={tr_(b.badges?.description_i18n)} className={`rounded-full border px-3 py-1 text-sm ${b.badges?.badge_style === 'verified' ? 'border-sky-300 bg-sky-50 text-sky-700' : b.badges?.badge_style === 'royal' ? 'border-amber-300 bg-amber-50 text-amber-800' : b.badges?.badge_style === 'gradient' ? 'border-violet-300 bg-violet-50 text-violet-800' : 'border-slate-200 bg-mist text-slate-700'}`}>{b.badges?.icon} {tr_(b.badges?.name_i18n)}</span>)}</div> : <p className="text-sm text-slate-500">No badges yet.</p>}</Card>
       <Card className="space-y-2 lg:col-span-2"><h3 className="font-semibold text-royal">Privacy</h3>
         {([['privacy_leaderboard', 'Show me on leaderboards'], ['privacy_profile_visible', 'Public profile'], ['privacy_find_me', 'Let other learners find me'], ['privacy_show_badges', 'Show my badges']] as const).map(([k, l]) => <label key={k} className="flex items-center justify-between rounded-xl bg-mist/50 px-3 py-2.5 text-sm"><span>{l}</span><input type="checkbox" className="h-5 w-5 accent-[#123B72]" checked={!!s[k]} onChange={(e) => priv({ [k]: e.target.checked })} /></label>)}</Card></div></div>;
 }
@@ -182,7 +307,7 @@ export function PremiumPage() {
     <Card className="space-y-3">{isPremium && <div className="rounded-xl bg-emerald-50 p-3 text-emerald-800">⭐ {t('premium.active')} {me?.premiumUntil ? new Date(me.premiumUntil).toLocaleDateString() : ''}</div>}
       <ol className="list-decimal space-y-1 pl-5 text-sm text-slate-700" data-testid="premium-steps"><li>{t('premium.step1')}</li><li>{t('premium.step2')}</li><li>{t('premium.step3')}</li><li>{t('premium.step4')}</li></ol>
       <div className="rounded-xl bg-mist p-3 text-sm"><b className="text-royal">{t('premium.alif')}:</b> <span className="font-mono text-base" data-testid="alif-number">{q.data?.alif ?? '757543300'}</span></div>
-      <p className="text-sm text-slate-600">Premium: {q.data?.plan?.price_amount ?? 49} {q.data?.plan?.currency ?? 'TJS'} / 30 days · <b>AI Teacher, Writing and Speaking</b> (Premium only) · Chinese Library · premium lessons. Premium never skips exams.</p>
+      <p className="text-sm text-slate-600">Premium: {q.data?.plan?.price_amount ?? 49} {q.data?.plan?.currency ?? 'TJS'} / 30 days · <b>all video lessons, homework and direct admin chat</b>. Premium never skips exams.</p>
       <Button variant="red" size="lg" disabled={busy} onClick={request}>{t('common.getpremium')} — {t('premium.whatsapp')}</Button></Card>
     <h2 className="mb-2 mt-6 font-semibold text-royal">{t('premium.pending')} ({pending.length})</h2>
     {q.data?.pays.length ? <div className="space-y-2">{q.data.pays.map((p) => <Card key={p.id} className="flex items-center justify-between !p-3"><span className="font-mono text-sm">{p.request_code}</span><span className="text-sm text-slate-500">{new Date(p.created_at).toLocaleDateString()}</span><Badge tone={p.status === 'verified' ? 'green' : p.status === 'pending' ? 'blue' : 'red'}>{p.status}</Badge></Card>)}</div> : <Empty />}</div>;
@@ -192,5 +317,5 @@ export function LeaderboardPage() {
   const t = useT(); const levels = useLevels(); const [scope, setScope] = useState('global');
   const q = useQuery([scope], () => unwrap(sb.rpc<Row[]>('get_leaderboard', { p_scope: scope === 'global' ? 'global' : 'hsk', p_level: scope === 'global' ? null : Number(scope) })));
   return <div><PageHeader title={t('nav.leaderboard')} sub="Only students who opted in appear here (Profile → Privacy). XP is awarded by the server." actions={<Select aria-label="Board" value={scope} onChange={(e) => setScope(e.target.value)}><option value="global">Global</option>{levels.data?.map((l) => <option key={l.id} value={l.level}>HSK {l.level}</option>)}</Select>} />
-    {q.loading ? <Loading /> : !q.data?.length ? <Empty /> : <Card className="!p-2"><ol>{q.data.map((r) => <li key={r.rank} className={cn('flex items-center justify-between rounded-xl px-3 py-2', r.is_me && 'bg-mist')}><span><b className="mr-3 inline-block w-6 text-right text-royal">{r.rank}</b>{r.display_name} {r.is_me && <Badge>you</Badge>}</span><b>{r.xp} XP</b></li>)}</ol></Card>}</div>;
+    {q.loading ? <Loading /> : !q.data?.length ? <Empty /> : <Card className="!p-2"><ol>{q.data.map((r) => <li key={r.rank} className={cn('flex items-center justify-between rounded-xl px-3 py-2', r.is_me && 'bg-mist')}><span className="flex min-w-0 items-center gap-2"><b className="inline-block w-7 text-center text-royal">{r.rank===1?'🥇':r.rank===2?'🥈':r.rank===3?'🥉':r.rank}</b><span className="truncate">{r.display_name}</span> {r.is_me && <Badge>you</Badge>}</span><b className="shrink-0">{r.xp} XP</b></li>)}</ol></Card>}</div>;
 }
