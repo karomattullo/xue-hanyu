@@ -38,6 +38,7 @@ begin
     values(v_course,
       jsonb_build_object('tg','Мавзӯъҳои асосии сатҳ','ru','Основные темы уровня','zh','本级核心主题'),
       'published',1) returning id into v_unit;
+    if v_level = 1 then
     insert into public.lessons(unit_id,title_i18n,summary_i18n,estimated_minutes,status,access_level,sort_order,source,published_at)
     values(v_unit,
       jsonb_build_object('tg','Салом ва шиносоӣ','ru','Приветствие и знакомство','zh','问候与自我介绍'),
@@ -75,6 +76,8 @@ begin
       1,2,'published','admin_authored') returning id into v_question;
     insert into public.question_keys(question_id,correct,explanation_i18n)
     values(v_question,jsonb_build_object('answer','a'),jsonb_build_object('tg','Я учитель.','ru','Правильный перевод: 你叫什么名字？.','zh','请结合语境理解句子。'));
+    end if;
+    if v_level = 1 then
     insert into public.lessons(unit_id,title_i18n,summary_i18n,estimated_minutes,status,access_level,sort_order,source,published_at)
     values(v_unit,
       jsonb_build_object('tg','Рақамҳо ва синну сол','ru','Числа и возраст','zh','数字与年龄'),
@@ -112,6 +115,8 @@ begin
       1,2,'published','admin_authored') returning id into v_question;
     insert into public.question_keys(question_id,correct,explanation_i18n)
     values(v_question,jsonb_build_object('answer','a'),jsonb_build_object('tg','Ту чандсолаӣ?','ru','Правильный перевод: Сколько тебе лет?.','zh','请结合语境理解句子。'));
+    end if;
+    if v_level = 1 then
     insert into public.lessons(unit_id,title_i18n,summary_i18n,estimated_minutes,status,access_level,sort_order,source,published_at)
     values(v_unit,
       jsonb_build_object('tg','Аъзои оила','ru','Члены семьи','zh','家庭成员'),
@@ -149,6 +154,8 @@ begin
       1,2,'published','admin_authored') returning id into v_question;
     insert into public.question_keys(question_id,correct,explanation_i18n)
     values(v_question,jsonb_build_object('answer','a'),jsonb_build_object('tg','Ин хонаи ман аст.','ru','Правильный перевод: Это мой дом..','zh','请结合语境理解句子。'));
+    end if;
+    if v_level = 1 then
     insert into public.lessons(unit_id,title_i18n,summary_i18n,estimated_minutes,status,access_level,sort_order,source,published_at)
     values(v_unit,
       jsonb_build_object('tg','Реҷаи ҳаррӯза','ru','Распорядок дня','zh','日常生活'),
@@ -186,6 +193,8 @@ begin
       1,2,'published','admin_authored') returning id into v_question;
     insert into public.question_keys(question_id,correct,explanation_i18n)
     values(v_question,jsonb_build_object('answer','a'),jsonb_build_object('tg','Ман саҳар мехонам.','ru','Правильный перевод: Я учусь утром..','zh','请结合语境理解句子。'));
+    end if;
+    if v_level = 2 then
     insert into public.lessons(unit_id,title_i18n,summary_i18n,estimated_minutes,status,access_level,sort_order,source,published_at)
     values(v_unit,
       jsonb_build_object('tg','Вақт ва сана','ru','Время и даты','zh','时间与日期'),
@@ -223,6 +232,8 @@ begin
       1,2,'published','admin_authored') returning id into v_question;
     insert into public.question_keys(question_id,correct,explanation_i18n)
     values(v_question,jsonb_build_object('answer','a'),jsonb_build_object('tg','Имрӯз кадом рӯзи ҳафта аст?','ru','Правильный перевод: Какой сегодня день недели?.','zh','请结合语境理解句子。'));
+    end if;
+    if v_level = 2 then
     insert into public.lessons(unit_id,title_i18n,summary_i18n,estimated_minutes,status,access_level,sort_order,source,published_at)
     values(v_unit,
       jsonb_build_object('tg','Ғизо ва фармоиш','ru','Еда и заказ','zh','饮食与点餐'),
@@ -260,6 +271,8 @@ begin
       1,2,'published','admin_authored') returning id into v_question;
     insert into public.question_keys(question_id,correct,explanation_i18n)
     values(v_question,jsonb_build_object('answer','a'),jsonb_build_object('tg','Ту чӣ мехоҳӣ?','ru','Правильный перевод: Что ты хочешь?.','zh','请结合语境理解句子。'));
+    end if;
+    if v_level = 2 then
     insert into public.lessons(unit_id,title_i18n,summary_i18n,estimated_minutes,status,access_level,sort_order,source,published_at)
     values(v_unit,
       jsonb_build_object('tg','Харид ва нарх','ru','Покупки и цены','zh','购物与价格'),
@@ -297,6 +310,8 @@ begin
       1,2,'published','admin_authored') returning id into v_question;
     insert into public.question_keys(question_id,correct,explanation_i18n)
     values(v_question,jsonb_build_object('answer','a'),jsonb_build_object('tg','Ин хеле арзон аст.','ru','Правильный перевод: Это очень дёшево..','zh','请结合语境理解句子。'));
+    end if;
+    if v_level = 2 then
     insert into public.lessons(unit_id,title_i18n,summary_i18n,estimated_minutes,status,access_level,sort_order,source,published_at)
     values(v_unit,
       jsonb_build_object('tg','Самт ва нақлиёт','ru','Направления и транспорт','zh','方向与交通'),
@@ -334,6 +349,8 @@ begin
       1,2,'published','admin_authored') returning id into v_question;
     insert into public.question_keys(question_id,correct,explanation_i18n)
     values(v_question,jsonb_build_object('answer','a'),jsonb_build_object('tg','Мактаб дар пеш аст.','ru','Правильный перевод: Школа впереди..','zh','请结合语境理解句子。'));
+    end if;
+    if v_level = 3 then
     insert into public.lessons(unit_id,title_i18n,summary_i18n,estimated_minutes,status,access_level,sort_order,source,published_at)
     values(v_unit,
       jsonb_build_object('tg','Таҷриба ва давомнокӣ','ru','Опыт и длительность','zh','经历与时长'),
@@ -371,6 +388,8 @@ begin
       1,2,'published','admin_authored') returning id into v_question;
     insert into public.question_keys(question_id,correct,explanation_i18n)
     values(v_question,jsonb_build_object('answer','a'),jsonb_build_object('tg','Чанд вақт боз чинӣ меомӯзӣ?','ru','Правильный перевод: Как давно ты учишь китайский?.','zh','请结合语境理解句子。'));
+    end if;
+    if v_level = 3 then
     insert into public.lessons(unit_id,title_i18n,summary_i18n,estimated_minutes,status,access_level,sort_order,source,published_at)
     values(v_unit,
       jsonb_build_object('tg','Муқоиса','ru','Сравнения','zh','比较'),
@@ -408,6 +427,8 @@ begin
       1,2,'published','admin_authored') returning id into v_question;
     insert into public.question_keys(question_id,correct,explanation_i18n)
     values(v_question,jsonb_build_object('answer','a'),jsonb_build_object('tg','Оё чинӣ аз англисӣ душвортар аст?','ru','Правильный перевод: Китайский сложнее английского?.','zh','请结合语境理解句子。'));
+    end if;
+    if v_level = 3 then
     insert into public.lessons(unit_id,title_i18n,summary_i18n,estimated_minutes,status,access_level,sort_order,source,published_at)
     values(v_unit,
       jsonb_build_object('tg','Нақша ва мувофиқа','ru','Планы и договорённости','zh','计划与安排'),
@@ -445,6 +466,8 @@ begin
       1,2,'published','admin_authored') returning id into v_question;
     insert into public.question_keys(question_id,correct,explanation_i18n)
     values(v_question,jsonb_build_object('answer','a'),jsonb_build_object('tg','Барои истироҳат чӣ нақша дорӣ?','ru','Правильный перевод: Какие у тебя планы на выходные?.','zh','请结合语境理解句子。'));
+    end if;
+    if v_level = 3 then
     insert into public.lessons(unit_id,title_i18n,summary_i18n,estimated_minutes,status,access_level,sort_order,source,published_at)
     values(v_unit,
       jsonb_build_object('tg','Саломатӣ ва маслиҳат','ru','Здоровье и советы','zh','健康与建议'),
@@ -482,6 +505,8 @@ begin
       1,2,'published','admin_authored') returning id into v_question;
     insert into public.question_keys(question_id,correct,explanation_i18n)
     values(v_question,jsonb_build_object('answer','a'),jsonb_build_object('tg','Азбаски борон меборад, ман дар хонаам.','ru','Правильный перевод: Поскольку идёт дождь, я дома..','zh','请结合语境理解句子。'));
+    end if;
+    if v_level = 4 then
     insert into public.lessons(unit_id,title_i18n,summary_i18n,estimated_minutes,status,access_level,sort_order,source,published_at)
     values(v_unit,
       jsonb_build_object('tg','Ҷумлаҳои мураккаб','ru','Сложные предложения','zh','复合句'),
@@ -519,6 +544,8 @@ begin
       1,2,'published','admin_authored') returning id into v_question;
     insert into public.question_keys(question_id,correct,explanation_i18n)
     values(v_question,jsonb_build_object('answer','a'),jsonb_build_object('tg','Ҳарчанд борон меборид, ӯ омад.','ru','Правильный перевод: Хотя шёл дождь, он пришёл..','zh','请结合语境理解句子。'));
+    end if;
+    if v_level = 4 then
     insert into public.lessons(unit_id,title_i18n,summary_i18n,estimated_minutes,status,access_level,sort_order,source,published_at)
     values(v_unit,
       jsonb_build_object('tg','Сохторҳои 把 ва 被','ru','Конструкции 把 и 被','zh','把字句与被字句'),
@@ -556,6 +583,8 @@ begin
       1,2,'published','admin_authored') returning id into v_question;
     insert into public.question_keys(question_id,correct,explanation_i18n)
     values(v_question,jsonb_build_object('answer','a'),jsonb_build_object('tg','Дар аз шамол кушода шуд.','ru','Правильный перевод: Дверь открылась от ветра..','zh','请结合语境理解句子。'));
+    end if;
+    if v_level = 4 then
     insert into public.lessons(unit_id,title_i18n,summary_i18n,estimated_minutes,status,access_level,sort_order,source,published_at)
     values(v_unit,
       jsonb_build_object('tg','Андеша ва мафҳумҳои абстрактӣ','ru','Мнения и абстрактные понятия','zh','抽象概念与观点'),
@@ -593,6 +622,8 @@ begin
       1,2,'published','admin_authored') returning id into v_question;
     insert into public.question_keys(question_id,correct,explanation_i18n)
     values(v_question,jsonb_build_object('answer','a'),jsonb_build_object('tg','Чаро чунин фикр мекунӣ?','ru','Правильный перевод: Почему ты так считаешь?.','zh','请结合语境理解句子。'));
+    end if;
+    if v_level = 4 then
     insert into public.lessons(unit_id,title_i18n,summary_i18n,estimated_minutes,status,access_level,sort_order,source,published_at)
     values(v_unit,
       jsonb_build_object('tg','Кор ва ҷомеа','ru','Работа и общество','zh','工作与社会'),
@@ -630,6 +661,8 @@ begin
       1,2,'published','admin_authored') returning id into v_question;
     insert into public.question_keys(question_id,correct,explanation_i18n)
     values(v_question,jsonb_build_object('answer','a'),jsonb_build_object('tg','Ҳамкории гурӯҳӣ муҳим аст.','ru','Правильный перевод: Командная работа важна..','zh','请结合语境理解句子。'));
+    end if;
+    if v_level = 5 then
     insert into public.lessons(unit_id,title_i18n,summary_i18n,estimated_minutes,status,access_level,sort_order,source,published_at)
     values(v_unit,
       jsonb_build_object('tg','Муоширати расмӣ','ru','Официальное общение','zh','正式交流'),
@@ -667,6 +700,8 @@ begin
       1,2,'published','admin_authored') returning id into v_question;
     insert into public.question_keys(question_id,correct,explanation_i18n)
     values(v_question,jsonb_build_object('answer','a'),jsonb_build_object('tg','Лутфан ҳарчи зудтар ҷавоб диҳед.','ru','Правильный перевод: Пожалуйста, ответьте как можно скорее..','zh','请结合语境理解句子。'));
+    end if;
+    if v_level = 5 then
     insert into public.lessons(unit_id,title_i18n,summary_i18n,estimated_minutes,status,access_level,sort_order,source,published_at)
     values(v_unit,
       jsonb_build_object('tg','Маориф ва таҳқиқот','ru','Образование и исследования','zh','教育与研究'),
@@ -704,6 +739,8 @@ begin
       1,2,'published','admin_authored') returning id into v_question;
     insert into public.question_keys(question_id,correct,explanation_i18n)
     values(v_question,jsonb_build_object('answer','a'),jsonb_build_object('tg','Мо бояд маълумот ҷамъ кунем.','ru','Правильный перевод: Нам нужно собрать материалы..','zh','请结合语境理解句子。'));
+    end if;
+    if v_level = 5 then
     insert into public.lessons(unit_id,title_i18n,summary_i18n,estimated_minutes,status,access_level,sort_order,source,published_at)
     values(v_unit,
       jsonb_build_object('tg','Фарҳанг ва расонаҳо','ru','Культура и медиа','zh','文化与媒体'),
@@ -741,6 +778,8 @@ begin
       1,2,'published','admin_authored') returning id into v_question;
     insert into public.question_keys(question_id,correct,explanation_i18n)
     values(v_question,jsonb_build_object('answer','a'),jsonb_build_object('tg','Мо бояд фарқиятҳои фарҳангиро эҳтиром кунем.','ru','Правильный перевод: Мы должны уважать культурные различия..','zh','请结合语境理解句子。'));
+    end if;
+    if v_level = 5 then
     insert into public.lessons(unit_id,title_i18n,summary_i18n,estimated_minutes,status,access_level,sort_order,source,published_at)
     values(v_unit,
       jsonb_build_object('tg','Далел ва бурҳон','ru','Аргументация и доказательства','zh','论证与证据'),
@@ -778,6 +817,8 @@ begin
       1,2,'published','admin_authored') returning id into v_question;
     insert into public.question_keys(question_id,correct,explanation_i18n)
     values(v_question,jsonb_build_object('answer','a'),jsonb_build_object('tg','Ба мо далелҳои бештар лозиманд.','ru','Правильный перевод: Нам нужно больше доказательств..','zh','请结合语境理解句子。'));
+    end if;
+    if v_level = 6 then
     insert into public.lessons(unit_id,title_i18n,summary_i18n,estimated_minutes,status,access_level,sort_order,source,published_at)
     values(v_unit,
       jsonb_build_object('tg','Муҳокимаи илмии пешрафта','ru','Продвинутая академическая дискуссия','zh','高级学术讨论'),
@@ -815,6 +856,8 @@ begin
       1,2,'published','admin_authored') returning id into v_question;
     insert into public.question_keys(question_id,correct,explanation_i18n)
     values(v_question,jsonb_build_object('answer','a'),jsonb_build_object('tg','Ин нуқтаи назар ҳанӯз арзандаи муҳокима аст.','ru','Правильный перевод: Эту точку зрения всё ещё стоит обсудить..','zh','请结合语境理解句子。'));
+    end if;
+    if v_level = 6 then
     insert into public.lessons(unit_id,title_i18n,summary_i18n,estimated_minutes,status,access_level,sort_order,source,published_at)
     values(v_unit,
       jsonb_build_object('tg','Сиёсат ва масъалаҳои ҷамъиятӣ','ru','Политика и общественные вопросы','zh','政策与公共议题'),
@@ -852,6 +895,8 @@ begin
       1,2,'published','admin_authored') returning id into v_question;
     insert into public.question_keys(question_id,correct,explanation_i18n)
     values(v_question,jsonb_build_object('answer','a'),jsonb_build_object('tg','Мо бояд таъсири дарозмуддатро арзёбӣ кунем.','ru','Правильный перевод: Нам нужно оценить долгосрочное влияние..','zh','请结合语境理解句子。'));
+    end if;
+    if v_level = 6 then
     insert into public.lessons(unit_id,title_i18n,summary_i18n,estimated_minutes,status,access_level,sort_order,source,published_at)
     values(v_unit,
       jsonb_build_object('tg','Таркиб ва тафаккури интиқодӣ','ru','Синтез и критическое мышление','zh','综合与批判性思维'),
@@ -889,6 +934,7 @@ begin
       1,2,'published','admin_authored') returning id into v_question;
     insert into public.question_keys(question_id,correct,explanation_i18n)
     values(v_question,jsonb_build_object('answer','a'),jsonb_build_object('tg','Маълумоти сарчашмаҳои гуногунро бояд санҷид.','ru','Правильный перевод: Информацию из разных источников нужно проверять..','zh','请结合语境理解句子。'));
+    end if;
   end loop;
 end
 $curriculum$;
