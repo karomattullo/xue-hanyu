@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { sb, unwrap } from '../lib/supabase';
 import { useQuery } from '../lib/query';
-import { useT, useLearningText, useTr } from '../lib/i18n';
+import { useT, useTr } from '../lib/i18n';
 import { useLevels } from './learn';
 import { useParams, Link } from '../lib/router';
 import { Badge, Card, Empty, ErrorBox, Loading, PageHeader, Select, Input } from '../components/ui';
@@ -9,7 +9,7 @@ import PdfViewer from './pdf-viewer';
 import type { Row } from '../types';
 
 export function LibraryPage() {
-  const t=useT(), tr_=useLearningText(), trAny=useTr(), levels=useLevels();
+  const t=useT(), trAny=useTr(), levels=useLevels();
   const [level,setLevel]=useState(''), [query,setQuery]=useState('');
   const q=useQuery(['library',level],async()=>{
     let b=sb.from<Row[]>('library_items').select('*').eq('status','published').order('created_at',{ascending:false});
