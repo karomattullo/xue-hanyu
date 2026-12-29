@@ -1,6 +1,6 @@
 import { useEffect, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes } from 'react';
 import { Link } from '../lib/router';
-import { useT } from '../lib/i18n';
+import { useT, useLang, adminText } from '../lib/i18n';
 import { config } from '../lib/config';
 import { useToasts } from '../lib/query';
 
@@ -39,15 +39,20 @@ export const Badge = ({ children, tone = 'blue' }: { children: ReactNode; tone?:
 export const DemoBadge = () => <Badge tone="red">DEMO</Badge>;
 export const ProgressBar = ({ value }: { value: number }) =>
   <div className="h-2 w-full overflow-hidden rounded-full bg-mist" role="progressbar" aria-valuenow={Math.round(value)} aria-valuemin={0} aria-valuemax={100}><div className="h-full rounded-full bg-royal transition-all" style={{ width: `${Math.max(0, Math.min(100, value))}%` }} /></div>;
-export const Stat = ({ label, value, sub }: { label: string; value: ReactNode; sub?: string }) =>
-  <Card className="!p-4"><div className="text-xs uppercase tracking-wide text-slate-500">{label}</div><div className="mt-1 text-2xl font-semibold text-royal">{value}</div>{sub && <div className="text-xs text-slate-500">{sub}</div>}</Card>;
-export const PageHeader = ({ title, sub, actions }: { title: string; sub?: string; actions?: ReactNode }) =>
-  <div className="mb-6 flex flex-wrap items-end justify-between gap-3"><div><h1 className="text-2xl font-semibold tracking-tight text-royal sm:text-3xl">{title}</h1>{sub && <p className="mt-1 text-slate-600">{sub}</p>}</div>{actions && <div className="flex gap-2">{actions}</div>}</div>;
+export const Stat = ({ label, value, sub }: { label: string; value: ReactNode; sub?: string }) => {
+  const lang = useLang();
+  return <Card className="!p-4"><div className="text-xs uppercase tracking-wide text-slate-500">{adminText(label, lang)}</div><div className="mt-1 text-2xl font-semibold text-royal">{value}</div>{sub && <div className="text-xs text-slate-500">{adminText(sub, lang)}</div>}</Card>;
+}
+export const PageHeader = ({ title, sub, actions }: { title: string; sub?: string; actions?: ReactNode }) => {
+  const lang = useLang();
+  return <div className="mb-6 flex flex-wrap items-end justify-between gap-3"><div><h1 className="text-2xl font-semibold tracking-tight text-royal sm:text-3xl">{adminText(title, lang)}</h1>{sub && <p className="mt-1 text-slate-600">{adminText(sub, lang)}</p>}</div>{actions && <div className="flex gap-2">{actions}</div>}</div>;
+}
 
 export function Tabs<T extends string>({ tabs, value, onChange }: { tabs: { id: T; label: string }[]; value: T; onChange: (v: T) => void }) {
+  const lang = useLang();
   return <div role="tablist" className="mb-4 flex gap-1 overflow-x-auto rounded-full bg-mist p-1">{tabs.map((t) =>
     <button key={t.id} role="tab" aria-selected={value === t.id} onClick={() => onChange(t.id)}
-      className={cx('whitespace-nowrap rounded-full px-4 py-1.5 text-sm font-medium transition', value === t.id ? 'bg-white text-royal shadow-sm' : 'text-slate-600 hover:text-royal')}>{t.label}</button>)}</div>;
+      className={cx('whitespace-nowrap rounded-full px-4 py-1.5 text-sm font-medium transition', value === t.id ? 'bg-white text-royal shadow-sm' : 'text-slate-600 hover:text-royal')}>{adminText(t.label, lang)}</button>)}</div>;
 }
 export function Modal({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
   useEffect(() => { const h = (e: KeyboardEvent) => e.key === 'Escape' && onClose(); window.addEventListener('keydown', h); return () => window.removeEventListener('keydown', h); }, [onClose]);
@@ -66,7 +71,8 @@ export function LockBanner({ compact }: { compact?: boolean }) {
     <span className="text-sm text-slate-700">🔒 {t('lock.text')}</span><LinkButton to="/app/premium" variant="red" size="sm">{t('common.getpremium')}</LinkButton></div>;
 }
 export function Table({ head, children }: { head: string[]; children: ReactNode }) {
-  return <div className="overflow-x-auto rounded-2xl ring-1 ring-royal/10"><table className="w-full text-left text-sm"><thead className="bg-mist text-royal"><tr>{head.map((h) => <th key={h} className="whitespace-nowrap px-3 py-2.5 font-semibold">{h}</th>)}</tr></thead><tbody className="divide-y divide-royal/5">{children}</tbody></table></div>;
+  const lang = useLang();
+  return <div className="overflow-x-auto rounded-2xl ring-1 ring-royal/10"><table className="w-full text-left text-sm"><thead className="bg-mist text-royal"><tr>{head.map((h) => <th key={h} className="whitespace-nowrap px-3 py-2.5 font-semibold">{adminText(h, lang)}</th>)}</tr></thead><tbody className="divide-y divide-royal/5">{children}</tbody></table></div>;
 }
 export function Ruby({ hanzi, pinyin, show = true }: { hanzi: string; pinyin?: string; show?: boolean }) {
   return <ruby className="hanzi">{hanzi}{show && pinyin && <rt className="text-[0.55em] text-royal/70">{pinyin}</rt>}</ruby>;
