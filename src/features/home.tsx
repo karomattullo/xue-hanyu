@@ -30,7 +30,7 @@ export function HomeDashboard() {
   const total = q.data?.videos.length ?? 0;
   const done = completed.size;
   return <div className="space-y-5">
-    <section className="relative overflow-hidden rounded-[26px] border border-[#dce7f7] bg-gradient-to-br from-[#f1f6ff] via-white to-[#e9f1ff] p-6 sm:p-8">
+    <section className="hy-dashboard-hero relative overflow-hidden rounded-[26px] border border-[#dce7f7] bg-gradient-to-br from-[#f1f6ff] via-white to-[#e9f1ff] p-6 sm:p-8">
       <div className="pointer-events-none absolute -right-16 -top-20 h-64 w-64 rounded-full bg-[#d7e6ff] blur-3xl"/>
       <div className="relative max-w-2xl">
         <p className="text-[10px] font-bold uppercase tracking-[.2em] text-[#1769ff]">HAN YU ACADEMY · 汉语</p>
