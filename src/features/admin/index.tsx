@@ -4,6 +4,7 @@ import { sb, unwrap } from '../../lib/supabase';
 import { toast, useQuery } from '../../lib/query';
 
 import { useAuth } from '../../lib/auth';
+import { useLang, adminText } from '../../lib/i18n';
 import { Badge, Button, Card, Empty, ErrorBox, Input, Loading, LinkButton, PageHeader, Select, Stat, Table, Tabs, cn } from '../../components/ui';
 import { Logo, LangSwitch } from '../../app/chrome';
 import { AdminCrud, R } from './crud';
@@ -199,25 +200,27 @@ const routes: RouteDef[] = [
 ];
 
 export default function AdminApp() {
+  const language = useLang();
   const path = usePath(); const { signOut, me } = useAuth();
+  const navItems = NAVA.map((n) => ({ ...n, label: adminText(n.label, language) }));
   const groups = [
-    { title: 'Overview', items: NAVA.slice(0, 3) },
-    { title: 'Learning content', items: NAVA.slice(3, 13) },
-    { title: 'Students & revenue', items: NAVA.slice(13, 16) },
-    { title: 'Reports & system', items: NAVA.slice(16) },
+    { title: adminText('Overview', language), items: navItems.slice(0, 3) },
+    { title: adminText('Learning content', language), items: navItems.slice(3, 13) },
+    { title: adminText('Students & revenue', language), items: navItems.slice(13, 16) },
+    { title: adminText('Reports & system', language), items: navItems.slice(16) },
   ];
-  const active = NAVA.find((n) => (n.to === '/admin' ? path === '/admin' : path.startsWith(n.to)));
+  const active = navItems.find((n) => (n.to === '/admin' ? path === '/admin' : path.startsWith(n.to)));
   return <div className="hy-app hy-premium-refresh hy-reference-app hy-reference-admin hy-admin-redesign min-h-screen text-ink">
     <header className="hy-topbar hy-reference-topbar hy-admin-topbar sticky top-0 z-30 flex items-center justify-between gap-3 px-3 py-2.5 sm:px-5">
-      <div className="flex min-w-0 items-center gap-3"><Logo compact/><span className="hy-admin-topbar-divider hidden sm:block"/><span className="hidden rounded-full bg-[#edf4ff] px-3 py-1.5 text-xs font-semibold text-royal sm:inline-flex">Admin workspace</span><Badge tone="red">Super Admin</Badge></div>
-      <div className="flex shrink-0 items-center gap-2"><LangSwitch/><LinkButton to="/app" variant="secondary" size="sm">Student view</LinkButton><span className="hidden text-right sm:block"><b className="block max-w-[150px] truncate text-xs text-[#172d50]">{me?.profile.display_name}</b><small className="text-[10px] text-[#73839b]">Administrator</small></span><Button size="sm" variant="ghost" onClick={() => signOut()}>Log out</Button></div>
+      <div className="flex min-w-0 items-center gap-3"><Logo compact/><span className="hy-admin-topbar-divider hidden sm:block"/><span className="hidden rounded-full bg-[#edf4ff] px-3 py-1.5 text-xs font-semibold text-royal sm:inline-flex">{adminText("Admin workspace", language)}</span><Badge tone="red">{adminText("Super Admin", language)}</Badge></div>
+      <div className="flex shrink-0 items-center gap-2"><LangSwitch/><LinkButton to="/app" variant="secondary" size="sm">{adminText("Student view", language)}</LinkButton><span className="hidden text-right sm:block"><b className="block max-w-[150px] truncate text-xs text-[#172d50]">{me?.profile.display_name}</b><small className="text-[10px] text-[#73839b]">{adminText("Administrator", language)}</small></span><Button size="sm" variant="ghost" onClick={() => signOut()}>{adminText("Log out", language)}</Button></div>
     </header>
     <div className="hy-reference-layout mx-auto flex max-w-[1600px] gap-4 px-3 pb-8 pt-3 sm:px-4 lg:gap-5 lg:px-5">
       <aside aria-label="Admin" className="hy-sidebar hy-reference-sidebar hy-admin-sidebar sticky top-[80px] hidden h-[calc(100vh-94px)] w-[250px] shrink-0 flex-col overflow-y-auto rounded-[22px] border border-royal/10 bg-white lg:flex">
         <div className="hy-reference-sidebar-brand hy-admin-brand px-4 py-4"><Logo/><div className="mt-4 flex items-center justify-between"><p className="text-[10px] font-bold uppercase tracking-[.15em] text-slate-400">Administration</p><span className="hy-admin-live-dot" title="Admin workspace"/></div></div>
         {groups.map((g) => <section key={g.title} className="hy-admin-nav-group mb-3 px-2.5 pt-2"><h2 className="mb-1.5 px-3 text-[9px] font-bold uppercase tracking-[.15em] text-slate-400">{g.title}</h2>{g.items.map((n) => <Link key={n.to} to={n.to} aria-current={active?.to===n.to?'page':undefined} className={cn('hy-nav-item mb-1 flex items-center gap-3 rounded-xl px-3 py-2.5 text-[13px] font-medium transition-all', (n.to === '/admin' ? path === '/admin' : path.startsWith(n.to)) ? 'bg-royal text-white shadow-lg shadow-royal/15' : 'text-slate-600 hover:bg-[#edf3fb] hover:text-royal')}><AdminNavIcon name={n.icon}/>{n.label}</Link>)}</section>)}
       </aside>
-      <main className="hy-main hy-reference-content hy-admin-workspace min-w-0 flex-1"><div className="hy-reference-admin-heading hy-admin-pagebar mb-4 flex items-center justify-between rounded-2xl border border-royal/10 bg-white px-4 py-3 shadow-sm"><div><p className="text-[10px] font-bold uppercase tracking-[.16em] text-slate-400">HAN YU ACADEMY · CONTROL CENTER</p><p className="text-sm font-semibold text-royal">{active?.label ?? 'Administration'}</p></div><div className="lg:hidden"><Select aria-label="Admin section" value={active?.to ?? '/admin'} onChange={(e) => { history.pushState(null, '', e.target.value); window.dispatchEvent(new Event('hy:nav')); }}>{NAVA.map((n) => <option key={n.to} value={n.to}>{n.label}</option>)}</Select></div></div><Switch routes={routes} fallback={<Empty>Not found</Empty>} /></main>
+      <main className="hy-main hy-reference-content hy-admin-workspace min-w-0 flex-1"><div className="hy-reference-admin-heading hy-admin-pagebar mb-4 flex items-center justify-between rounded-2xl border border-royal/10 bg-white px-4 py-3 shadow-sm"><div><p className="text-[10px] font-bold uppercase tracking-[.16em] text-slate-400">HAN YU ACADEMY · CONTROL CENTER</p><p className="text-sm font-semibold text-royal">{active?.label ?? 'Administration'}</p></div><div className="lg:hidden"><Select aria-label="Admin section" value={active?.to ?? '/admin'} onChange={(e) => { history.pushState(null, '', e.target.value); window.dispatchEvent(new Event('hy:nav')); }}>{navItems.map((n) => <option key={n.to} value={n.to}>{n.label}</option>)}</Select></div></div><Switch routes={routes} fallback={<Empty>Not found</Empty>} /></main>
     </div>
   </div>;
 }
