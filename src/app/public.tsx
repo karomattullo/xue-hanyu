@@ -7,8 +7,11 @@ import { useAuth } from '../lib/auth';
 import { Button, Card, ErrorBox, Field, Input, LinkButton, TelegramLink } from '../components/ui';
 import { LangSwitch, Logo } from './chrome';
 
+type PublicBanner = { enabled?: boolean; image_url?: string; title?: string; subtitle?: string; button_label?: string; button_url?: string; eyebrow?: string };
 export function Landing() {
   const { session } = useAuth();
+  const [banner,setBanner] = useState<PublicBanner | null>(null);
+  useEffect(() => { let live=true; sb.from('app_settings').select('value').eq('key','site.banner').maybeSingle().then(({data})=>{if(live&&data?.value) setBanner(data.value as PublicBanner);}); return ()=>{live=false}; }, []);
   const levels = [
     { n: 1, words: '300', title: 'Начальный', desc: 'Первые слова и фразы' },
     { n: 2, words: '500', title: 'Базовый', desc: 'Общение каждый день' },
@@ -39,15 +42,15 @@ export function Landing() {
         </div>
       </header>
       <main>
-        <section className="hy-home-hero" id="home">
+        {banner?.enabled !== false && <section className="hy-home-hero" id="home" style={banner?.image_url ? { backgroundImage: `linear-gradient(90deg,rgba(226,241,255,.96) 0%,rgba(226,241,255,.82) 48%,rgba(226,241,255,.18) 100%),url("${banner.image_url}")`, backgroundSize:'cover', backgroundPosition:'center' } : undefined}>
           <div className="hy-home-orb hy-home-orb-one" /><div className="hy-home-orb hy-home-orb-two" />
           <div className="hy-home-hero-inner">
             <div className="hy-home-copy">
-              <div className="hy-home-eyebrow"><span /> HAN YU ACADEMY <i>·</i> 学汉语</div>
-              <h1>Китайский язык.<br/><em>Новый уровень</em> каждый день.</h1>
-              <p className="hy-home-lead">Продуманная программа, живые примеры и регулярная практика — от первого иероглифа до уверенного общения.</p>
+              <div className="hy-home-eyebrow"><span /> {banner?.eyebrow || 'HAN YU ACADEMY · 学汉语'}</div>
+              <h1>{banner?.title || <>Китайский язык.<br/><em>Новый уровень</em> каждый день.</>}</h1>
+              <p className="hy-home-lead">{banner?.subtitle || 'Продуманная программа, живые примеры и регулярная практика — от первого иероглифа до уверенного общения.'}</p>
               <div className="hy-home-cta">
-                <LinkButton to={session ? "/app" : "/auth/register"} size="lg">Начать обучение <span>→</span></LinkButton>
+                <LinkButton to={session ? "/app" : (banner?.button_url || "/auth/register")} size="lg">{banner?.button_label || 'Начать обучение'} <span>→</span></LinkButton>
                 <a className="hy-home-secondary" href="#lessons"><span className="hy-play-mark">▷</span> Посмотреть программу</a>
               </div>
               <div className="hy-home-proof"><span><b>01</b> Пошаговая система</span><span><b>02</b> HSK 1–6</span><span><b>03</b> Учитесь в своём темпе</span></div>
@@ -65,7 +68,7 @@ export function Landing() {
             </div>
           </div>
           <div className="hy-home-scroll">ПРОДОЛЖИТЬ ЗНАКОМСТВО <span>↓</span></div>
-        </section>
+        </section>}
         <section className="hy-home-method" id="method">
           <div className="hy-home-section-intro"><span className="hy-section-kicker">СИСТЕМА ОБУЧЕНИЯ</span><h2>Не просто учить слова.<br/><em>Начать понимать язык.</em></h2><p>Все необходимые инструменты собраны в одном учебном пространстве.</p></div>
           <div className="hy-method-grid">
