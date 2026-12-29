@@ -59,7 +59,6 @@ const NAV_GROUPS: { title: string; items: NavItem[] }[] = [
  ]}
 ];
 const NAV = NAV_GROUPS.flatMap((g) => g.items);
-const TABS = ['/app', '/app/videos', '/app/vocabulary', '/app/listening'];
 const ICONS: Record<string,string> = {
  grid:'M3 3h7v7H3z M14 3h7v7h-7z M14 14h7v7h-7z M3 14h7v7H3z',route:'M6 4a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M18 16a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M8 6h5a3 3 0 0 1 0 6h-2a3 3 0 0 0 0 6h5',
  book:'M4 5.5A2.5 2.5 0 0 1 6.5 3H20v16H6.5A2.5 2.5 0 0 0 4 21z M4 5.5v15 M8 7h8 M8 11h8',languages:'M4 5h12 M10 3v2c0 6-3 10-7 12 M6 10c2 3 5 5 8 6 M16 13l4 8 M14 19h8',
