@@ -17,6 +17,7 @@ const ru: Dict = {
   'premium.step4': 'Администратор проверит чек и активирует Premium на 30 дней с момента активации.',
   
   'recommended.note': 'Рекомендуемый уровень — не подтверждённый. Пройдите уроки и сдайте итоговый экзамен каждого уровня, чтобы открыть следующий.',
+  'nav.notifications': 'Уведомления', 'nav.experiencePoints': 'Очки опыта', 'nav.mainNavigation': 'Главная навигация', 'nav.mobileTabs': 'Мобильная навигация',
   'nav.group.navigation': 'Навигация', 'nav.group.learning': 'Обучение', 'nav.group.rewards': 'Награды', 'nav.group.pro': 'Возможности Pro', 'nav.proPractice': 'Дополнительные тесты Pro', 'nav.group.practice': 'Практика', 'nav.group.culture': 'Китайская культура', 'nav.group.personal': 'Личное', 'nav.group.workspace': 'Учебное пространство', 'nav.group.all': 'Все разделы',
   'nav.home': 'Главная', 'nav.login': 'Войти', 'nav.register': 'Регистрация', 'nav.logout': 'Выйти', 'nav.admin': 'Админ',
   'nav.dashboard': 'Панель', 'nav.path': 'Путь обучения', 'nav.courses': 'Курсы', 'nav.vocabulary': 'Словарный запас', 'nav.grammar': 'Грамматика',
@@ -65,6 +66,7 @@ const tg: Dict = {
   'premium.step4': 'Администратор квитансияро месанҷад ва Premium-ро барои 30 рӯз аз лаҳзаи фаъолкунӣ фаъол мекунад.',
   
   'recommended.note': 'Сатҳи тавсияшуда — тасдиқнашуда. Барои кушодани сатҳи навбатӣ дарсҳоро хонед ва имтиҳони ниҳоии ҳар сатҳро супоред.',
+  'nav.notifications': 'Огоҳиномаҳо', 'nav.experiencePoints': 'Холҳои таҷриба', 'nav.mainNavigation': 'Паймоиши асосӣ', 'nav.mobileTabs': 'Паймоиши мобилӣ',
   'nav.group.navigation': 'Паймоиш', 'nav.group.learning': 'Омӯзиш', 'nav.group.rewards': 'Мукофотҳо', 'nav.group.pro': 'Имкониятҳои Pro', 'nav.proPractice': 'Тестҳои иловагии Pro', 'nav.group.practice': 'Машқ', 'nav.group.culture': 'Фарҳанги чинӣ', 'nav.group.personal': 'Шахсӣ', 'nav.group.workspace': 'Муҳити омӯзиш', 'nav.group.all': 'Ҳамаи бахшҳо',
   'nav.home': 'Асосӣ', 'nav.login': 'Ворид шудан', 'nav.register': 'Сабти ном', 'nav.logout': 'Баромадан', 'nav.admin': 'Админ',
   'nav.dashboard': 'Панел', 'nav.path': 'Роҳи омӯзиш', 'nav.courses': 'Курсҳо', 'nav.vocabulary': 'Луғат', 'nav.grammar': 'Грамматика',
@@ -113,6 +115,7 @@ const zh: Dict = {
   'premium.step4': '管理员核实凭证后，从开通之日起为你开通 30 天高级会员。',
   
   'recommended.note': '推荐等级——并非已验证等级。完成课程并通过每一级的结业考试才能解锁下一级。',
+  'nav.notifications': '通知', 'nav.experiencePoints': '经验值', 'nav.mainNavigation': '主导航', 'nav.mobileTabs': '移动导航',
   'nav.group.navigation': '导航', 'nav.group.learning': '学习', 'nav.group.rewards': '奖励', 'nav.group.pro': 'Pro 功能', 'nav.proPractice': 'Pro 额外测试', 'nav.group.practice': '练习', 'nav.group.culture': '中国文化', 'nav.group.personal': '个人', 'nav.group.workspace': '学习空间', 'nav.group.all': '全部栏目',
   'nav.home': '首页', 'nav.login': '登录', 'nav.register': '注册', 'nav.logout': '退出', 'nav.admin': '管理',
   'nav.dashboard': '学习面板', 'nav.path': '学习路径', 'nav.courses': '课程', 'nav.vocabulary': '词汇', 'nav.grammar': '语法',
