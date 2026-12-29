@@ -62,8 +62,13 @@ function Browse() {
   const [lvl, setLvl] = useState(''); const [text, setText] = useState('');
   const level = lvl || me?.level?.id || '';
   const q = useQuery([level], async () => {
-    const vocab = await unwrap(sb.from<Vocab[]>('vocabulary_items').select('*').eq('level_id', level).eq('status', 'published').order('hanzi').limit(300));
-    const chars = vocab.length ? await unwrap(sb.from<Ch[]>('characters').select('*').in('hanzi', vocab.map(v => v.hanzi)).eq('status', 'published')) : [];
+    const vocab: Vocab[] = [];
+    for (let offset = 0; ; offset += 1000) {
+      const page = await unwrap(sb.from<Vocab[]>('vocabulary_items').select('*').eq('level_id', level).eq('status', 'published').order('hanzi').range(offset, offset + 999));
+      vocab.push(...page);
+      if (page.length < 1000) break;
+    }
+    const chars = await unwrap(sb.from<Ch[]>('characters').select('*').eq('status', 'published'));
     return {
       vocab, chars,
       favs: new Set((await unwrap(sb.from<{ target_id: string }[]>('favorites').select('target_id').eq('target_type', 'vocabulary'))).map((f) => f.target_id)),
