@@ -44,16 +44,16 @@ function ReviewSession() {
   const cards = q.data?.cards ?? []; const card = cards[i];
   async function grade(g: number) {
     if (!card) return; setBusy(true);
-    try { const due = await unwrap(sb.rpc<string>('review_submit', { p_vocab: card.d.vocabulary_id, p_grade: g })); toast(`Next review: ${new Date(due).toLocaleDateString()}`); setDone((n) => n + 1); setShow(false); setI((n) => n + 1); }
+    try { const due = await unwrap(sb.rpc<string>('review_submit', { p_vocab: card.d.vocabulary_id, p_grade: g })); toast(`${t('vocab.nextReview')}: ${new Date(due).toLocaleDateString()}`); setDone((n) => n + 1); setShow(false); setI((n) => n + 1); }
     catch (e) { toast(errText(e), 'err'); } setBusy(false);
   }
-  return <div className="mx-auto max-w-xl"><p className="mb-3 text-center text-sm text-slate-500">{q.data?.total ?? 0} words scheduled · {q.data?.mastered ?? 0} mastered · reviewed this session: {done}</p>
-    {!card ? <Empty>🎉 Nothing to review right now. Add words from lessons or Browse.</Empty> :
-      <Card className="text-center"><div className="mb-1 text-xs text-slate-500">{i + 1} / {cards.length} {card.d.state === 'relearning' && <Badge tone="red">relearning</Badge>}</div>
+  return <div className="mx-auto max-w-xl"><p className="mb-3 text-center text-sm text-slate-500">{q.data?.total ?? 0} {t('vocab.scheduled')} · {q.data?.mastered ?? 0} {t('vocab.mastered')} · {t('vocab.reviewedSession')}: {done}</p>
+    {!card ? <Empty>{t('vocab.nothingDue')}</Empty> :
+      <Card className="text-center"><div className="mb-1 text-xs text-slate-500">{i + 1} / {cards.length} {card.d.state === 'relearning' && <Badge tone="red">{t('vocab.relearning')}</Badge>}</div>
         <div className="hanzi my-6 text-6xl text-royal">{card.v!.hanzi}</div>
         {show ? <><div className="text-xl text-royal/80">{card.v!.pinyin} <SpeakButton text={card.v!.hanzi} /></div><div className="mt-1 text-lg">{meaning(card.v!.translations, lang)}</div>
-          <div className="mt-6 grid grid-cols-4 gap-2">{[['Again', 1, 'danger'], ['Hard', 3, 'secondary'], ['Good', 4, 'primary'], ['Easy', 5, 'primary']].map(([l, g, v]) => <Button key={l as string} disabled={busy} variant={v as never} onClick={() => grade(g as number)}>{l}</Button>)}</div></> :
-          <Button size="lg" onClick={() => { setShow(true); speak(card.v!.hanzi); }}>Show answer</Button>}</Card>}
+          <div className="mt-6 grid grid-cols-4 gap-2">{[[t('vocab.again'), 1, 'danger'], [t('vocab.hard'), 3, 'secondary'], [t('vocab.good'), 4, 'primary'], [t('vocab.easy'), 5, 'primary']].map(([l, g, v]) => <Button key={l as string} disabled={busy} variant={v as never} onClick={() => grade(g as number)}>{l}</Button>)}</div></> :
+          <Button size="lg" onClick={() => { setShow(true); speak(card.v!.hanzi); }}>{t('vocab.showAnswer')}</Button>}</Card>}
     <span className="sr-only">{t('nav.vocabulary')}</span></div>;
 }
 
@@ -76,22 +76,22 @@ function Browse() {
     const r = on ? await sb.from('favorites').delete().match({ user_id: me!.profile.id, target_type: 'vocabulary', target_id: v.id }) : await sb.from('favorites').insert({ user_id: me!.profile.id, target_type: 'vocabulary', target_id: v.id });
     if (r.error) toast(r.error.message, 'err'); else q.reload();
   }
-  async function review(v: Vocab) { try { await unwrap(sb.rpc('add_to_review', { p_vocab: v.id })); toast('Ба флешкортҳо илова шуд'); } catch (e) { toast(errText(e), 'err'); } }
+  async function review(v: Vocab) { try { await unwrap(sb.rpc('add_to_review', { p_vocab: v.id })); toast(t('vocab.addCard')); } catch (e) { toast(errText(e), 'err'); } }
   async function toList(v: Vocab, list: string) { if (!list) return; const r = await sb.from('vocab_list_items').upsert({ list_id: list, vocabulary_id: v.id }, { onConflict: 'list_id,vocabulary_id' }); toast(r.error ? r.error.message : 'Added to list', r.error ? 'err' : 'ok'); }
   return <div><div className="mb-4 flex flex-wrap gap-2"><Select aria-label="Level" value={level} onChange={(e) => setLvl(e.target.value)} className="!w-auto">{levels.data?.map((l) => <option key={l.id} value={l.id}>{tr_(l.name_i18n)}</option>)}</Select>
-    <Input placeholder="Filter…" value={text} onChange={(e) => setText(e.target.value)} className="!w-56" /></div>
-    {q.loading ? <Loading /> : !filtered.length ? <Empty>No vocabulary published for this level yet.</Empty> :
+    <Input placeholder={t('vocab.filter')} value={text} onChange={(e) => setText(e.target.value)} className="!w-56" /></div>
+    {q.loading ? <Loading /> : !filtered.length ? <Empty>{t('vocab.noWords')}</Empty> :
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">{filtered.map((v) => {
         const ch = q.data?.chars.find(c => c.hanzi === v.hanzi);
         return <Card key={v.id} className="!p-4"><div className="flex justify-between"><div><div className="hanzi text-3xl text-royal">{v.hanzi}</div><div className="text-sm text-royal/70">{v.pinyin}</div></div>
           <div className="flex"><SpeakButton text={v.hanzi} /><button aria-label="Favorite" onClick={() => fav(v)} className="p-1.5">{q.data?.favs.has(v.id) ? '⭐' : '☆'}</button></div></div>
           <p className="mt-1 text-sm">{meaning(v.translations, lang)}</p>
-          <div className="mt-3 flex flex-wrap gap-2"><Button size="sm" variant="secondary" onClick={() => review(v)}>Добавить в карточку</Button>
-            {!!q.data?.lists.length && <Select aria-label="Add to list" className="!w-auto !py-1 text-sm" defaultValue="" onChange={(e) => { toList(v, e.target.value); e.target.value = ''; }}><option value="">+ List…</option>{q.data.lists.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}</Select>}
+          <div className="mt-3 flex flex-wrap gap-2"><Button size="sm" variant="secondary" onClick={() => review(v)}>{t('vocab.addCard')}</Button>
+            {!!q.data?.lists.length && <Select aria-label={t('vocab.addToList')} className="!w-auto !py-1 text-sm" defaultValue="" onChange={(e) => { toList(v, e.target.value); e.target.value = ''; }}><option value="">+ {t('vocab.addToList')}…</option>{q.data.lists.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}</Select>}
           </div>
-          <details className="mt-3 rounded-xl bg-[#f5f8fd] p-3"><summary className="cursor-pointer text-sm font-semibold text-royal">Навиштани иероглиф</summary>
-            {ch?.strokes?.length ? <StrokeAnimation strokes={ch.strokes} run={0}/> : <p className="mt-2 text-xs text-slate-500">Тартиби хатҳо ҳоло илова нашудааст.</p>}
-            <p className="my-2 text-xs text-slate-500">Бо ангушт ё муш нависед:</p><WritingPad guide={v.hanzi}/>
+          <details className="mt-3 rounded-xl bg-[#f5f8fd] p-3"><summary className="cursor-pointer text-sm font-semibold text-royal">{t('vocab.writeCharacter')}</summary>
+            {ch?.strokes?.length ? <StrokeAnimation strokes={ch.strokes} run={0}/> : <p className="mt-2 text-xs text-slate-500">{t('vocab.noStrokes')}</p>}
+            <p className="my-2 text-xs text-slate-500">{t('vocab.writeHint')}</p><WritingPad guide={v.hanzi}/>
           </details>
         </Card>;
       })}</div>}
@@ -108,9 +108,9 @@ function Lists() {
   async function create() { if (!name.trim()) return; const r = await sb.from('vocab_lists').insert({ user_id: me!.profile.id, name: name.trim() }); if (r.error) toast(r.error.message, 'err'); else { setName(''); q.reload(); } }
   async function del(id: string) { await sb.from('vocab_lists').delete().eq('id', id); if (open === id) setOpen(null); q.reload(); }
   async function rm(vid: string) { await sb.from('vocab_list_items').delete().match({ list_id: open!, vocabulary_id: vid }); q.reload(); }
-  return <div><div className="mb-4 flex gap-2"><Input placeholder="New list name" value={name} onChange={(e) => setName(e.target.value)} maxLength={60} className="!w-64" /><Button onClick={create}>Create list</Button></div>
-    {!q.data?.lists.length ? <Empty>No personal lists yet.</Empty> : <div className="grid gap-4 lg:grid-cols-3"><div className="space-y-2">{q.data.lists.map((l) => <Card key={l.id} className={cn('flex items-center justify-between !p-3', open === l.id && 'ring-2 ring-royal')}><button className="flex-1 text-left font-medium" onClick={() => setOpen(l.id)}>{l.name}</button><Button size="sm" variant="danger" onClick={() => del(l.id)}>✕</Button></Card>)}</div>
-      <div className="lg:col-span-2">{open ? (vocab.data?.length ? <div className="grid gap-2 sm:grid-cols-2">{vocab.data.map((v) => <Card key={v.id} className="flex items-center justify-between !p-3"><span><span className="hanzi text-xl">{v.hanzi}</span> <span className="text-sm text-slate-500">{v.pinyin} · {meaning(v.translations, lang)}</span></span><Button size="sm" variant="ghost" onClick={() => rm(v.id)}>✕</Button></Card>)}</div> : <Empty />) : <Empty>Select a list.</Empty>}</div></div>}</div>;
+  return <div><div className="mb-4 flex gap-2"><Input placeholder={t('vocab.newList')} value={name} onChange={(e) => setName(e.target.value)} maxLength={60} className="!w-64" /><Button onClick={create}>{t('vocab.createList')}</Button></div>
+    {!q.data?.lists.length ? <Empty>{t('vocab.noLists')}</Empty> : <div className="grid gap-4 lg:grid-cols-3"><div className="space-y-2">{q.data.lists.map((l) => <Card key={l.id} className={cn('flex items-center justify-between !p-3', open === l.id && 'ring-2 ring-royal')}><button className="flex-1 text-left font-medium" onClick={() => setOpen(l.id)}>{l.name}</button><Button size="sm" variant="danger" onClick={() => del(l.id)}>✕</Button></Card>)}</div>
+      <div className="lg:col-span-2">{open ? (vocab.data?.length ? <div className="grid gap-2 sm:grid-cols-2">{vocab.data.map((v) => <Card key={v.id} className="flex items-center justify-between !p-3"><span><span className="hanzi text-xl">{v.hanzi}</span> <span className="text-sm text-slate-500">{v.pinyin} · {meaning(v.translations, lang)}</span></span><Button size="sm" variant="ghost" onClick={() => rm(v.id)}>✕</Button></Card>)}</div> : <Empty />) : <Empty>{t('vocab.selectList')}</Empty>}</div></div>}</div>;
 }
 
 function Favorites() {
@@ -119,13 +119,13 @@ function Favorites() {
     const f = await unwrap(sb.from<{ target_id: string }[]>('favorites').select('target_id').eq('target_type', 'vocabulary'));
     return f.length ? unwrap(sb.from<Vocab[]>('vocabulary_items').select('*').in('id', f.map((x) => x.target_id))) : [];
   });
-  return q.loading ? <Loading /> : !q.data?.length ? <Empty>No favorites yet.</Empty> : <div className="grid gap-2 sm:grid-cols-2">{q.data.map((v) => <Card key={v.id} className="!p-3"><span className="hanzi text-2xl text-royal">{v.hanzi}</span> <span className="text-sm text-slate-500">{v.pinyin} · {meaning(v.translations, lang)}</span></Card>)}</div>;
+  return q.loading ? <Loading /> : !q.data?.length ? <Empty>{t('vocab.noFavorites')}</Empty> : <div className="grid gap-2 sm:grid-cols-2">{q.data.map((v) => <Card key={v.id} className="!p-3"><span className="hanzi text-2xl text-royal">{v.hanzi}</span> <span className="text-sm text-slate-500">{v.pinyin} · {meaning(v.translations, lang)}</span></Card>)}</div>;
 }
 
 export function VocabularyPage() {
   const t = useT(); const [tab, setTab] = useState<'review' | 'browse' | 'lists' | 'favs'>('review');
-  return <div><PageHeader title={t('nav.vocabulary')} sub="Spaced repetition: words return when you are about to forget them." />
-    <Tabs value={tab} onChange={setTab} tabs={[{ id: 'review', label: 'Review' }, { id: 'browse', label: 'Browse' }, { id: 'lists', label: 'My lists' }, { id: 'favs', label: 'Favorites' }]} />
+  return <div><PageHeader title={t('nav.vocabulary')} sub={t('vocab.spaced')} />
+    <Tabs value={tab} onChange={setTab} tabs={[{ id: 'review', label: t('vocab.review') }, { id: 'browse', label: t('vocab.browse') }, { id: 'lists', label: t('vocab.lists') }, { id: 'favs', label: t('vocab.favorites') }]} />
     {tab === 'review' && <ReviewSession />}{tab === 'browse' && <Browse />}{tab === 'lists' && <Lists />}{tab === 'favs' && <Favorites />}</div>;
 }
 
