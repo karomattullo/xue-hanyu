@@ -12,15 +12,11 @@ export function HomeDashboard() {
   const t = useT();
   const tr = useLearningText();
   const q = useQuery([me?.profile.id, me?.level?.id], async () => {
-    // Keep the dashboard query lean: optional path/reward widgets must not block the primary learning action.
     const profile = await unwrap(sb.from<Row>('learning_profiles').select('*').maybeSingle());
-    const videos = me?.level?.id
-      ? await unwrap(sb.from<Row[]>('video_lessons').select('*').eq('level_id', me.level.id).eq('status', 'published').order('sort_order'))
-      : [];
-    const progress = videos.length
-      ? await unwrap(sb.from<Row[]>('video_progress').select('video_id,completed').in('video_id', videos.map(v => v.id)))
-      : [];
-    return { profile, videos, progress };
+    const videos = me?.level?.id ? await unwrap(sb.from<Row[]>('video_lessons').select('*').eq('level_id', me.level.id).eq('status', 'published').order('sort_order')) : [];
+    const progress = videos.length ? await unwrap(sb.from<Row[]>('video_progress').select('video_id,completed').in('video_id', videos.map(v => v.id))) : [];
+    const leaderboard = await unwrap(sb.rpc<Row[]>('get_leaderboard', { p_scope: 'global', p_level: null }));
+    return { profile, videos, progress, leaderboard: leaderboard.slice(0, 5) };
   });
   if (!me) return null;
   if (q.loading) return <Loading />;
@@ -31,49 +27,71 @@ export function HomeDashboard() {
   const total = q.data?.videos.length ?? 0;
   const done = completed.size;
   const videoPercent = total ? Math.round(done * 100 / total) : 0;
-  return <div className="hy-home-dashboard">
-    <section className="hy-home-hero">
-      <div className="hy-home-hero-glow" aria-hidden="true"/>
-      <div className="hy-home-copy">
-        <span className="hy-home-kicker">XUE HANYU · 学汉语</span>
-        <p className="hy-home-greeting">{t('homeDash.welcome')}, {me.profile.display_name}</p>
-        <h1>{placed ? t('homeDash.titlePath') : t('homeDash.titleStart')}</h1>
-        <p className="hy-home-description">{placed ? t('homeDash.pathDescription') : t('homeDash.startDescription')}</p>
-        <div className="hy-home-actions">
-          {!placed ? <LinkButton to="/app/placement" size="lg">{t('homeDash.determine')} <span aria-hidden="true">↗</span></LinkButton> : <LinkButton to={nextVideo ? '/app/videos/'+nextVideo.id : '/app/path'} size="lg">{nextVideo ? t('homeDash.continue') : t('homeDash.viewPath')} <span aria-hidden="true">→</span></LinkButton>}
-          {placed && <LinkButton to="/app/path" variant="secondary" size="lg">{t('homeDash.fullPath')}</LinkButton>}
+  const rank = q.data?.leaderboard.find(x => x.is_me);
+  const quick = [
+    {to:'/app/library',icon:'▣',title:'Китобхона',desc:'Маводҳои омӯзишӣ'},
+    {to:'/app/videos',icon:'▷',title:'Видео дарсҳо',desc:'Омӯзиши интерактивӣ'},
+    {to:'/app/listening',icon:'◖',title:'Гӯшкунӣ',desc:'Матнҳо ва аудио'},
+    {to:'/app/reading',icon:'▤',title:'Хондан',desc:'Матнҳои мувофиқи сатҳ'},
+    {to:'/app/writing',icon:'✎',title:'Навиштан',desc:'Машқҳо ва вазифаҳо'},
+    {to:'/app/exams',icon:'▣',title:'Санҷишҳо',desc:'Санҷиши сатҳи шумо'},
+    {to:'/app/leaderboard',icon:'♜',title:'Рейтинг',desc:'Оли шудан бо дигарон'},
+    {to:'/app/calendar',icon:'▦',title:'Тақвим',desc:'Нақшаи омӯзиш'},
+  ];
+  return <div className="hy-dashboard hy-reference-dashboard">
+    <section className="hy-reference-banner">
+      <div className="hy-reference-banner-art" aria-hidden="true"><span className="hy-banner-mountain mountain-a"/><span className="hy-banner-mountain mountain-b"/><span className="hy-banner-pagoda">亭</span><span className="hy-banner-blossom">✿</span></div>
+      <div className="hy-reference-banner-copy">
+        <span className="hy-reference-chinese">学汉语</span>
+        <h1>Xue Hanyu · HanYu Academy</h1>
+        <p>Забони чинӣ — калиди имкониятҳои нав!</p>
+        <div className="hy-reference-actions">
+          <LinkButton to={nextVideo ? '/app/videos/'+nextVideo.id : placed ? '/app/path' : '/app/placement'} size="md"><span className="hy-reference-play">▶</span>{placed ? 'Оғози дарс' : 'Муайян кардани сатҳ'} <span>→</span></LinkButton>
+          <LinkButton to="/app/library" variant="secondary" size="md">▣ Китобхона</LinkButton>
         </div>
       </div>
-      <aside className="hy-home-progress-card" aria-label="Learning progress">
-        <div className="hy-home-progress-top"><span>LEARNING OVERVIEW</span><span className="hy-home-status-dot"/></div>
-        <div className="hy-home-progress-ring" style={{'--progress': `${videoPercent}%`} as CSSProperties}>
-          <div><strong>{placed ? `${videoPercent}%` : 'HSK'}</strong><small>{placed ? 'Видеодарсҳо' : '学汉语'}</small></div>
-        </div>
-        <div className="hy-home-progress-foot"><span>{placed ? `${done} аз ${total} дарс` : 'Нуқтаи оғоз'}</span><b>{placed ? `HSK ${q.data?.profile?.estimated_level ?? me.level?.level ?? '—'}` : 'Welcome'}</b></div>
+      <span className="hy-reference-calligraphy" aria-hidden="true">加油！</span>
+    </section>
+
+    <div className="hy-reference-columns">
+      <div className="hy-reference-main">
+        <section className="hy-reference-panel hy-reference-progress">
+          <div className="hy-reference-panel-heading"><h2><span>↗</span> Пешрафти шумо</h2><Link to="/app/progress">Бинед тафсилот →</Link></div>
+          <div className="hy-reference-progress-content">
+            <div className="hy-reference-ring" style={{'--progress': (placed ? videoPercent : 0)+'%'} as CSSProperties}><div><strong>{placed ? videoPercent+'%' : '—'}</strong><small>Пешравӣ</small></div></div>
+            <div className="hy-reference-stats">
+              <div><b className="stat-symbol">★</b><span><strong>{me.stats.xp_total.toLocaleString()} XP</strong><small>Ҷамъшуда</small></span></div>
+              <div><b className="stat-symbol">🏆</b><span><strong>HSK {me.level?.level ?? '—'}</strong><small>Сатҳ</small></span></div>
+              <div><b className="stat-symbol">▦</b><span><strong>{me.stats.streak_current} рӯз</strong><small>Фаъолият</small></span></div>
+            </div>
+            <div className="hy-reference-chart" aria-label="Намоиши пешрафти омӯзиш"><svg viewBox="0 0 520 112" role="img"><defs><linearGradient id="hyChartFill" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stopColor="#4c9cff" stopOpacity=".25"/><stop offset="1" stopColor="#4c9cff" stopOpacity="0"/></linearGradient></defs><path d="M0 100 L70 89 L130 82 L185 76 L235 73 L285 58 L330 63 L385 35 L430 34 L480 10 L520 0 L520 112 L0 112Z" fill="url(#hyChartFill)"/><path d="M0 100 L70 89 L130 82 L185 76 L235 73 L285 58 L330 63 L385 35 L430 34 L480 10 L520 0" fill="none" stroke="#3989ef" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"/>{[[70,89],[130,82],[185,76],[235,73],[285,58],[330,63],[385,35],[430,34],[480,10],[520,0]].map(([x,y])=><circle key={x} cx={x} cy={y} r="3.5" fill="#fff" stroke="#3989ef" strokeWidth="2"/>)}</svg></div>
+          </div>
+        </section>
+
+        <section className="hy-reference-panel hy-reference-functions">
+          <div className="hy-reference-panel-heading"><h2><span>▦</span> Функсияҳои асосӣ</h2><Link to="/app/path">Ҳамаи бахшҳо →</Link></div>
+          <div className="hy-reference-quick-grid">{quick.map((x,i)=><Link key={x.to} to={x.to} className={'hy-reference-quick tone-'+(i%4)}><span>{x.icon}</span><strong>{x.title}</strong><small>{x.desc}</small></Link>)}</div>
+        </section>
+
+        <section className="hy-reference-goal">
+          <div className="hy-goal-icon">◎</div><div className="hy-goal-copy"><strong>Ҳадафи имрӯзи шумо:</strong><span>{placed ? 'Имрӯз як қадам ба пеш гузоред!' : '10 навои чиниро омӯзед!'}</span></div>
+          <LinkButton to={placed ? '/app/daily-challenge' : '/app/placement'} size="sm">Оғоз кардан →</LinkButton>
+          <div className="hy-goal-panda" aria-hidden="true">🐼</div>
+        </section>
+      </div>
+
+      <aside className="hy-reference-aside">
+        <section className="hy-reference-premium">
+          <div className="hy-premium-crown">♛</div><div><strong>{isPremium ? 'Premium фаъол' : 'Premium'}</strong><p>{isPremium ? 'Имкониятҳои иловагӣ барои омӯзиш' : 'Имкониятҳои бештар барои омӯзиш'}</p></div>
+          <Link to="/app/premium">{isPremium ? 'Идора кардан' : 'Баҳрамандӣ'} <span>→</span></Link>
+        </section>
+        <section className="hy-reference-panel hy-reference-ranking">
+          <div className="hy-reference-panel-heading"><h2><span>▥</span> Рейтинги донишҷӯён</h2><Link to="/app/leaderboard">Бинед ҳама →</Link></div>
+          <ol>{(q.data?.leaderboard ?? []).map((r,i)=><li key={r.rank} className={r.is_me?'is-me':''}><span className="hy-rank-place">{i<3?['♛','♜','♜'][i]:r.rank}</span><span className="hy-rank-avatar">{String(r.display_name??'学').slice(0,1)}</span><span className="hy-rank-name">{r.display_name}</span><b>{Number(r.xp).toLocaleString()} XP</b></li>)}</ol>
+          {rank && <p className="hy-reference-my-rank">Ҷойи шумо: <strong>#{rank.rank}</strong></p>}
+        </section>
+        <Link to="/app/library" className="hy-reference-library"><span>▣</span><div><strong>Китобхонаи донишӣ</strong><small>Маводҳои омӯзишӣ барои такмили дониш</small></div><b>›</b></Link>
       </aside>
-    </section>
-    {placed ? <>
-      <section className="hy-home-stat-grid">
-        <article><span className="hy-home-stat-icon">学</span><div><small>{t('homeDash.level')}</small><strong>HSK {q.data?.profile?.estimated_level ?? me.level?.level ?? '—'}</strong></div></article>
-        <article><span className="hy-home-stat-icon">✓</span><div><small>{t('homeDash.videoPlan')}</small><strong>{done}<em> / {total}</em></strong></div></article>
-        <article><span className="hy-home-stat-icon">✦</span><div><small>{t('homeDash.subscription')}</small><strong className="hy-home-plan">{isPremium ? t('homeDash.premiumActive') : 'Free'}</strong></div></article>
-      </section>
-      <section className="hy-home-lessons">
-        <div className="hy-home-section-heading"><div><span>YOUR LEARNING PATH</span><h2>{t('homeDash.learningVideos')}</h2></div><Link to="/app/videos">{t('homeDash.all')} <span aria-hidden="true">→</span></Link></div>
-        {!q.data?.videos.length ? <Empty>{t('homeDash.noVideos')}</Empty> :
-          <div className="hy-home-video-list">{q.data.videos.map((v,i)=><Link key={v.id} to={'/app/videos/'+v.id} className="hy-home-video-row">
-            <span className="hy-home-video-number">{completed.has(v.id) ? '✓' : String(i+1).padStart(2,'0')}</span>
-            <span className="hy-home-video-copy"><b>{tr(v.title_i18n)}</b><small>{tr(v.description_i18n)}</small></span>
-            {completed.has(v.id) ? <Badge tone="green">{t('homeDash.completed')}</Badge> : i===0 ? <Badge tone="blue">{t('homeDash.begin')}</Badge> : <Badge>{t('homeDash.inPlan')}</Badge>}
-            <span className="hy-home-video-arrow" aria-hidden="true">↗</span>
-          </Link>)}</div>}
-      </section>
-    </> : <section className="hy-home-start-card"><span className="hy-home-stat-icon">01</span><div><h2>{t('homeDash.howStart')}</h2><ol><li>{t('homeDash.step1')}</li><li>{t('homeDash.step2')}</li><li>{t('homeDash.step3')}</li><li>{t('homeDash.step4')}</li></ol></div></section>}
-    <section className="hy-home-shortcuts" aria-label="Quick learning links">
-      <Link to="/app/vocabulary"><span>字</span><b>{t('homeDash.vocabulary')}</b><i>↗</i></Link>
-      <Link to="/app/listening"><span>听</span><b>{t('homeDash.listening')}</b><i>↗</i></Link>
-      <Link to="/app/leaderboard"><span>榜</span><b>{t('homeDash.ranking')}</b><i>↗</i></Link>
-    </section>
-    <div className="hy-home-footer-links"><LinkButton to="/app/profile" variant="secondary">{t('homeDash.profile')}</LinkButton><LinkButton to="/app/leaderboard" variant="secondary">Рейтинг</LinkButton></div>
+    </div>
   </div>;
 }
