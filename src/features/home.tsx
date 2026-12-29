@@ -3,12 +3,13 @@ import { useAuth } from '../lib/auth';
 import { sb, unwrap } from '../lib/supabase';
 import { useQuery } from '../lib/query';
 import { Badge, Button, Card, Empty, ErrorBox, Loading, LinkButton, ProgressBar } from '../components/ui';
-import { useT } from '../lib/i18n';
+import { useT, useLearningText } from '../lib/i18n';
 import type { Row } from '../types';
 
 export function HomeDashboard() {
   const { me, isPremium } = useAuth();
   const t = useT();
+  const tr = useLearningText();
   const q = useQuery([me?.profile.id, me?.level?.id], async () => {
     // Keep the dashboard query lean: optional path/reward widgets must not block the primary learning action.
     const profile = await unwrap(sb.from<Row>('learning_profiles').select('*').maybeSingle());
