@@ -136,14 +136,31 @@ function BannerManager() {
   const lang = useLang();
   const tx = (value: string) => adminText(value, lang);
   const [v,setV]=useState<BannerConfig>(DEFAULT_BANNER);
-  const [loading,setLoading]=useState(true); const [saving,setSaving]=useState(false); const [error,setError]=useState('');
+  const [loading,setLoading]=useState(true); const [saving,setSaving]=useState(false); const [uploading,setUploading]=useState(false); const [error,setError]=useState('');
   useEffect(() => { let live=true; (async()=>{const {data,error}=await sb.from('app_settings').select('value').eq('key','site.banner').maybeSingle(); if(!live)return; if(error)setError(error.message); else if(data?.value)setV({...DEFAULT_BANNER,...(data.value as Partial<BannerConfig>)}); setLoading(false);})(); return ()=>{live=false}; }, []);
   const set=(key:keyof BannerConfig,value:string|boolean)=>setV(old=>({...old,[key]:value}));
+  async function uploadImage(file?:File){
+    if(!file)return;
+    setError('');
+    if(!['image/jpeg','image/png','image/webp','image/gif'].includes(file.type)){setError(tx('Choose a JPG, PNG, WEBP or GIF image.'));return;}
+    if(file.size>5*1024*1024){setError(tx('Image must be 5 MB or smaller.'));return;}
+    setUploading(true);
+    try{
+      const ext=file.type==='image/jpeg'?'jpg':file.type.split('/')[1];
+      const path='homepage/'+crypto.randomUUID()+'.'+ext;
+      const {error}=await sb.storage.upload('site-banners',path,file);
+      if(error)throw new Error(error.message);
+      const {config}=await import('../../lib/config');
+      set('image_url',config.url+'/storage/v1/object/public/site-banners/'+path);
+      toast(tx('Image uploaded. Save the banner to publish it.'));
+    }catch(e){const msg=e instanceof Error?e.message:tx('Image upload failed');setError(msg);toast(msg,'err');}
+    finally{setUploading(false);}
+  }
   async function save(){setSaving(true);setError('');try{const {error}=await sb.from('app_settings').upsert({key:'site.banner',value:v,is_confirmed:true,description:'Public homepage hero banner settings'},{onConflict:'key'});if(error)throw error;toast('Banner settings saved');}catch(e){const msg=e instanceof Error?e.message:'Could not save banner';setError(msg);toast(msg,'err');}finally{setSaving(false);}}
   if(loading)return <Loading/>;
   return <div className="space-y-4"><PageHeader title="Homepage banner" sub="Change the main banner shown on the public Xue Hanyu homepage."/>
     <Card className="space-y-4"><div className="flex items-center justify-between gap-3"><div><b className="text-sm text-royal">{tx('Banner visibility')}</b><p className="text-xs text-slate-500">{tx('Turn the homepage hero banner on or off.')}</p></div><label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={v.enabled} onChange={e=>set('enabled',e.target.checked)}/> {tx('Enabled')}</label></div>
-    <div className="grid gap-3 md:grid-cols-2"><label className="block space-y-1 text-xs font-semibold text-slate-600">{tx('Image URL')}<input value={v.image_url} onChange={e=>set('image_url',e.target.value)} placeholder="https://.../banner.jpg" className="w-full rounded-xl border border-royal/15 p-3 text-sm font-normal"/></label>
+    <div className="grid gap-3 md:grid-cols-2"><div className="space-y-2"><label className="block space-y-1 text-xs font-semibold text-slate-600">{tx('Upload banner image')}<input type="file" accept="image/jpeg,image/png,image/webp,image/gif" disabled={uploading} onChange={e=>{const f=e.target.files?.[0];void uploadImage(f);e.currentTarget.value='';}} className="block w-full rounded-xl border border-royal/15 bg-white p-2 text-sm font-normal file:mr-3 file:rounded-lg file:border-0 file:bg-royal file:px-3 file:py-2 file:text-white"/></label><p className="text-[11px] text-slate-500">{uploading?tx('Uploading image…'):tx('JPG, PNG, WEBP or GIF · maximum 5 MB')}</p><label className="block space-y-1 text-xs font-semibold text-slate-600">{tx('Image URL')}<input value={v.image_url} onChange={e=>set('image_url',e.target.value)} placeholder="https://.../banner.jpg" className="w-full rounded-xl border border-royal/15 p-3 text-sm font-normal"/></label></div>
     <label className="block space-y-1 text-xs font-semibold text-slate-600">{tx('Small heading')}<input value={v.eyebrow} onChange={e=>set('eyebrow',e.target.value)} className="w-full rounded-xl border border-royal/15 p-3 text-sm font-normal"/></label>
     <label className="block space-y-1 text-xs font-semibold text-slate-600">{tx('Main title')}<input value={v.title} onChange={e=>set('title',e.target.value)} className="w-full rounded-xl border border-royal/15 p-3 text-sm font-normal"/></label>
     <label className="block space-y-1 text-xs font-semibold text-slate-600">{tx('Button text')}<input value={v.button_label} onChange={e=>set('button_label',e.target.value)} className="w-full rounded-xl border border-royal/15 p-3 text-sm font-normal"/></label>
