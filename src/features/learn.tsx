@@ -230,15 +230,39 @@ export function Progress() {
     return { ...cur, mist, res };
   });
   const bySkill = new Map<string, number>(); q.data?.mist.forEach((m) => bySkill.set(m.skill ?? 'other', (bySkill.get(m.skill ?? 'other') ?? 0) + m.wrong_count));
-  return <div><PageHeader title={t('nav.progress')} />
-    {q.loading || levels.loading ? <Loading /> : <div className="grid gap-4 lg:grid-cols-2">
-      <Card><h2 className="mb-3 font-semibold text-royal">HSK</h2>{levels.data?.map((l) => {
-        const courseIds = q.data!.courses.filter((c) => c.level_id === l.id).map((c) => c.id);
-        const unitIds = q.data!.units.filter((u) => courseIds.includes(u.course_id)).map((u) => u.id);
-        const ls = q.data!.lessons.filter((x) => unitIds.includes(x.unit_id)); const n = ls.filter((x) => done.data?.has(x.id)).length;
-        return <div key={l.id} className="mb-3"><div className="mb-1 flex justify-between text-sm"><span>{tr_(l.name_i18n)} {l.id === me?.level?.id && <Badge>current</Badge>}</span><span className="text-slate-500">{n}/{ls.length}</span></div><ProgressBar value={ls.length ? (n * 100) / ls.length : 0} /></div>; })}</Card>
-      <div className="space-y-4"><Card><h2 className="mb-3 font-semibold text-royal">Mistakes by skill</h2>{bySkill.size ? [...bySkill.entries()].map(([k, v]) => <div key={k} className="flex justify-between border-b border-royal/5 py-1.5 text-sm"><span>{k}</span><b>{v}</b></div>) : <Empty />}</Card>
-        <Card><h2 className="mb-3 font-semibold text-royal">Recent exercises</h2>{q.data!.res.length ? q.data!.res.map((r, i) => <div key={i} className="flex justify-between border-b border-royal/5 py-1.5 text-sm"><span>{new Date(r.created_at).toLocaleDateString()}</span><b>{r.score_percent}%</b></div>) : <Empty />}</Card></div></div>}</div>;
+  const totalLessons = q.data?.lessons.length ?? 0;
+  const completedLessons = q.data?.lessons.filter((lesson) => done.data?.has(lesson.id)).length ?? 0;
+  const completionRate = totalLessons ? Math.round(completedLessons * 100 / totalLessons) : 0;
+  const latestScore = q.data?.res[0]?.score_percent;
+  return <div className="hy-progress-page space-y-5">
+    <section className="hy-progress-hero">
+      <div className="hy-progress-hero-copy">
+        <span className="hy-progress-eyebrow">HAN YU ACADEMY · 学习数据</span>
+        <h1>{t('nav.progress')}</h1>
+        <p>Пешрафти омӯзиш, сатҳи HSK ва натиҷаҳои машқҳоро дар як ҷо бинед.</p>
+      </div>
+      <div className="hy-progress-orbit" aria-hidden="true"><span>{completionRate}%</span><small>Иҷро шуд</small></div>
+    </section>
+    {q.loading || levels.loading ? <Loading /> : <>
+      <div className="hy-progress-metrics">
+        <article><span>Дарсҳои анҷомёфта</span><strong>{completedLessons}<small> / {totalLessons}</small></strong></article>
+        <article><span>Сатҳи ҷорӣ</span><strong>HSK {me?.level?.level ?? '—'}</strong></article>
+        <article><span>Натиҷаи охирин</span><strong>{latestScore == null ? '—' : `${latestScore}%`}</strong></article>
+      </div>
+      <div className="hy-progress-grid">
+        <Card><div className="hy-progress-card-heading"><span className="hy-progress-card-icon">学</span><div><h2>Пешрафти сатҳҳои HSK</h2><p>Раванди омӯзиш аз рӯйи ҳар сатҳ</p></div></div>{levels.data?.map((l) => {
+          const courseIds = q.data!.courses.filter((c) => c.level_id === l.id).map((c) => c.id);
+          const unitIds = q.data!.units.filter((u) => courseIds.includes(u.course_id)).map((u) => u.id);
+          const ls = q.data!.lessons.filter((x) => unitIds.includes(x.unit_id)); const n = ls.filter((x) => done.data?.has(x.id)).length;
+          const percent = ls.length ? Math.round(n * 100 / ls.length) : 0;
+          return <div key={l.id} className="hy-progress-level"><div className="hy-progress-level-top"><span>{tr_(l.name_i18n)} {l.id === me?.level?.id && <Badge>current</Badge>}</span><b>{percent}%</b></div><div className="hy-progress-track"><span style={{ width: `${percent}%` }} /></div><small>{n} аз {ls.length} дарс</small></div>; })}</Card>
+        <div className="hy-progress-side">
+          <Card><div className="hy-progress-card-heading"><span className="hy-progress-card-icon">↗</span><div><h2>Хатогиҳо аз рӯйи малака</h2><p>Мавзӯъҳое, ки машқи бештар мехоҳанд</p></div></div>{bySkill.size ? [...bySkill.entries()].map(([k, v]) => <div key={k} className="hy-progress-list-row"><span>{k}</span><b>{v}</b></div>) : <Empty />}</Card>
+          <Card><div className="hy-progress-card-heading"><span className="hy-progress-card-icon">✓</span><div><h2>Машқҳои охирин</h2><p>Натиҷаҳои охирини санҷишҳо</p></div></div>{q.data!.res.length ? q.data!.res.map((r, i) => <div key={i} className="hy-progress-list-row"><span>{new Date(r.created_at).toLocaleDateString()}</span><b>{r.score_percent}%</b></div>) : <Empty />}</Card>
+        </div>
+      </div>
+    </>}
+  </div>;
 }
 
 export function CompletedLevels() {
