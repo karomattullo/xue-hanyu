@@ -24,7 +24,7 @@ export function Landing() {
     { tag: 'HSK 2 · 18 мин', title: 'Грамматика: 了, 在, 和', desc: 'Конструкции и примеры из жизни', icon: '语法', kind: 'bg-[#eaf3f1]' },
   ];
   return (
-    <div className="hy-landing min-h-screen overflow-hidden bg-white text-[#102344]">
+    <div className="hy-landing hy-premium-refresh min-h-screen overflow-hidden bg-white text-[#102344]">
       <header className="hy-landing-nav sticky top-0 z-30 flex items-center justify-between gap-4 border-b border-[#e8eef7] bg-white/90 px-4 py-3 backdrop-blur-xl sm:px-8 lg:px-12">
         <Logo />
         <nav className="hidden items-center gap-7 text-sm font-medium text-[#34445e] md:flex">
