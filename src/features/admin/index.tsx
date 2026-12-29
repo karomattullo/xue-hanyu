@@ -133,6 +133,8 @@ function Paths() {
 type BannerConfig = { enabled:boolean; image_url:string; title:string; subtitle:string; button_label:string; button_url:string; eyebrow:string };
 const DEFAULT_BANNER: BannerConfig = { enabled:true, image_url:'', eyebrow:'HAN YU ACADEMY · 学汉语', title:'学汉语', subtitle:'Забони чинӣ — калиди имкониятҳои нав!', button_label:'Оғози дарс', button_url:'/auth/register' };
 function BannerManager() {
+  const lang = useLang();
+  const tx = (value: string) => adminText(value, lang);
   const [v,setV]=useState<BannerConfig>(DEFAULT_BANNER);
   const [loading,setLoading]=useState(true); const [saving,setSaving]=useState(false); const [error,setError]=useState('');
   useEffect(() => { let live=true; (async()=>{const {data,error}=await sb.from('app_settings').select('value').eq('key','site.banner').maybeSingle(); if(!live)return; if(error)setError(error.message); else if(data?.value)setV({...DEFAULT_BANNER,...(data.value as Partial<BannerConfig>)}); setLoading(false);})(); return ()=>{live=false}; }, []);
@@ -140,15 +142,15 @@ function BannerManager() {
   async function save(){setSaving(true);setError('');try{const {error}=await sb.from('app_settings').upsert({key:'site.banner',value:v,is_confirmed:true,description:'Public homepage hero banner settings'},{onConflict:'key'});if(error)throw error;toast('Banner settings saved');}catch(e){const msg=e instanceof Error?e.message:'Could not save banner';setError(msg);toast(msg,'err');}finally{setSaving(false);}}
   if(loading)return <Loading/>;
   return <div className="space-y-4"><PageHeader title="Homepage banner" sub="Change the main banner shown on the public Xue Hanyu homepage."/>
-    <Card className="space-y-4"><div className="flex items-center justify-between gap-3"><div><b className="text-sm text-royal">Banner visibility</b><p className="text-xs text-slate-500">Turn the homepage hero banner on or off.</p></div><label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={v.enabled} onChange={e=>set('enabled',e.target.checked)}/> Enabled</label></div>
-    <div className="grid gap-3 md:grid-cols-2"><label className="block space-y-1 text-xs font-semibold text-slate-600">Image URL<input value={v.image_url} onChange={e=>set('image_url',e.target.value)} placeholder="https://.../banner.jpg" className="w-full rounded-xl border border-royal/15 p-3 text-sm font-normal"/></label>
-    <label className="block space-y-1 text-xs font-semibold text-slate-600">Small heading<input value={v.eyebrow} onChange={e=>set('eyebrow',e.target.value)} className="w-full rounded-xl border border-royal/15 p-3 text-sm font-normal"/></label>
-    <label className="block space-y-1 text-xs font-semibold text-slate-600">Main title<input value={v.title} onChange={e=>set('title',e.target.value)} className="w-full rounded-xl border border-royal/15 p-3 text-sm font-normal"/></label>
-    <label className="block space-y-1 text-xs font-semibold text-slate-600">Button text<input value={v.button_label} onChange={e=>set('button_label',e.target.value)} className="w-full rounded-xl border border-royal/15 p-3 text-sm font-normal"/></label>
-    <label className="block space-y-1 text-xs font-semibold text-slate-600 md:col-span-2">Subtitle<textarea value={v.subtitle} onChange={e=>set('subtitle',e.target.value)} rows={2} className="w-full rounded-xl border border-royal/15 p-3 text-sm font-normal"/></label>
-    <label className="block space-y-1 text-xs font-semibold text-slate-600 md:col-span-2">Button link<input value={v.button_url} onChange={e=>set('button_url',e.target.value)} placeholder="/auth/register" className="w-full rounded-xl border border-royal/15 p-3 text-sm font-normal"/></label></div>
-    {v.image_url&&<div><p className="mb-2 text-xs font-semibold text-slate-500">Image preview</p><img src={v.image_url} alt="Banner preview" className="max-h-64 w-full rounded-2xl object-cover" onError={()=>setError('The image URL could not be loaded. Check the address.')}/></div>}
-    {error&&<ErrorBox message={error}/>}<div className="flex justify-end"><Button onClick={save} disabled={saving}>{saving?'Saving…':'Save banner'}</Button></div></Card>
+    <Card className="space-y-4"><div className="flex items-center justify-between gap-3"><div><b className="text-sm text-royal">{tx('Banner visibility')}</b><p className="text-xs text-slate-500">{tx('Turn the homepage hero banner on or off.')}</p></div><label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={v.enabled} onChange={e=>set('enabled',e.target.checked)}/> {tx('Enabled')}</label></div>
+    <div className="grid gap-3 md:grid-cols-2"><label className="block space-y-1 text-xs font-semibold text-slate-600">{tx('Image URL')}<input value={v.image_url} onChange={e=>set('image_url',e.target.value)} placeholder="https://.../banner.jpg" className="w-full rounded-xl border border-royal/15 p-3 text-sm font-normal"/></label>
+    <label className="block space-y-1 text-xs font-semibold text-slate-600">{tx('Small heading')}<input value={v.eyebrow} onChange={e=>set('eyebrow',e.target.value)} className="w-full rounded-xl border border-royal/15 p-3 text-sm font-normal"/></label>
+    <label className="block space-y-1 text-xs font-semibold text-slate-600">{tx('Main title')}<input value={v.title} onChange={e=>set('title',e.target.value)} className="w-full rounded-xl border border-royal/15 p-3 text-sm font-normal"/></label>
+    <label className="block space-y-1 text-xs font-semibold text-slate-600">{tx('Button text')}<input value={v.button_label} onChange={e=>set('button_label',e.target.value)} className="w-full rounded-xl border border-royal/15 p-3 text-sm font-normal"/></label>
+    <label className="block space-y-1 text-xs font-semibold text-slate-600 md:col-span-2">{tx('Subtitle')}<textarea value={v.subtitle} onChange={e=>set('subtitle',e.target.value)} rows={2} className="w-full rounded-xl border border-royal/15 p-3 text-sm font-normal"/></label>
+    <label className="block space-y-1 text-xs font-semibold text-slate-600 md:col-span-2">{tx('Button link')}<input value={v.button_url} onChange={e=>set('button_url',e.target.value)} placeholder="/auth/register" className="w-full rounded-xl border border-royal/15 p-3 text-sm font-normal"/></label></div>
+    {v.image_url&&<div><p className="mb-2 text-xs font-semibold text-slate-500">{tx('Image preview')}</p><img src={v.image_url} alt="Banner preview" className="max-h-64 w-full rounded-2xl object-cover" onError={()=>setError('The image URL could not be loaded. Check the address.')}/></div>}
+    {error&&<ErrorBox message={error}/>}<div className="flex justify-end"><Button onClick={save} disabled={saving}>{saving?tx('Saving…'):tx('Save banner')}</Button></div></Card>
   </div>;
 }
 
