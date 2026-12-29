@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { sb, unwrap } from '../lib/supabase';
 import { errText, toast, useQuery } from '../lib/query';
-import { LANGS, setLang, useLang, useT, useTr } from '../lib/i18n';
+import { LANGS, setLang, useLang, useT, useTr, adminText } from '../lib/i18n';
 import { useAuth } from '../lib/auth';
 import { navigate } from '../lib/router';
 import { headBytes, validateImage } from '../lib/files';
@@ -24,9 +24,9 @@ export function HomeworkPage() {
   async function submit(a: Row) {
     if (!me?.profile.id) return;
     const file = files[a.id] ?? null; const answer = (answers[a.id] ?? '').trim();
-    if (!file && !answer) { toast('Write an answer or attach a photo of your notebook.', 'err'); return; }
+    if (!file && !answer) { toast(adminText('Write an answer or attach a photo of your notebook.'), 'err'); return; }
     if (file && (!['image/jpeg','image/png','image/webp'].includes(file.type) || file.size > 10 * 1024 * 1024)) {
-      toast('Attach a JPG, PNG or WebP image up to 10 MB.', 'err'); return;
+      toast(adminText('Attach a JPG, PNG or WebP image up to 10 MB.'), 'err'); return;
     }
     setBusy(a.id);
     try {
@@ -38,25 +38,25 @@ export function HomeworkPage() {
       }
       await unwrap(sb.rpc('submit_homework', { p_assignment: a.id, p_answer: answer || null, p_file_path: filePath }));
       setAnswers((v) => ({ ...v, [a.id]: '' })); setFiles((v) => ({ ...v, [a.id]: null }));
-      toast('Homework submitted. The administrator will review it.', 'ok'); q.reload();
+      toast(adminText('Homework submitted. The administrator will review it.'), 'ok'); q.reload();
     } catch (e) { toast(errText(e), 'err'); }
     setBusy('');
   }
-  return <div><PageHeader title="Homework" sub="Submit your written answer or a photo of your notebook. The next lesson unlocks after approval." />
-    {q.loading ? <Loading /> : q.error ? <ErrorBox message={q.error} /> : !q.data?.assignments.length ? <Empty>No homework has been published for Pro students yet.</Empty> :
+  return <div><PageHeader title={adminText('Homework')} sub={adminText('Submit your written answer or a photo of your notebook. The next lesson unlocks after approval.')} />
+    {q.loading ? <Loading /> : q.error ? <ErrorBox message={q.error} /> : !q.data?.assignments.length ? <Empty>{adminText('No homework has been published for Pro students yet.')}</Empty> :
       <div className="space-y-3">{q.data.assignments.map((a) => {
         const latest = q.data!.submissions.find((x) => x.assignment_id === a.id);
         const lesson = q.data!.lessons.find((x) => x.id === a.lesson_id);
-        return <Card key={a.id}><div className="mb-2 flex flex-wrap items-center gap-2"><Badge tone="gray">{lesson?.title_i18n?.tg ?? lesson?.title_i18n?.ru ?? lesson?.title_i18n?.en ?? 'Lesson'}</Badge>
-          {latest && <Badge tone={latest.status === 'approved' ? 'green' : latest.status === 'needs_revision' ? 'red' : 'blue'}>{latest.status === 'needs_revision' ? 'Needs revision' : latest.status}</Badge>}</div>
-          <h2 className="text-lg font-semibold text-royal">{a.title_i18n?.tg ?? a.title_i18n?.ru ?? a.title_i18n?.en ?? 'Homework'}</h2>
-          <p className="mt-2 whitespace-pre-wrap text-sm text-slate-600">{a.instructions_i18n?.tg ?? a.instructions_i18n?.ru ?? a.instructions_i18n?.en ?? ''}</p>
-          {latest?.admin_feedback && <div className="mt-3 rounded-xl bg-mist p-3 text-sm"><b>Administrator feedback</b><p className="mt-1 whitespace-pre-wrap">{latest.admin_feedback}</p></div>}
-          {latest?.status === 'approved' ? <p className="mt-3 text-sm font-medium text-emerald-700">✓ Approved — the next lesson is available.</p> :
-            <div className="mt-4 space-y-2"><TextArea value={answers[a.id] ?? ''} onChange={(e) => setAnswers((v) => ({ ...v, [a.id]: e.target.value }))} rows={3} placeholder="Write your answer here…" />
+        return <Card key={a.id}><div className="mb-2 flex flex-wrap items-center gap-2"><Badge tone="gray">{lesson?.title_i18n?.tg ?? lesson?.title_i18n?.ru ?? 'Дарс'}</Badge>
+          {latest && <Badge tone={latest.status === 'approved' ? 'green' : latest.status === 'needs_revision' ? 'red' : 'blue'}>{latest.status === 'needs_revision' ? adminText('Needs revision') : latest.status}</Badge>}</div>
+          <h2 className="text-lg font-semibold text-royal">{a.title_i18n?.tg ?? a.title_i18n?.ru ?? 'Вазифаи хонагӣ'}</h2>
+          <p className="mt-2 whitespace-pre-wrap text-sm text-slate-600">{a.instructions_i18n?.tg ?? a.instructions_i18n?.ru ?? ''}</p>
+          {latest?.admin_feedback && <div className="mt-3 rounded-xl bg-mist p-3 text-sm"><b>{adminText('Administrator feedback')}</b><p className="mt-1 whitespace-pre-wrap">{latest.admin_feedback}</p></div>}
+          {latest?.status === 'approved' ? <p className="mt-3 text-sm font-medium text-emerald-700" >✓ {adminText('Approved — the next lesson is available.')}</p> :
+            <div className="mt-4 space-y-2"><TextArea value={answers[a.id] ?? ''} onChange={(e) => setAnswers((v) => ({ ...v, [a.id]: e.target.value }))} rows={3} placeholder={adminText('Write your answer here…')} />
               <input type="file" accept="image/jpeg,image/png,image/webp" onChange={(e) => setFiles((v) => ({ ...v, [a.id]: e.target.files?.[0] ?? null }))} className="block w-full text-sm"/>
               {files[a.id] && <p className="text-xs text-slate-500">Attached: {files[a.id]!.name}</p>}
-              <Button disabled={busy === a.id} onClick={() => submit(a)}>{busy === a.id ? 'Submitting…' : latest?.status === 'needs_revision' ? 'Resubmit homework' : 'Submit homework'}</Button>
+              <Button disabled={busy === a.id} onClick={() => submit(a)}>{busy === a.id ? adminText('Submitting…') : latest?.status === 'needs_revision' ? adminText('Resubmit homework') : adminText('Submit homework')}</Button>
             </div>}
         </Card>;
       })}</div>}
@@ -71,10 +71,10 @@ export function AdminChatPage() {
     const r = await sb.rpc('send_admin_message', { p_body: message });
     if (r.error) toast(errText(r.error), 'err'); else { setBody(''); q.reload(); }
   }
-  return <div className="mx-auto max-w-2xl"><PageHeader title="Chat with administrator" sub="Direct support is available to active Pro students." />
-    <Card><div className="max-h-[55vh] space-y-3 overflow-y-auto">{q.loading ? <Loading /> : q.error ? <ErrorBox message={q.error} /> : !q.data?.length ? <Empty>Start a conversation with the administrator.</Empty> : q.data.map((m) =>
+  return <div className="mx-auto max-w-2xl"><PageHeader title={adminText('Chat with administrator')} sub={adminText('Direct support is available to active Pro students.')} />
+    <Card><div className="max-h-[55vh] space-y-3 overflow-y-auto">{q.loading ? <Loading /> : q.error ? <ErrorBox message={q.error} /> : !q.data?.length ? <Empty>{adminText('Start a conversation with the administrator.')}</Empty> : q.data.map((m) =>
       <div key={m.id} className={'flex ' + (m.sender_role === 'student' ? 'justify-end' : 'justify-start')}><div className={'max-w-[85%] rounded-2xl px-4 py-3 ' + (m.sender_role === 'student' ? 'bg-royal text-white' : 'bg-mist text-ink')}><p className="whitespace-pre-wrap text-sm">{m.body}</p><p className={'mt-1 text-[10px] ' + (m.sender_role === 'student' ? 'text-white/65' : 'text-slate-400')}>{new Date(m.created_at).toLocaleString()}</p></div></div>
-    )}</div><div className="mt-4 space-y-2"><TextArea value={body} onChange={(e) => setBody(e.target.value)} placeholder="Write a message…" rows={3} maxLength={2000} /><Button className="w-full" disabled={!body.trim()} onClick={send}>Send message</Button></div></Card>
+    )}</div><div className="mt-4 space-y-2"><TextArea value={body} onChange={(e) => setBody(e.target.value)} placeholder={adminText('Write a message…')} rows={3} maxLength={2000} /><Button className="w-full" disabled={!body.trim()} onClick={send} >{adminText('Send message')}</Button></div></Card>
   </div>;
 }
 
@@ -93,14 +93,14 @@ export function GoalsPage() {
   const today = new Date().toISOString().slice(0, 10);
   const list = (q.data?.goals ?? []).filter((g) => (tab === 'active' ? g.status === 'active' : g.status !== 'active'));
   return <div><PageHeader title={t('nav.goals')} />
-    <Card className="mb-4"><div className="grid gap-3 sm:grid-cols-4"><div className="sm:col-span-2"><Field label="New goal"><Input value={f.title} maxLength={120} onChange={(e) => setF({ ...f, title: e.target.value })} placeholder="Pass HSK 2 final exam" /></Field></div><Field label="Deadline"><Input type="date" value={f.deadline} onChange={(e) => setF({ ...f, deadline: e.target.value })} /></Field><div className="flex items-end"><Button className="w-full" onClick={add}>{t('common.add')}</Button></div></div></Card>
+    <Card className="mb-4"><div className="grid gap-3 sm:grid-cols-4"><div className="sm:col-span-2"><Field label={adminText('New goal')}><Input value={f.title} maxLength={120} onChange={(e) => setF({ ...f, title: e.target.value })} placeholder="Pass HSK 2 final exam" /></Field></div><Field label={adminText('Deadline')}><Input type="date" value={f.deadline} onChange={(e) => setF({ ...f, deadline: e.target.value })} /></Field><div className="flex items-end"><Button className="w-full" onClick={add}>{t('common.add')}</Button></div></div></Card>
     <Tabs value={tab} onChange={setTab} tabs={[{ id: 'active', label: 'Active' }, { id: 'history', label: 'History' }]} />
     {q.loading ? <Loading /> : !list.length ? <Empty /> : <div className="space-y-3">{list.map((g) => { const tasks = q.data!.tasks.filter((x) => x.goal_id === g.id); const done = tasks.filter((x) => x.done).length; const late = g.status === 'active' && g.deadline && g.deadline < today;
       return <Card key={g.id}><div className="flex flex-wrap items-start justify-between gap-2"><div><h3 className="font-semibold text-royal">{g.title}</h3><p className="text-sm text-slate-500">{g.deadline ? `Due ${g.deadline}` : 'No deadline'} {late && <Badge tone="red">overdue</Badge>} {g.status !== 'active' && <Badge tone={g.status === 'completed' ? 'green' : 'gray'}>{g.status}</Badge>}</p></div>
         {g.status === 'active' && <div className="flex gap-1"><Button size="sm" onClick={() => setStatus(g.id, 'completed')}>✓ Complete</Button><Button size="sm" variant="ghost" onClick={() => setStatus(g.id, 'abandoned')}>Abandon</Button></div>}</div>
         {tasks.length > 0 && <div className="my-2 flex items-center gap-2"><ProgressBar value={(done * 100) / tasks.length} /><span className="text-xs text-slate-500">{done}/{tasks.length}</span></div>}
         <ul className="space-y-1">{tasks.map((x) => <li key={x.id}><label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={x.done} onChange={() => toggle(x)} /> <span className={cn(x.done && 'line-through text-slate-400')}>{x.title}</span> {x.due_on && <span className="text-xs text-slate-400">{x.due_on}</span>} </label></li>)}</ul>
-        {g.status === 'active' && <form className="mt-2 flex gap-2" onSubmit={(e) => { e.preventDefault(); const i = (e.currentTarget.elements.namedItem('task') as HTMLInputElement); addTask(g.id, i.value); i.value = ''; }}><Input name="task" placeholder="Add a task" className="!py-1.5" /><Button size="sm" variant="secondary">+</Button></form>}</Card>; })}</div>}</div>;
+        {g.status === 'active' && <form className="mt-2 flex gap-2" onSubmit={(e) => { e.preventDefault(); const i = (e.currentTarget.elements.namedItem('task') as HTMLInputElement); addTask(g.id, i.value); i.value = ''; }}><Input name="task" placeholder={adminText('Add a task')} className="!py-1.5" /><Button size="sm" variant="secondary">+</Button></form>}</Card>; })}</div>}</div>;
 }
 
 const ymd = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -131,7 +131,7 @@ export function CalendarPage() {
       <div className="mt-1 grid grid-cols-7 gap-1">{cells.map((d, i) => { if (!d) return <div key={i} />; const key = ymd(new Date(cur.getFullYear(), cur.getMonth(), d)); const items = byDay.get(key) ?? [];
         return <button key={i} onClick={() => setSel(key)} className={cn('relative aspect-square rounded-xl p-1 text-sm ring-1 ring-royal/10 hover:bg-mist', sel === key && 'bg-royal text-white hover:bg-royal', key === ymd(new Date()) && sel !== key && 'ring-2 ring-cred')}>{d}{studyDays.has(key) && <span className="absolute right-1 top-1 h-1.5 w-1.5 rounded-full bg-emerald-500" />}{items.length > 0 && <span className="absolute bottom-1 left-1/2 -translate-x-1/2 text-[10px] opacity-70">{items.length}</span>}</button>; })}</div>
       <p className="mt-2 text-xs text-slate-500">🟢 study day · number = items that day</p></Card>
-      <div className="space-y-4"><Card><h3 className="mb-2 font-semibold text-royal">{sel}</h3>{(byDay.get(sel) ?? []).map((x, i) => <div key={i} className="flex items-center justify-between border-b border-royal/5 py-1.5 text-sm"><span className={x.done ? 'line-through' : ''}>{x.label}</span>{x.kind === 'event' && <button aria-label="Delete event" onClick={async () => { await sb.from('calendar_events').delete().eq('id', x.id!); q.reload(); }} className="text-slate-400 hover:text-cred">✕</button>}</div>)}{!(byDay.get(sel) ?? []).length && <p className="text-sm text-slate-500">Nothing planned.</p>}
+      <div className="space-y-4"><Card><h3 className="mb-2 font-semibold text-royal">{sel}</h3>{(byDay.get(sel) ?? []).map((x, i) => <div key={i} className="flex items-center justify-between border-b border-royal/5 py-1.5 text-sm"><span className={x.done ? 'line-through' : ''}>{x.label}</span>{x.kind === 'event' && <button aria-label={adminText('Delete event')} onClick={async () => { await sb.from('calendar_events').delete().eq('id', x.id!); q.reload(); }} className="text-slate-400 hover:text-cred">✕</button>}</div>)}{!(byDay.get(sel) ?? []).length && <p className="text-sm text-slate-500">Nothing planned.</p>}
         <form className="mt-3 flex gap-2" onSubmit={(e) => { e.preventDefault(); add(); }}><Input aria-label="Event title" placeholder="Add event" value={title} onChange={(e) => setTitle(e.target.value)} className="!py-1.5" /><Button size="sm">+</Button></form></Card>
         <Card><h3 className="mb-2 font-semibold text-royal">Progress</h3><p className="text-sm">This month: <b>{q.data?.done.length ?? 0}</b> lessons · <b>{studyDays.size}</b> study days</p><p className="text-sm">Last 7 days: <b>{q.data?.done.filter((x) => ymd(new Date(x.completed_at)) >= wk).length ?? 0}</b> lessons</p></Card></div></div></div>;
 }
