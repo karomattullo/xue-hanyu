@@ -5,7 +5,7 @@ import { toast, useQuery } from '../../lib/query';
 
 import { useAuth } from '../../lib/auth';
 import { Badge, Button, Card, Empty, ErrorBox, Input, Loading, LinkButton, PageHeader, Select, Stat, Table, Tabs, cn } from '../../components/ui';
-import { Logo } from '../../app/chrome';
+import { Logo, LangSwitch } from '../../app/chrome';
 import { AdminCrud, R } from './crud';
 import { GradingAdmin, HomeworkReview, ImportAdmin, PresentationsAdmin } from './content';
 import { AdminRewards } from './rewards';
@@ -155,12 +155,17 @@ function MediaHub() {
 }
 
 const NAVA: { to: string; label: string; icon: string }[] = [
-  { to: '/admin', label: 'Dashboard', icon: '📊' }, { to: '/admin/students', label: 'Students', icon: '👥' }, { to: '/admin/chat', label: 'Direct chat', icon: '💬' }, { to: '/admin/homework', label: 'Homework', icon: '📘' }, { to: '/admin/courses', label: 'Courses & HSK', icon: '📚' }, { to: '/admin/grammar', label: 'Grammar', icon: '🧩' },
-  { to: '/admin/vocabulary', label: 'Vocabulary', icon: '🔤' }, { to: '/admin/language', label: 'Dictionary & 汉字', icon: '🔍' }, { to: '/admin/videos', label: 'Video lessons', icon: '🎬' }, { to: '/admin/library', label: 'Library', icon: '📖' }, { to: '/admin/media', label: 'Culture', icon: '🏛️' },
-  { to: '/admin/exams', label: 'Exercises & Exams', icon: '📝' }, { to: '/admin/presentations', label: 'Presentations', icon: '🖼️' }, { to: '/admin/paths', label: 'Learning paths', icon: '🧭' },
-  { to: '/admin/payments', label: 'Payments', icon: '💳' }, { to: '/admin/subscriptions', label: 'Subscriptions', icon: '⭐' }, { to: '/admin/moderation', label: 'Community', icon: '💬' }, { to: '/admin/analytics', label: 'Analytics', icon: '📈' },
-  { to: '/admin/import', label: 'Content import', icon: '⬆️' }, { to: '/admin/audit', label: 'Audit log', icon: '🧾' }, { to: '/admin/rewards', label: 'Rewards & Pro', icon: '🎁' }, { to: '/admin/settings', label: 'Settings', icon: '⚙️' },
+  { to: '/admin', label: 'Dashboard', icon: 'chart' }, { to: '/admin/students', label: 'Students', icon: 'users' }, { to: '/admin/chat', label: 'Direct chat', icon: 'message' }, { to: '/admin/homework', label: 'Homework', icon: 'book' }, { to: '/admin/courses', label: 'Courses & HSK', icon: 'book' }, { to: '/admin/grammar', label: 'Grammar', icon: 'grammar' },
+  { to: '/admin/vocabulary', label: 'Vocabulary', icon: 'text' }, { to: '/admin/language', label: 'Dictionary & 汉字', icon: 'search' }, { to: '/admin/videos', label: 'Video lessons', icon: 'play' }, { to: '/admin/library', label: 'Library', icon: 'library' }, { to: '/admin/media', label: 'Culture', icon: 'culture' },
+  { to: '/admin/exams', label: 'Exercises & Exams', icon: 'clipboard' }, { to: '/admin/presentations', label: 'Presentations', icon: 'image' }, { to: '/admin/paths', label: 'Learning paths', icon: 'route' },
+  { to: '/admin/payments', label: 'Payments', icon: 'card' }, { to: '/admin/subscriptions', label: 'Subscriptions', icon: 'star' }, { to: '/admin/moderation', label: 'Community', icon: 'message' }, { to: '/admin/analytics', label: 'Analytics', icon: 'chart' },
+  { to: '/admin/import', label: 'Content import', icon: 'upload' }, { to: '/admin/audit', label: 'Audit log', icon: 'receipt' }, { to: '/admin/rewards', label: 'Rewards & Pro', icon: 'gift' }, { to: '/admin/settings', label: 'Settings', icon: 'settings' },
 ];
+const ADMIN_ICON_PATHS: Record<string,string> = {
+ chart:'M4 19V5 M4 19h17 M8 15l4-4 3 2 5-7',users:'M16 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2 M10 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z M20 8a3 3 0 0 1-2 3',message:'M21 11.5a8.5 8.5 0 0 1-12.8 7.3L3 20l1.2-4.2A8.5 8.5 0 1 1 21 11.5z',book:'M4 5.5A2.5 2.5 0 0 1 6.5 3H20v16H6.5A2.5 2.5 0 0 0 4 21z M4 5.5v15',grammar:'M8 4H6a2 2 0 0 0-2 2v3a2 2 0 0 1-2 2 2 2 0 0 1 2 2v3a2 2 0 0 0 2 2h2 M16 4h2a2 2 0 0 1 2 2v3a2 2 0 0 0 2 2 2 2 0 0 0-2 2v3a2 2 0 0 1-2 2h-2',text:'M4 6h16 M4 12h16 M4 18h10',search:'M10.5 3a7.5 7.5 0 1 0 0 15 7.5 7.5 0 0 0 0-15z M16 16l5 5',play:'M5 3v18l15-9z',library:'M3 5h18v15H3z M7 3v17 M11 8h6 M11 12h6',culture:'M3 9h18L12 3z M5 10v8 M10 10v8 M14 10v8 M19 10v8 M3 21h18',clipboard:'M9 4h6 M9 3h6v3H9z M6 5H4v16h16V5h-2 M8 12h8',image:'M3 4h18v16H3z M8 14l3-3 3 3 2-2 3 4 M8 9h.01',route:'M6 4a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M18 16a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M8 6h5a3 3 0 0 1 0 6h-2a3 3 0 0 0 0 6h5',card:'M3 6h18v12H3z M3 10h18',star:'m12 3 2.7 5.5 6.1.9-4.4 4.3 1 6.1-5.4-2.9-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z',upload:'M12 16V4 M7 9l5-5 5 5 M4 20h16',receipt:'M6 3h12v18l-3-2-3 2-3-2-3 2z M9 8h6 M9 12h6',gift:'M3 9h18v12H3z M12 9v12 M2 6h20v3H2z M12 6c-5-7-10 0 0 0 M12 6c5-7 10 0 0 0',settings:'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z M19 13a7 7 0 0 0 0-2l2-1-2-4-2 1a7 7 0 0 0-2-1l-.3-2h-5L9 6a7 7 0 0 0-2 1L5 6l-2 4 2 1a7 7 0 0 0 0 2l-2 1 2 4 2-1a7 7 0 0 0 2 1l.7 2h5L15 18a7 7 0 0 0 2-1l2 1 2-4z'
+};
+function AdminNavIcon({name}:{name:string}){return <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" className="h-[19px] w-[19px] shrink-0"><path d={ADMIN_ICON_PATHS[name]||ADMIN_ICON_PATHS.chart}/></svg>}
+
 const routes: RouteDef[] = [
   { path: '/admin', render: () => <Dashboard /> }, { path: '/admin/students', render: () => <Students /> }, { path: '/admin/chat', render: () => <AdminChat /> }, { path: '/admin/homework', render: () => <HomeworkHub /> }, { path: '/admin/courses', render: () => <CoursesHub /> },
   { path: '/admin/grammar', render: () => <AdminCrud res={R.grammar!} /> }, { path: '/admin/vocabulary', render: () => <AdminCrud res={R.vocabulary!} /> }, { path: '/admin/language', render: () => <LanguageHub /> },
@@ -171,7 +176,7 @@ const routes: RouteDef[] = [
 ];
 
 export default function AdminApp() {
-  const path = usePath(); const { signOut } = useAuth();
+  const path = usePath(); const { signOut, me } = useAuth();
   const groups = [
     { title: 'Overview', items: NAVA.slice(0, 3) },
     { title: 'Learning content', items: NAVA.slice(3, 13) },
@@ -179,7 +184,17 @@ export default function AdminApp() {
     { title: 'Reports & system', items: NAVA.slice(16) },
   ];
   const active = NAVA.find((n) => (n.to === '/admin' ? path === '/admin' : path.startsWith(n.to)));
-  return <div className="hy-app hy-premium-refresh min-h-screen bg-[#f4f7fc] text-ink"><header className="hy-topbar sticky top-0 z-30 flex items-center justify-between gap-3 px-3 py-3 sm:px-6"><div className="flex min-w-0 items-center gap-3"><Logo compact/><span className="hidden rounded-full bg-[#edf4ff] px-3 py-1.5 text-xs font-semibold text-royal sm:inline-flex">Admin workspace</span><Badge tone="red">Super Admin</Badge></div><div className="flex shrink-0 items-center gap-2"><LinkButton to="/app" variant="secondary" size="sm">Student view</LinkButton><Button size="sm" variant="ghost" onClick={() => signOut()}>Log out</Button></div></header>
-    <div className="mx-auto flex max-w-[1500px] gap-5 px-3 py-5 sm:px-6 lg:px-8 lg:py-6"><aside aria-label="Admin" className="hy-sidebar sticky top-[82px] hidden h-[calc(100vh-100px)] w-[260px] shrink-0 flex-col overflow-y-auto rounded-[22px] border border-royal/10 bg-white p-3 lg:flex"><div className="mb-3 rounded-2xl bg-[#f0f5ff] p-4"><p className="text-[10px] font-bold uppercase tracking-[.18em] text-slate-400">XUE HANYU · 汉语</p><p className="mt-1 text-sm font-semibold text-royal">Administration</p><p className="mt-1 text-xs text-slate-500">Manage learning platform</p></div>{groups.map((g) => <section key={g.title} className="mb-4"><h2 className="mb-2 px-3 text-[10px] font-bold uppercase tracking-[.15em] text-slate-400">{g.title}</h2>{g.items.map((n) => <Link key={n.to} to={n.to} aria-current={active?.to===n.to?'page':undefined} className={cn('mb-1 flex items-center gap-3 rounded-xl px-3 py-2.5 text-[13px] font-medium transition-all', (n.to === '/admin' ? path === '/admin' : path.startsWith(n.to)) ? 'bg-royal text-white shadow-lg shadow-royal/15' : 'text-slate-600 hover:bg-[#edf3fb] hover:text-royal')}><span className="grid h-6 w-6 shrink-0 place-items-center rounded-lg bg-black/5 text-sm">{n.icon}</span>{n.label}</Link>)}</section>)}</aside>
-      <main className="hy-main min-w-0 flex-1"><div className="mb-4 flex items-center justify-between rounded-2xl border border-royal/10 bg-white px-4 py-3 shadow-sm"><div><p className="text-[10px] font-bold uppercase tracking-[.16em] text-slate-400">Admin panel</p><p className="text-sm font-semibold text-royal">{active?.label ?? 'Administration'}</p></div><div className="lg:hidden"><Select aria-label="Admin section" value={active?.to ?? '/admin'} onChange={(e) => { history.pushState(null, '', e.target.value); window.dispatchEvent(new Event('hy:nav')); }}>{NAVA.map((n) => <option key={n.to} value={n.to}>{n.label}</option>)}</Select></div></div><Switch routes={routes} fallback={<Empty>Not found</Empty>} /></main></div></div>;
+  return <div className="hy-app hy-premium-refresh hy-reference-app hy-reference-admin min-h-screen text-ink">
+    <header className="hy-topbar hy-reference-topbar sticky top-0 z-30 flex items-center justify-between gap-3 px-3 py-2.5 sm:px-5">
+      <div className="flex min-w-0 items-center gap-3"><Logo compact/><span className="hidden rounded-full bg-[#edf4ff] px-3 py-1.5 text-xs font-semibold text-royal sm:inline-flex">Admin workspace</span><Badge tone="red">Super Admin</Badge></div>
+      <div className="flex shrink-0 items-center gap-2"><LangSwitch/><Link to="/app" variant="secondary" className="rounded-full border border-[#e2eaf5] bg-white px-3 py-2 text-xs font-semibold text-royal">Student view</Link><span className="hidden text-right sm:block"><b className="block max-w-[150px] truncate text-xs text-[#172d50]">{me?.profile.display_name}</b><small className="text-[10px] text-[#73839b]">Administrator</small></span><Button size="sm" variant="ghost" onClick={() => signOut()}>Log out</Button></div>
+    </header>
+    <div className="hy-reference-layout mx-auto flex max-w-[1600px] gap-4 px-3 pb-8 pt-3 sm:px-4 lg:gap-5 lg:px-5">
+      <aside aria-label="Admin" className="hy-sidebar hy-reference-sidebar sticky top-[80px] hidden h-[calc(100vh-94px)] w-[250px] shrink-0 flex-col overflow-y-auto rounded-[22px] border border-royal/10 bg-white lg:flex">
+        <div className="hy-reference-sidebar-brand px-4 py-4"><Logo/><p className="mt-2 text-[10px] font-bold uppercase tracking-[.15em] text-slate-400">Administration</p></div>
+        {groups.map((g) => <section key={g.title} className="mb-3 px-2.5 pt-2"><h2 className="mb-1.5 px-3 text-[9px] font-bold uppercase tracking-[.15em] text-slate-400">{g.title}</h2>{g.items.map((n) => <Link key={n.to} to={n.to} aria-current={active?.to===n.to?'page':undefined} className={cn('hy-nav-item mb-1 flex items-center gap-3 rounded-xl px-3 py-2.5 text-[13px] font-medium transition-all', (n.to === '/admin' ? path === '/admin' : path.startsWith(n.to)) ? 'bg-royal text-white shadow-lg shadow-royal/15' : 'text-slate-600 hover:bg-[#edf3fb] hover:text-royal')}><AdminNavIcon name={n.icon}/>{n.label}</Link>)}</section>)}
+      </aside>
+      <main className="hy-main hy-reference-content min-w-0 flex-1"><div className="hy-reference-admin-heading mb-4 flex items-center justify-between rounded-2xl border border-royal/10 bg-white px-4 py-3 shadow-sm"><div><p className="text-[10px] font-bold uppercase tracking-[.16em] text-slate-400">Admin panel</p><p className="text-sm font-semibold text-royal">{active?.label ?? 'Administration'}</p></div><div className="lg:hidden"><Select aria-label="Admin section" value={active?.to ?? '/admin'} onChange={(e) => { history.pushState(null, '', e.target.value); window.dispatchEvent(new Event('hy:nav')); }}>{NAVA.map((n) => <option key={n.to} value={n.to}>{n.label}</option>)}</Select></div></div><Switch routes={routes} fallback={<Empty>Not found</Empty>} /></main>
+    </div>
+  </div>;
 }
