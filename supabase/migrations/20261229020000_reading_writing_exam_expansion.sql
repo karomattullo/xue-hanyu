@@ -65,7 +65,7 @@ begin
     tg := reading_texts->(lvl-1)->>'tg';
     ru := reading_texts->(lvl-1)->>'ru';
     insert into public.questions(exercise_id,skill,type,level_id,difficulty,pool,prompt,options,max_score,sort_order,status,source)
-    values(ex_read,'reading','single_choice',lid,lvl,'final',
+    values(ex_read,'reading','single_choice',lid,least(5,lvl),'final',
       jsonb_build_object('passage_hanzi',passage,'passage_pinyin',py,'passage_i18n',jsonb_build_object('tg',tg,'ru',ru),'text_i18n',jsonb_build_object('tg','Мақсади асосии матн чист?','ru','Какова главная мысль текста?','zh','短文的主要内容是什么？')),
       jsonb_build_array(jsonb_build_object('id','a','text_i18n',jsonb_build_object('tg','Тавсифи амалҳо ё андешаи асосии матн','ru','Описание действий или основной мысли текста','zh','描述文中的主要活动或观点')),jsonb_build_object('id','b','text_i18n',jsonb_build_object('tg','Тарҷумаи калимаҳои ҷудогона','ru','Перевод отдельных слов','zh','单个词语的翻译')),jsonb_build_object('id','c','text_i18n',jsonb_build_object('tg','Рӯйхати рақамҳо','ru','Список чисел','zh','数字列表'))),
       1,1,'published','admin_authored') returning id into qid;
