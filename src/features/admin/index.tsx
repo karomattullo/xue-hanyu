@@ -145,6 +145,10 @@ function LanguageHub() {
   const [tab, setTab] = useState('dictionary');
   return <div><Tabs value={tab} onChange={setTab} tabs={[{ id: 'dictionary', label: 'Dictionary' }, { id: 'characters', label: 'Characters' }]} /><AdminCrud key={tab} res={R[tab]!} /></div>;
 }
+function LibraryHub() {
+  const [tab, setTab] = useState('library');
+  return <div><Tabs value={tab} onChange={setTab} tabs={[{ id: 'library', label: 'Library items & PDF' }, { id: 'libraryTexts', label: 'Reading texts' }]} /><AdminCrud key={tab} res={R[tab]!} /></div>;
+}
 function MediaHub() {
   const [tab, setTab] = useState('culture');
   return <div><Tabs value={tab} onChange={setTab} tabs={[{ id: 'culture', label: 'Culture articles' }, { id: 'cultureBodies', label: 'Culture text' }]} /><AdminCrud key={tab} res={R[tab]!} /></div>;
@@ -160,7 +164,7 @@ const NAVA: { to: string; label: string; icon: string }[] = [
 const routes: RouteDef[] = [
   { path: '/admin', render: () => <Dashboard /> }, { path: '/admin/students', render: () => <Students /> }, { path: '/admin/chat', render: () => <AdminChat /> }, { path: '/admin/homework', render: () => <HomeworkHub /> }, { path: '/admin/courses', render: () => <CoursesHub /> },
   { path: '/admin/grammar', render: () => <AdminCrud res={R.grammar!} /> }, { path: '/admin/vocabulary', render: () => <AdminCrud res={R.vocabulary!} /> }, { path: '/admin/language', render: () => <LanguageHub /> },
-  { path: '/admin/videos', render: () => <AdminCrud res={R.videos!} /> }, { path: '/admin/media', render: () => <MediaHub /> }, { path: '/admin/exams', render: () => <ExamsHub /> },
+  { path: '/admin/videos', render: () => <AdminCrud res={R.videos!} /> }, { path: '/admin/library', render: () => <LibraryHub /> }, { path: '/admin/media', render: () => <MediaHub /> }, { path: '/admin/exams', render: () => <ExamsHub /> },
   { path: '/admin/presentations', render: () => <PresentationsAdmin /> }, { path: '/admin/paths', render: () => <Paths /> },
   { path: '/admin/payments', render: () => <Payments /> }, { path: '/admin/subscriptions', render: () => <Subscriptions /> }, { path: '/admin/moderation', render: () => <Moderation /> },
   { path: '/admin/analytics', render: () => <Analytics /> }, { path: '/admin/import', render: () => <ImportAdmin /> }, { path: '/admin/audit', render: () => <Audit /> }, { path: '/admin/rewards', render: () => <AdminRewards /> }, { path: '/admin/settings', render: () => <SettingsHub /> },
