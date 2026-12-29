@@ -11,6 +11,7 @@ import { PresentationPage } from './presentations';
 import { ExercisePage, SkillPage } from './skills';
 import { PlacementRedirect } from './placement';
 import { BadgeShopPage } from './badges';
+import { LibraryPage, LibraryReader } from './library';
 import { sb, unwrap } from '../lib/supabase';
 import { useQuery } from '../lib/query';
 import { ProPracticePage } from './personal';
@@ -54,6 +55,8 @@ export const studentRoutes: RouteDef[] = [
   { path: '/app/mistakes', render: () => <MistakeNotebook /> },
   { path: '/app/daily-challenge', render: () => <DailyChallengePage /> },
   { path: '/app/dictionary', render: () => <DictionaryPage /> },
+  { path: '/app/library', render: () => <LibraryPage /> },
+  { path: '/app/library/:id', render: () => <LibraryReader /> },
   { path: '/app/characters', render: () => <CharactersPage /> },
   { path: '/app/videos', render: () => <VideosPage /> },
   { path: '/app/rewards', render: () => <RewardsShopPage /> },
