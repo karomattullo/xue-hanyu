@@ -9,11 +9,12 @@ import { Badge, Button, TelegramLink, cn } from '../components/ui';
 import { useStudyTimer } from '../lib/study-timer';
 
 export const Logo = ({ light, compact }: { light?: boolean; compact?: boolean }) => (
-  <Link to="/" className="flex items-center gap-2.5 font-semibold" aria-label="Xue Hanyu 学汉语">
-    <img src="/xue-hanyu-mark.svg" alt="" className="h-10 w-10 shrink-0 rounded-[13px] shadow-[0_5px_14px_rgba(16,35,68,.18)]" />
+  <Link to="/" className="hy-brand-lockup flex items-center gap-2.5 font-semibold" aria-label="Xue Hanyu 学汉语">
+    <img src="/xue-hanyu-mark.svg" alt="" className="h-11 w-11 shrink-0 rounded-[13px]" />
     <span className={cn('min-w-0 leading-tight tracking-tight', compact && 'hidden sm:inline', light ? 'text-white' : 'text-[#14294b]')}>
-      <span className="block text-[15px] font-semibold lowercase tracking-[.04em]">xue hanyu</span>
-      <span className={cn('mt-0.5 block text-[9px] font-medium uppercase tracking-[.28em]', light ? 'text-white/70' : 'text-[#1769ff]')}>Learn Chinese · 学汉语</span>
+      <span className="block text-[16px] font-extrabold tracking-tight">学汉语</span>
+      <span className="mt-0.5 block text-[12px] font-semibold">Xue Hanyu</span>
+      <span className={cn('mt-0.5 block text-[9px] font-medium', light ? 'text-white/70' : 'text-[#647895]')}>HanYu Academy</span>
     </span>
   </Link>
 );
@@ -28,21 +29,33 @@ export function LangSwitch({ light }: { light?: boolean }) {
 type NavItem = { to: string; key: string; icon: string };
 const NAV_GROUPS: { title: string; items: NavItem[] }[] = [
  {title:'nav.group.navigation',items:[
-  {to:'/app/library',key:'nav.library',icon:'library'},
-  {to:'/app',key:'nav.dashboard',icon:'grid'},
+  {to:'/app',key:'nav.home',icon:'grid'},
+  {to:'/app/courses',key:'nav.courses',icon:'book'},
+  {to:'/app/grammar',key:'nav.grammar',icon:'braces'},
   {to:'/app/videos',key:'nav.videos',icon:'play'},
-  {to:'/app/vocabulary',key:'nav.vocabulary',icon:'languages'},
-
+  {to:'/app/dictionary',key:'nav.dictionary',icon:'search'},
+  {to:'/app/reading',key:'nav.reading',icon:'book-open'},
+  {to:'/app/writing',key:'nav.writing',icon:'pen'},
+  {to:'/app/characters',key:'nav.characters',icon:'character'},
+  {to:'/app/library',key:'nav.library',icon:'library'},
+  {to:'/app/exams',key:'nav.exams',icon:'clipboard'},
+  {to:'/app/goals',key:'nav.goals',icon:'target'},
+  {to:'/app/leaderboard',key:'nav.leaderboard',icon:'trophy'},
+  {to:'/app/calendar',key:'nav.calendar',icon:'calendar'},
+  {to:'/app/profile',key:'nav.profile',icon:'user'}
+ ]},
+ {title:'nav.group.practice',items:[
   {to:'/app/listening',key:'nav.listening',icon:'headphones'},
-  {to:'/app/profile',key:'nav.profile',icon:'user'},
-  {to:'/app/leaderboard',key:'nav.leaderboard',icon:'trophy'}
+  {to:'/app/mistakes',key:'nav.mistakes',icon:'check'},
+  {to:'/app/daily-challenge',key:'nav.dailyChallenge',icon:'sparkles'},
+  {to:'/app/culture',key:'nav.culture',icon:'landmark'}
  ]},
  {title:'nav.group.rewards',items:[
-  {to:'/app/badges',key:'nav.badgeShop',icon:'award'}
+  {to:'/app/badges',key:'nav.badgeShop',icon:'award'},
+  {to:'/app/rewards',key:'nav.rewards',icon:'sparkles'}
  ]},
  {title:'nav.group.pro',items:[
-  {to:'/app/pro-practice',key:'nav.proPractice',icon:'clipboard'},
-  {to:'/app/calendar',key:'nav.calendar',icon:'calendar'}
+  {to:'/app/pro-practice',key:'nav.proPractice',icon:'clipboard'}
  ]}
 ];
 const NAV = NAV_GROUPS.flatMap((g) => g.items);
@@ -66,24 +79,34 @@ export function StudentShell({ children }: { children: ReactNode }) {
  const t=useT(); const path=usePath(); const {me,isAdmin,isPremium,signOut}=useAuth(); const [more,setMore]=useState(false); useStudyTimer();
  const unread=useQuery([me?.profile.id],async()=>{const r=await sb.from('notifications').select('id',{count:'exact',head:true}).is('read_at',null);return r.count??0;});
  const active=(to:string)=>to==='/app'?path==='/app':path.startsWith(to);
- const item=(n:NavItem,mobile=false)=><Link key={n.to} to={n.to} onClick={()=>mobile&&setMore(false)} aria-current={active(n.to)?'page':undefined} className={cn('group flex items-center gap-3 rounded-xl font-medium transition-all',mobile?'min-h-[74px] flex-col justify-center gap-1 px-2 py-2 text-center text-[11px]':'mb-1 px-3 py-2.5 text-[13px]',active(n.to)?'bg-royal text-white shadow-lg shadow-royal/15':'text-slate-600 hover:bg-[#edf3fb] hover:text-royal')}><NavIcon name={n.icon}/>{mobile?<span className="max-w-full break-words text-[10px] leading-tight">{t(n.key)}</span>:<span className="truncate">{t(n.key)}</span>}</Link>;
- return <div className="hy-app hy-premium-refresh min-h-screen text-ink">
-  <header className="hy-topbar sticky top-0 z-30 flex items-center justify-between gap-3 px-3 py-3 sm:px-6"><div className="flex min-w-0 items-center gap-3"><Logo compact/><span className="hidden text-xs font-medium tracking-wide text-slate-400 sm:block">{t('nav.group.workspace')}</span></div>
-   <div className="flex min-w-0 items-center gap-1.5 sm:gap-2">{isPremium?<Badge tone="green">Premium</Badge>:<Link to="/app/premium" className="hidden rounded-full bg-cred px-3 py-2 text-xs font-semibold text-white sm:block">{t('common.getpremium')}</Link>}
-   <Link to="/app/reminders" aria-label={t("nav.notifications")} className="relative grid h-9 w-9 place-items-center rounded-full text-slate-600 hover:bg-mist"><NavIcon name="bell"/>{!!unread.data&&<span className="absolute right-0 top-0 grid h-4 min-w-4 place-items-center rounded-full bg-cred px-1 text-[10px] text-white">{unread.data}</span>}</Link><TelegramLink/><span title={t("nav.experiencePoints")} className="inline-flex items-center gap-1 rounded-full border border-[#1769ff]/15 bg-[#edf4ff] px-2.5 py-1.5 text-xs font-bold text-[#1769ff]"><span aria-hidden="true">✦</span><span>{me?.stats?.xp_total ?? 0} XP</span></span><LangSwitch/>
-   {isAdmin&&adminEnabled()&&<Link to="/admin" className="hidden rounded-full bg-mist px-3 py-2 text-xs font-semibold text-royal sm:block">{t('nav.admin')}</Link>}
-   <Button variant="ghost" size="sm" onClick={async()=>{await signOut();navigate('/');}}>{t('nav.logout')}</Button></div></header>
-  <div className="mx-auto flex max-w-[1440px] gap-5 px-3 pb-24 pt-5 sm:px-6 lg:px-8 lg:pb-10 lg:pt-6">
-   <aside className="hy-sidebar sticky top-[82px] hidden h-[calc(100vh-100px)] w-[254px] shrink-0 flex-col overflow-hidden rounded-[22px] border border-royal/10 bg-white lg:flex">
-    <div className="border-b border-royal/8 px-4 py-4"><p className="text-[10px] font-bold uppercase tracking-[.18em] text-slate-400">HAN YU ACADEMY · 汉语</p><p className="mt-1 text-sm font-semibold text-royal">{t('nav.group.workspace')}</p></div>
-    <nav aria-label={t("nav.mainNavigation")} className="min-h-0 flex-1 overflow-y-auto px-3 py-3">{NAV_GROUPS.map(g=><section key={g.title} className="mb-4"><h2 className="mb-2 px-3 text-[10px] font-bold uppercase tracking-[.15em] text-slate-400">{t(g.title)}</h2>{g.items.map(n=>item(n))}</section>)}</nav>
-    <div className="border-t border-royal/8 p-3"><Link to="/app/premium" className="flex items-center gap-3 rounded-xl bg-[#f7f0ed] px-3 py-3 text-sm font-semibold text-[#9f3b31]"><NavIcon name="award"/>{t('nav.premium')}<span className="ml-auto text-xs">49 TJS</span></Link></div>
-   </aside><main className="hy-main min-w-0 flex-1 fade-in">{children}</main>
+ const item=(n:NavItem,mobile=false)=><Link key={n.to} to={n.to} onClick={()=>mobile&&setMore(false)} aria-current={active(n.to)?'page':undefined} className={cn('hy-nav-item group flex items-center gap-3 rounded-xl font-medium transition-all',mobile?'min-h-[66px] flex-col justify-center gap-1 px-1 py-2 text-center text-[11px]':'mb-1 px-3 py-2.5 text-[13px]',active(n.to)?'bg-royal text-white shadow-lg shadow-royal/15':'text-slate-600 hover:bg-[#edf3fb] hover:text-royal')}><NavIcon name={n.icon}/>{mobile?<span className="max-w-full break-words text-[10px] leading-tight">{t(n.key)}</span>:<span className="truncate">{t(n.key)}</span>}</Link>;
+ return <div className="hy-app hy-premium-refresh hy-reference-app min-h-screen text-ink">
+  <header className="hy-topbar hy-reference-topbar sticky top-0 z-30 flex items-center justify-between gap-3 px-3 py-2.5 sm:px-5">
+   <div className="flex min-w-0 items-center gap-3"><Logo compact/><span className="hidden text-xs font-medium text-slate-400 xl:block">{t('nav.group.workspace')}</span></div>
+   <div className="flex min-w-0 items-center gap-2">
+    <LangSwitch/>
+    <Link to="/app/reminders" aria-label={t("nav.notifications")} className="relative grid h-10 w-10 place-items-center rounded-full text-slate-600 hover:bg-mist"><NavIcon name="bell"/>{!!unread.data&&<span className="absolute right-0 top-0 grid h-4 min-w-4 place-items-center rounded-full bg-cred px-1 text-[10px] text-white">{unread.data}</span>}</Link>
+    <TelegramLink/>
+    <Link to="/app/profile" className="hy-profile-chip flex min-w-0 items-center gap-2 rounded-full px-2 py-1.5 hover:bg-[#f0f5fd]">
+      <span className="hy-profile-avatar"><NavIcon name="user"/></span>
+      <span className="hidden min-w-0 text-left sm:block"><b className="block max-w-[170px] truncate text-xs text-[#172d50]">{me?.profile.display_name}</b><small className="block text-[10px] font-semibold text-[#c28b23]">{isPremium?'Premium фаъол':'Донишҷӯ'} · {me?.stats?.xp_total??0} XP</small></span>
+    </Link>
+    {isAdmin&&adminEnabled()&&<Link to="/admin" className="hidden rounded-full bg-mist px-3 py-2 text-xs font-semibold text-royal sm:block">{t('nav.admin')}</Link>}
+    <Button variant="ghost" size="sm" onClick={async()=>{await signOut();navigate('/');}}>{t('nav.logout')}</Button>
+   </div>
+  </header>
+  <div className="hy-reference-layout mx-auto flex max-w-[1600px] gap-4 px-3 pb-24 pt-3 sm:px-4 lg:gap-5 lg:px-5 lg:pb-8">
+   <aside className="hy-sidebar hy-reference-sidebar sticky top-[82px] hidden h-[calc(100vh-98px)] w-[246px] shrink-0 flex-col overflow-hidden rounded-[22px] border border-royal/10 bg-white lg:flex">
+    <div className="hy-reference-sidebar-brand px-4 py-4"><Logo/></div>
+    <nav aria-label={t("nav.mainNavigation")} className="min-h-0 flex-1 overflow-y-auto px-2.5 py-2">{NAV_GROUPS.map(g=><section key={g.title} className="mb-3"><h2 className="mb-1.5 px-3 text-[9px] font-bold uppercase tracking-[.15em] text-slate-400">{t(g.title)}</h2>{g.items.map(n=>item(n))}</section>)}</nav>
+    <div className="border-t border-royal/8 p-3"><Link to="/app/premium" className="hy-sidebar-premium flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-semibold"><span>♛</span><span>{t('nav.premium')}<small className="block text-[10px] font-normal">Бештар имкониятҳо</small></span></Link></div>
+   </aside>
+   <main className="hy-main hy-reference-content min-w-0 flex-1 fade-in">{children}</main>
   </div>
-  <nav aria-label={t("nav.mobileTabs")} className="hy-mobile-tabs fixed inset-x-0 bottom-0 z-30 grid grid-cols-6 border-t border-royal/10 bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl lg:hidden">{NAV.filter(n=>TABS.includes(n.to)).map(n=>item(n,true))}<button onClick={()=>setMore(true)} className="flex min-h-[74px] flex-col items-center justify-center gap-1 text-[11px] font-medium text-slate-500"><span className="text-xl">•••</span>{t('nav.more')}</button></nav>
+  <nav aria-label={t("nav.mobileTabs")} className="hy-mobile-tabs fixed inset-x-0 bottom-0 z-30 grid grid-cols-6 border-t border-royal/10 bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl lg:hidden">{NAV.filter(n=>['/app','/app/courses','/app/videos','/app/vocabulary','/app/listening'].includes(n.to)).slice(0,5).map(n=>item(n,true))}<button onClick={()=>setMore(true)} className="flex min-h-[66px] flex-col items-center justify-center gap-1 text-[11px] font-medium text-slate-500"><span className="text-xl">•••</span>{t('nav.more')}</button></nav>
   {more&&<div className="fixed inset-0 z-40 bg-ink/45 backdrop-blur-sm lg:hidden" onClick={()=>setMore(false)}><div className="hy-mobile-sheet absolute inset-x-0 bottom-0 max-h-[86vh] overflow-y-auto rounded-t-[26px] bg-white p-4" onClick={e=>e.stopPropagation()}>
    <div className="mx-auto mb-4 h-1 w-10 rounded-full bg-slate-200"/><div className="mb-4 flex items-center justify-between"><div><p className="text-xs font-bold uppercase tracking-widest text-slate-400">HanYu Academy 汉语</p><h2 className="text-lg font-semibold text-royal">{t('nav.group.all')}</h2></div><button onClick={()=>setMore(false)} className="rounded-full bg-mist px-3 py-2 text-sm text-royal">{t('common.close')}</button></div>
-   {NAV_GROUPS.map(g=><section key={g.title} className="mb-5"><h3 className="mb-2 text-xs font-bold uppercase tracking-widest text-slate-400">{t(g.title)}</h3><div className="grid grid-cols-3 gap-2">{g.items.map(n=><Link key={n.to} to={n.to} onClick={()=>setMore(false)} className={cn('flex min-h-[88px] flex-col items-center justify-center gap-2 rounded-2xl border p-2 text-center text-xs font-medium',active(n.to)?'border-royal bg-mist text-royal':'border-slate-100 bg-white text-slate-600')}><NavIcon name={n.icon}/>{t(n.key)}</Link>)}</div></section>)}
+   {NAV_GROUPS.map(g=><section key={g.title} className="mb-5"><h3 className="mb-2 text-xs font-bold uppercase tracking-widest text-slate-400">{t(g.title)}</h3><div className="grid grid-cols-3 gap-2">{g.items.map(n=><Link key={n.to} to={n.to} onClick={()=>setMore(false)} className={cn('flex min-h-[82px] flex-col items-center justify-center gap-2 rounded-2xl border p-2 text-center text-xs font-medium',active(n.to)?'border-royal bg-mist text-royal':'border-slate-100 bg-white text-slate-600')}><NavIcon name={n.icon}/>{t(n.key)}</Link>)}</div></section>)}
    {isAdmin&&adminEnabled()&&<Link to="/admin" onClick={()=>setMore(false)} className="mt-2 flex items-center justify-center rounded-xl bg-royal p-3 text-sm font-semibold text-white">{t('nav.admin')}</Link>}
   </div></div>}
  </div>;
