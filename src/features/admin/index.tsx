@@ -147,7 +147,7 @@ function LanguageHub() {
 }
 function LibraryHub() {
   const [tab, setTab] = useState('library');
-  return <div><Tabs value={tab} onChange={setTab} tabs={[{ id: 'library', label: 'Library items & PDF' }, { id: 'libraryTexts', label: 'Reading texts' }]} /><AdminCrud key={tab} res={R[tab]!} /></div>;
+  return <div><Tabs value={tab} onChange={setTab} tabs={[{ id: 'library', label: 'Books & items' }, { id: 'libraryAssets', label: 'PDF files' }, { id: 'libraryTexts', label: 'Reading texts' }]} /><AdminCrud key={tab} res={R[tab]!} /></div>;
 }
 function MediaHub() {
   const [tab, setTab] = useState('culture');
