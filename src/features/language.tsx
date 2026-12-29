@@ -58,7 +58,7 @@ function ReviewSession() {
 }
 
 function Browse() {
-  const lang = useLang(); const tr_ = useLearningText(); const { me } = useAuth(); const levels = useLevels();
+  const lang = useLang(); const t = useT(); const tr_ = useLearningText(); const { me } = useAuth(); const levels = useLevels();
   const [lvl, setLvl] = useState(''); const [text, setText] = useState('');
   const level = lvl || me?.level?.id || '';
   const q = useQuery([level], async () => {
@@ -104,7 +104,7 @@ function Browse() {
 }
 
 function Lists() {
-  const lang = useLang(); const { me } = useAuth(); const [name, setName] = useState(''); const [open, setOpen] = useState<string | null>(null);
+  const lang = useLang(); const t = useT(); const { me } = useAuth(); const [name, setName] = useState(''); const [open, setOpen] = useState<string | null>(null);
   const q = useQuery([open], async () => ({
     lists: await unwrap(sb.from<Row[]>('vocab_lists').select('*').order('created_at')),
     items: open ? await unwrap(sb.from<Row[]>('vocab_list_items').select('vocabulary_id').eq('list_id', open)) : [],
@@ -119,7 +119,7 @@ function Lists() {
 }
 
 function Favorites() {
-  const lang = useLang();
+  const lang = useLang(); const t = useT();
   const q = useQuery(['favs'], async () => {
     const f = await unwrap(sb.from<{ target_id: string }[]>('favorites').select('target_id').eq('target_type', 'vocabulary'));
     return f.length ? unwrap(sb.from<Vocab[]>('vocabulary_items').select('*').in('id', f.map((x) => x.target_id))) : [];
