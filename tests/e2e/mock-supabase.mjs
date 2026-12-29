@@ -64,7 +64,7 @@ export async function createMock(port = 54399) {
   const files = new Map([['presentations/p1/a.pdf', pdf], ['presentations/p2/b.pdf', pdf], ['videos/files/free.mp4', Buffer.from('free')], ['videos/files/premium.mp4', Buffer.from('premium')]]);
 
   const OWN = ['user_settings', 'favorites', 'search_history', 'vocab_lists', 'goals', 'calendar_events', 'video_progress', 'presentation_views', 'writing_submissions', 'user_stats', 'student_level_state', 'student_progress', 'review_schedule', 'payments', 'subscriptions', 'xp_transactions', 'notifications', 'exam_attempts', 'learning_paths', 'user_roles', 'exercise_results', 'mistake_history', 'user_badges', 'certificates', 'learning_profiles'];
-  const CATALOG = ['courses', 'units', 'lessons', 'video_lessons', 'library_items', 'culture_articles', 'presentations', 'exam_blueprints', 'vocabulary_items', 'grammar_points', 'exercises'];
+  const CATALOG = ['courses', 'units', 'lessons', 'video_lessons', 'culture_articles', 'presentations', 'exam_blueprints', 'vocabulary_items', 'grammar_points', 'exercises'];
   const ADMIN_WRITE = [...CATALOG, 'presentation_files', 'plans', 'app_settings', 'hsk_levels'];
   const premium = (u) => u && (T('user_roles').find((r) => r.user_id === u.id)?.role === 'super_admin' || T('subscriptions').some((s) => s.user_id === u.id && s.status === 'active' && new Date(s.ends_at) > new Date()));
   const isAdmin = (u) => u && T('user_roles').find((r) => r.user_id === u.id)?.role === 'super_admin';

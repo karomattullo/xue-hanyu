@@ -31,7 +31,7 @@ const NAV_GROUPS: { title: string; items: NavItem[] }[] = [
   {to:'/app',key:'nav.dashboard',icon:'grid'},
   {to:'/app/videos',key:'nav.videos',icon:'play'},
   {to:'/app/vocabulary',key:'nav.vocabulary',icon:'languages'},
-  {to:'/app/library',key:'nav.library',icon:'book-open'},
+
   {to:'/app/listening',key:'nav.listening',icon:'headphones'},
   {to:'/app/profile',key:'nav.profile',icon:'user'},
   {to:'/app/leaderboard',key:'nav.leaderboard',icon:'trophy'}
@@ -45,7 +45,7 @@ const NAV_GROUPS: { title: string; items: NavItem[] }[] = [
  ]}
 ];
 const NAV = NAV_GROUPS.flatMap((g) => g.items);
-const TABS = ['/app', '/app/videos', '/app/vocabulary', '/app/library', '/app/listening'];
+const TABS = ['/app', '/app/videos', '/app/vocabulary', '/app/listening'];
 const ICONS: Record<string,string> = {
  grid:'M3 3h7v7H3z M14 3h7v7h-7z M14 14h7v7h-7z M3 14h7v7H3z',route:'M6 4a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M18 16a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M8 6h5a3 3 0 0 1 0 6h-2a3 3 0 0 0 0 6h5',
  book:'M4 5.5A2.5 2.5 0 0 1 6.5 3H20v16H6.5A2.5 2.5 0 0 0 4 21z M4 5.5v15 M8 7h8 M8 11h8',languages:'M4 5h12 M10 3v2c0 6-3 10-7 12 M6 10c2 3 5 5 8 6 M16 13l4 8 M14 19h8',
@@ -76,7 +76,7 @@ export function StudentShell({ children }: { children: ReactNode }) {
    <aside className="hy-sidebar sticky top-[82px] hidden h-[calc(100vh-100px)] w-[254px] shrink-0 flex-col overflow-hidden rounded-[22px] border border-royal/10 bg-white lg:flex">
     <div className="border-b border-royal/8 px-4 py-4"><p className="text-[10px] font-bold uppercase tracking-[.18em] text-slate-400">HAN YU ACADEMY · 汉语</p><p className="mt-1 text-sm font-semibold text-royal">{t('nav.group.workspace')}</p></div>
     <nav aria-label={t("nav.mainNavigation")} className="min-h-0 flex-1 overflow-y-auto px-3 py-3">{NAV_GROUPS.map(g=><section key={g.title} className="mb-4"><h2 className="mb-2 px-3 text-[10px] font-bold uppercase tracking-[.15em] text-slate-400">{t(g.title)}</h2>{g.items.map(n=>item(n))}</section>)}</nav>
-    <div className="border-t border-royal/8 p-3"><Link to="/app/premium" className="flex items-center gap-3 rounded-xl bg-[#f7f0ed] px-3 py-3 text-sm font-semibold text-[#9f3b31]"><NavIcon name="award"/>{t('nav.premium')}<span className="ml-auto text-xs">50 TJS</span></Link></div>
+    <div className="border-t border-royal/8 p-3"><Link to="/app/premium" className="flex items-center gap-3 rounded-xl bg-[#f7f0ed] px-3 py-3 text-sm font-semibold text-[#9f3b31]"><NavIcon name="award"/>{t('nav.premium')}<span className="ml-auto text-xs">49 TJS</span></Link></div>
    </aside><main className="hy-main min-w-0 flex-1 fade-in">{children}</main>
   </div>
   <nav aria-label={t("nav.mobileTabs")} className="hy-mobile-tabs fixed inset-x-0 bottom-0 z-30 grid grid-cols-6 border-t border-royal/10 bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl lg:hidden">{NAV.filter(n=>TABS.includes(n.to)).map(n=>item(n,true))}<button onClick={()=>setMore(true)} className="flex min-h-[74px] flex-col items-center justify-center gap-1 text-[11px] font-medium text-slate-500"><span className="text-xl">•••</span>{t('nav.more')}</button></nav>

@@ -5,7 +5,7 @@ import { ExamAttemptPage, ExamsPage } from './exams';
 import { CharactersPage, DictionaryPage, GrammarPage, VocabularyPage } from './language';
 import { CompletedLevels, Courses, DailyChallengePage, LearningPath, LessonPage, MistakeNotebook, Progress } from './learn';
 import { HomeDashboard } from './home';
-import { CulturePage, CultureArticle, LibraryPage, LibraryReader, RewardsShopPage, VideoPage, VideosPage } from './media';
+import { CulturePage, CultureArticle, RewardsShopPage, VideoPage, VideosPage } from './media';
 import { AchievementsPage, AdminChatPage, HomeworkPage, CalendarPage, GoalsPage, LeaderboardPage, PremiumPage, WeeklyPlanPage, ProfilePage, Reminders, SettingsPage, StatsPage } from './personal';
 import { PresentationPage } from './presentations';
 import { ExercisePage, SkillPage } from './skills';
@@ -60,8 +60,6 @@ export const studentRoutes: RouteDef[] = [
   { path: '/app/badges', render: () => <BadgeShopPage /> },
   { path: '/app/pro-practice', render: () => <ProFeature settingKey="pro.extra_practice_tests_enabled" title="Тестҳои иловагии Pro"><ProPracticePage /></ProFeature> },
   { path: '/app/videos/:id', render: () => <VideoPage /> },
-  { path: '/app/library', render: () => <LibraryPage /> },
-  { path: '/app/library/:id', render: () => <LibraryReader /> },
   { path: '/app/culture', render: () => <CulturePage /> },
   { path: '/app/culture/:id', render: () => <CultureArticle /> },
   { path: '/app/goals', render: () => <GoalsPage /> },

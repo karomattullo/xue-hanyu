@@ -146,13 +146,13 @@ function LanguageHub() {
   return <div><Tabs value={tab} onChange={setTab} tabs={[{ id: 'dictionary', label: 'Dictionary' }, { id: 'characters', label: 'Characters' }]} /><AdminCrud key={tab} res={R[tab]!} /></div>;
 }
 function MediaHub() {
-  const [tab, setTab] = useState('library');
-  return <div><Tabs value={tab} onChange={setTab} tabs={[{ id: 'library', label: 'Library items' }, { id: 'libraryTexts', label: 'Library texts' }, { id: 'culture', label: 'Culture articles' }, { id: 'cultureBodies', label: 'Culture text' }]} /><AdminCrud key={tab} res={R[tab]!} /></div>;
+  const [tab, setTab] = useState('culture');
+  return <div><Tabs value={tab} onChange={setTab} tabs={[{ id: 'culture', label: 'Culture articles' }, { id: 'cultureBodies', label: 'Culture text' }]} /><AdminCrud key={tab} res={R[tab]!} /></div>;
 }
 
 const NAVA: { to: string; label: string; icon: string }[] = [
   { to: '/admin', label: 'Dashboard', icon: '📊' }, { to: '/admin/students', label: 'Students', icon: '👥' }, { to: '/admin/chat', label: 'Direct chat', icon: '💬' }, { to: '/admin/homework', label: 'Homework', icon: '📘' }, { to: '/admin/courses', label: 'Courses & HSK', icon: '📚' }, { to: '/admin/grammar', label: 'Grammar', icon: '🧩' },
-  { to: '/admin/vocabulary', label: 'Vocabulary', icon: '🔤' }, { to: '/admin/language', label: 'Dictionary & 汉字', icon: '🔍' }, { to: '/admin/videos', label: 'Video lessons', icon: '🎬' }, { to: '/admin/media', label: 'Library & Culture', icon: '🏛️' },
+  { to: '/admin/vocabulary', label: 'Vocabulary', icon: '🔤' }, { to: '/admin/language', label: 'Dictionary & 汉字', icon: '🔍' }, { to: '/admin/videos', label: 'Video lessons', icon: '🎬' }, { to: '/admin/media', label: 'Culture', icon: '🏛️' },
   { to: '/admin/exams', label: 'Exercises & Exams', icon: '📝' }, { to: '/admin/presentations', label: 'Presentations', icon: '🖼️' }, { to: '/admin/paths', label: 'Learning paths', icon: '🧭' },
   { to: '/admin/payments', label: 'Payments', icon: '💳' }, { to: '/admin/subscriptions', label: 'Subscriptions', icon: '⭐' }, { to: '/admin/moderation', label: 'Community', icon: '💬' }, { to: '/admin/analytics', label: 'Analytics', icon: '📈' },
   { to: '/admin/import', label: 'Content import', icon: '⬆️' }, { to: '/admin/audit', label: 'Audit log', icon: '🧾' }, { to: '/admin/rewards', label: 'Rewards & Pro', icon: '🎁' }, { to: '/admin/settings', label: 'Settings', icon: '⚙️' },

@@ -5,8 +5,9 @@ import path from 'node:path';
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
 import { createMock } from './mock-supabase.mjs';
+import { fileURLToPath } from 'node:url';
 
-const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), '../..'); const dist = path.join(root, 'dist');
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..'); const dist = path.join(root, 'dist');
 if (!fs.existsSync(path.join(dist, 'index.html'))) { console.error('Run `npm run build` first'); process.exit(1); }
 const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.json': 'application/json' };
 const app = http.createServer((req, res) => {
@@ -182,7 +183,7 @@ await test('mobile layout (390px): landing, dashboard tabs, no horizontal overfl
 }, { width: 390, height: 844 });
 await test('every student module route renders without crashing', async (page) => {
   await login(page, 'premium@test.dev', 'PremiumPass-12345');
-  const routes = ['', '/path', '/courses', '/vocabulary', '/grammar', '/listening', '/speaking', '/reading', '/writing', '/exams', '/progress', '/mistakes', '/daily-challenge', '/rewards', '/dictionary', '/characters', '/videos', '/library', '/culture', '/goals', '/calendar', '/pro-practice', '/badges', '/weekly-plan', '/chat', '/homework', '/reminders', '/stats', '/profile', '/community', '/certificates', '/settings', '/completed', '/premium', '/achievements', '/leaderboard'];
+  const routes = ['', '/path', '/courses', '/vocabulary', '/grammar', '/listening', '/speaking', '/reading', '/writing', '/exams', '/progress', '/mistakes', '/daily-challenge', '/rewards', '/dictionary', '/characters', '/videos', '/culture', '/goals', '/calendar', '/pro-practice', '/badges', '/weekly-plan', '/chat', '/homework', '/reminders', '/stats', '/profile', '/community', '/certificates', '/settings', '/completed', '/premium', '/achievements', '/leaderboard'];
   for (const r of routes) { await page.goto(BASE + '/app' + r); await page.locator('h1').first().waitFor({ timeout: 8000 }); assert.equal(await page.getByText('Page not found').count(), 0, r); assert.equal(await page.getByText('Something went wrong').count(), 0, r); }
 });
 await test('every admin module route renders without crashing', async (page) => {

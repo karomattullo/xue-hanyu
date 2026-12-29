@@ -60,7 +60,7 @@ export function HomeDashboard() {
       </section>
     </> : <Card className="border-dashed"><h2 className="font-semibold text-royal" >{t('homeDash.howStart')}</h2><ol className="mt-3 list-inside list-decimal space-y-2 text-sm text-slate-600"><li>{t('homeDash.step1')}</li><li>{t('homeDash.step2')}</li><li>{t('homeDash.step3')}</li><li>{t('homeDash.step4')}</li></ol></Card>}
     <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-      {[['/app/vocabulary',t('homeDash.vocabulary'),'字'],['/app/library',t('homeDash.library'),'书'],['/app/listening',t('homeDash.listening'),'听'],['/app/leaderboard',t('homeDash.ranking'),'🏆']].map(([to,label,icon])=><Link key={to} to={to} className="flex items-center gap-3 rounded-2xl border border-slate-200 bg-white p-4 hover:border-[#1769ff]/40"><span className="hanzi text-2xl text-royal">{icon}</span><b className="text-sm text-royal">{label}</b></Link>)}
+      {[['/app/vocabulary',t('homeDash.vocabulary'),'字'],['/app/listening',t('homeDash.listening'),'听'],['/app/leaderboard',t('homeDash.ranking'),'🏆']].map(([to,label,icon])=><Link key={to} to={to} className="flex items-center gap-3 rounded-2xl border border-slate-200 bg-white p-4 hover:border-[#1769ff]/40"><span className="hanzi text-2xl text-royal">{icon}</span><b className="text-sm text-royal">{label}</b></Link>)}
     </div>
     <div className="flex flex-wrap gap-2"><LinkButton to="/app/profile" variant="secondary" >{t('homeDash.profile')}</LinkButton><LinkButton to="/app/leaderboard" variant="secondary">Рейтинг</LinkButton></div>
   </div>;
