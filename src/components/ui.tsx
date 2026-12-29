@@ -6,16 +6,18 @@ import { useToasts } from '../lib/query';
 
 const cx = (...a: (string | false | null | undefined)[]) => a.filter(Boolean).join(' ');
 
-export function Button({ variant = 'primary', size = 'md', className, ...p }: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: 'primary' | 'secondary' | 'ghost' | 'danger' | 'red'; size?: 'sm' | 'md' | 'lg' }) {
+export function Button({ variant = 'primary', size = 'md', className, children, ...p }: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: 'primary' | 'secondary' | 'ghost' | 'danger' | 'red'; size?: 'sm' | 'md' | 'lg' }) {
+  const lang = useLang();
   const v = { primary: 'bg-royal text-white hover:bg-royal-700', secondary: 'bg-mist text-royal hover:bg-[#dbe7f6]', ghost: 'text-royal hover:bg-mist',
     danger: 'bg-white text-cred ring-1 ring-cred/40 hover:bg-cred/5', red: 'bg-cred text-white hover:bg-[#a82020]' }[variant];
   const s = { sm: 'px-3 py-1.5 text-sm', md: 'px-4 py-2.5 text-[15px]', lg: 'px-6 py-3.5 text-base' }[size];
-  return <button {...p} className={cx('inline-flex items-center justify-center gap-2 rounded-full font-medium transition active:scale-[.98] disabled:opacity-50 disabled:pointer-events-none', v, s, className)} />;
+  return <button {...p} className={cx('inline-flex items-center justify-center gap-2 rounded-full font-medium transition active:scale-[.98] disabled:opacity-50 disabled:pointer-events-none', v, s, className)}>{typeof children === 'string' ? adminText(children, lang) : children}</button>;
 }
 export function LinkButton({ to, variant = 'primary', size = 'md', children, className }: { to: string; variant?: 'primary' | 'secondary' | 'ghost' | 'red'; size?: 'sm' | 'md' | 'lg'; children: ReactNode; className?: string }) {
+  const lang = useLang();
   const v = { primary: 'bg-royal text-white hover:bg-royal-700', secondary: 'bg-mist text-royal hover:bg-[#dbe7f6]', ghost: 'text-royal hover:bg-mist', red: 'bg-cred text-white hover:bg-[#a82020]' }[variant];
   const s = { sm: 'px-3 py-1.5 text-sm', md: 'px-4 py-2.5 text-[15px]', lg: 'px-6 py-3.5 text-base' }[size];
-  return <Link to={to} className={cx('inline-flex items-center justify-center gap-2 rounded-full font-medium transition', v, s, className)}>{children}</Link>;
+  return <Link to={to} className={cx('inline-flex items-center justify-center gap-2 rounded-full font-medium transition', v, s, className)}>{typeof children === 'string' ? adminText(children, lang) : children}</Link>;
 }
 export const Card = ({ children, className, onClick, ...rest }: { children: ReactNode; className?: string; onClick?: () => void; 'data-testid'?: string }) =>
   <div {...rest} onClick={onClick} className={cx('rounded-[1.25rem] bg-white p-5 shadow-[0_1px_2px_rgba(18,59,114,.06),0_8px_24px_-12px_rgba(18,59,114,.18)] ring-1 ring-royal/5', className)}>{children}</div>;
@@ -30,12 +32,14 @@ export const Select = (p: SelectHTMLAttributes<HTMLSelectElement>) => <select {.
 
 export const Spinner = () => <div role="status" aria-label="loading" className="mx-auto my-8 h-7 w-7 animate-spin rounded-full border-2 border-royal/20 border-t-royal" />;
 export function Loading() { const t = useT(); return <div className="py-10 text-center text-slate-500"><Spinner />{t('common.loading')}</div>; }
-export function Empty({ children }: { children?: ReactNode }) { const t = useT(); return <div className="rounded-2xl bg-mist/60 p-8 text-center text-slate-600">{children ?? t('common.empty')}</div>; }
+export function Empty({ children }: { children?: ReactNode }) { const t = useT(); const lang = useLang(); return <div className="rounded-2xl bg-mist/60 p-8 text-center text-slate-600">{typeof children === 'string' ? adminText(children, lang) : children ?? t('common.empty')}</div>; }
 export const ErrorBox = ({ message }: { message: string }) => <div role="alert" className="rounded-xl bg-cred/5 p-3 text-sm text-cred ring-1 ring-cred/20">{message}</div>;
 export const NotConfigured = ({ what }: { what: string }) =>
   <div className="rounded-2xl border border-dashed border-royal/30 bg-mist/50 p-5 text-sm text-slate-700"><b className="text-royal">Not configured:</b> {what}. The feature stays disabled until the administrator sets it up (see README).</div>;
-export const Badge = ({ children, tone = 'blue' }: { children: ReactNode; tone?: 'blue' | 'red' | 'gray' | 'green' }) =>
-  <span className={cx('inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold', { blue: 'bg-mist text-royal', red: 'bg-cred/10 text-cred', gray: 'bg-slate-100 text-slate-600', green: 'bg-emerald-50 text-emerald-700' }[tone])}>{children}</span>;
+export const Badge = ({ children, tone = 'blue' }: { children: ReactNode; tone?: 'blue' | 'red' | 'gray' | 'green' }) => {
+  const lang = useLang();
+  return <span className={cx('inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold', { blue: 'bg-mist text-royal', red: 'bg-cred/10 text-cred', gray: 'bg-slate-100 text-slate-600', green: 'bg-emerald-50 text-emerald-700' }[tone])}>{typeof children === 'string' ? adminText(children, lang) : children}</span>;
+};
 export const DemoBadge = () => <Badge tone="red">DEMO</Badge>;
 export const ProgressBar = ({ value }: { value: number }) =>
   <div className="h-2 w-full overflow-hidden rounded-full bg-mist" role="progressbar" aria-valuenow={Math.round(value)} aria-valuemin={0} aria-valuemax={100}><div className="h-full rounded-full bg-royal transition-all" style={{ width: `${Math.max(0, Math.min(100, value))}%` }} /></div>;
