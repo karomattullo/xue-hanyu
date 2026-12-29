@@ -1031,3 +1031,18 @@ body{background:var(--xh-canvas);color:var(--xh-ink)}
  .hy-mobile-tabs{grid-template-columns:repeat(6,minmax(0,1fr));padding-inline:4px}
  .hy-mobile-tabs a{min-height:62px!important}.hy-mobile-tabs a svg{width:18px;height:18px}
 }
+
+
+.hy-reference-admin aside.hy-reference-sidebar{padding:0!important}
+.hy-reference-admin aside.hy-reference-sidebar>section{margin:0!important;padding:8px 10px 2px!important}
+.hy-reference-admin aside.hy-reference-sidebar>section h2{margin:0 0 5px!important;padding:0 12px!important}
+.hy-reference-admin aside.hy-reference-sidebar a{min-height:40px;border-radius:11px!important;padding:8px 11px!important;font-size:12px!important}
+.hy-reference-admin aside.hy-reference-sidebar a[aria-current=page]{color:#0759d7!important;background:#e7f0ff!important;box-shadow:inset 3px 0 #1769ff!important}
+.hy-reference-admin aside.hy-reference-sidebar a[aria-current=page] svg{color:#1769ff}
+.hy-reference-admin .hy-reference-admin-heading{border-color:#e5ecf5;border-radius:16px}
+.hy-reference-admin .hy-main>div:not(.hy-reference-admin-heading) .rounded-xl{border-radius:13px}
+.hy-reference-admin .hy-main :is(button,[role=button]){border-radius:11px}
+.hy-reference-admin .hy-main table{overflow:hidden;border-radius:14px}
+.hy-reference-admin .hy-main table th{background:#f2f6fc;color:#62748e;font-size:11px}
+.hy-reference-admin .hy-main table td{color:#344967;font-size:12px}
+@media(max-width:900px){.hy-reference-admin .hy-reference-layout{padding-bottom:20px!important}}
