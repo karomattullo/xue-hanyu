@@ -73,9 +73,22 @@ jobs:
               const htmlResponse = await fetch(`${base}/?deploy-check=${Date.now()}-${attempt}`, { cache: 'no-store' });
               if (!htmlResponse.ok) throw new Error(`TEST homepage returned HTTP ${htmlResponse.status}`);
               const html = await htmlResponse.text();
-              const scripts = [...html.matchAll(/<script[^>]+type=[\"']module[\"'][^>]+src=[\"']([^\"']+)[\"']/gi)].map((m) => m[1]);
-              if (!scripts.length) throw new Error('No module script URL found in deployed index.html');
-              for (const asset of scripts) {
+              const scripts = [...html.matchAll(/<script[^>]+type=["']module["'][^>]+src=["']([^"']+)["']/gi)].map((m) => m[1]);
+          const styles = [...html.matchAll(/<link[^>]+rel=["']stylesheet["'][^>]+href=["']([^"']+)["']/gi)].map((m) => m[1]);
+          if (!scripts.length) throw new Error('No module script URL found in deployed index.html');
+          if (!styles.length) throw new Error('No stylesheet URL found in deployed index.html');
+          for (const asset of styles) {
+            const url = new URL(asset, base);
+            const response = await fetch(url, { cache: 'no-store', headers: { 'cache-control': 'no-cache' } });
+            const type = response.headers.get('content-type') || '';
+            const body = await response.text();
+            if (!response.ok) throw new Error(`Stylesheet ${url.pathname} returned HTTP ${response.status}`);
+            if (!/text\\/css/i.test(type) || !body.includes('--xh-design-v3:1') || !body.includes('.hy-app')) {
+              throw new Error(`Stylesheet ${url.pathname} failed CSS delivery/design verification: ${type}`);
+            }
+            console.log(`OK ${url.pathname} — ${type}; Xue Hanyu Premium CSS verified`);
+          }
+          for (const asset of scripts) {
                 const url = new URL(asset, base);
                 const response = await fetch(url, { cache: 'no-store', headers: { 'cache-control': 'no-cache' } });
                 const type = response.headers.get('content-type') || '';
@@ -86,7 +99,7 @@ jobs:
                 }
                 console.log(`OK ${url.pathname} — ${type}`);
               }
-              console.log('TEST deployment JavaScript smoke-test: OK');
+              console.log('TEST deployment JavaScript + CSS smoke-test: OK');
               process.exit(0);
             } catch (error) {
               lastError = error instanceof Error ? error.message : String(error);
