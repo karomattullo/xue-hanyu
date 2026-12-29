@@ -28,6 +28,7 @@ export function LangSwitch({ light }: { light?: boolean }) {
 type NavItem = { to: string; key: string; icon: string };
 const NAV_GROUPS: { title: string; items: NavItem[] }[] = [
  {title:'nav.group.navigation',items:[
+  {to:'/app/library',key:'nav.library',icon:'library'},
   {to:'/app',key:'nav.dashboard',icon:'grid'},
   {to:'/app/videos',key:'nav.videos',icon:'play'},
   {to:'/app/vocabulary',key:'nav.vocabulary',icon:'languages'},
