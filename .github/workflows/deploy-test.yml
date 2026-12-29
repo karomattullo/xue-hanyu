@@ -83,7 +83,7 @@ jobs:
             const type = response.headers.get('content-type') || '';
             const body = await response.text();
             if (!response.ok) throw new Error(`Stylesheet ${url.pathname} returned HTTP ${response.status}`);
-            if (!/text\\/css/i.test(type) || !body.includes('--xh-design-v3:1') || !body.includes('.hy-app')) {
+            if (!type.toLowerCase().includes('text/css') || !body.includes('--xh-design-v3:1') || !body.includes('.hy-app')) {
               throw new Error(`Stylesheet ${url.pathname} failed CSS delivery/design verification: ${type}`);
             }
             console.log(`OK ${url.pathname} — ${type}; Xue Hanyu Premium CSS verified`);
