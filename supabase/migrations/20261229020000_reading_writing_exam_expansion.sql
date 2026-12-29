@@ -79,7 +79,7 @@ begin
     insert into public.question_keys(question_id,correct,explanation_i18n) values(qid,jsonb_build_object('answer','b'),jsonb_build_object('tg','Хулоса бояд аз маълумоти худи матн барояд.','ru','Вывод должен опираться на информацию текста.','zh','结论应以短文信息为依据。'));
 
     insert into public.questions(exercise_id,skill,type,level_id,difficulty,pool,prompt,options,max_score,sort_order,status,source)
-    values(ex_write,'writing','free_writing',lid,lvl,'final',
+    values(ex_write,'writing','free_writing',lid,least(5,lvl),'final',
       jsonb_build_object('text_i18n',jsonb_build_object('tg','Дар бораи реҷаи ҳаррӯза ё мавзӯи сатҳи худ 3–8 ҷумла ба забони чинӣ нависед.','ru','Напишите 3–8 предложений по-китайски о распорядке дня или теме своего уровня.','zh','请用中文围绕日常生活或本级主题写3至8句话。'),'requirements_i18n',jsonb_build_object('tg','Тартиби ҷумла, грамматика ва мувофиқати луғатро риоя кунед.','ru','Соблюдайте порядок слов, грамматику и уместность лексики.','zh','注意语序、语法和词汇使用。')),
       null,5,1,'published','admin_authored') returning id into qid;
     insert into public.question_keys(question_id,correct,rubric,explanation_i18n)
@@ -87,7 +87,7 @@ begin
       jsonb_build_object('tg','Ҷавобро аз рӯйи иҷрои супориш, грамматика, луғат ва пайдарҳамӣ санҷед.','ru','Оценивайте выполнение задания, грамматику, лексику и связность.','zh','从任务完成度、语法、词汇和连贯性评分。'));
 
     insert into public.questions(exercise_id,skill,type,level_id,difficulty,pool,prompt,options,max_score,sort_order,status,source)
-    values(ex_listen,'listening','single_choice',lid,lvl,'final',
+    values(ex_listen,'listening','single_choice',lid,least(5,lvl),'final',
       jsonb_build_object('admin_script_hanzi',listen_scripts->(lvl-1)->>'zh','admin_script_pinyin',listen_scripts->(lvl-1)->>'py','audio_path',null,'text_i18n',jsonb_build_object('tg','Пас аз шунидани аудио ба савол ҷавоб диҳед. Ин мавод то замима шудани аудио нашр намешавад.','ru','После прослушивания аудио ответьте на вопрос. Материал не публикуется до добавления аудио.','zh','听完音频后回答问题。添加音频前不发布。')),
       jsonb_build_array(jsonb_build_object('id','a','text_i18n',jsonb_build_object('tg','Ҷавоби A','ru','Ответ A','zh','选项A')),jsonb_build_object('id','b','text_i18n',jsonb_build_object('tg','Ҷавоби B','ru','Ответ B','zh','选项B'))),
       1,1,'draft','admin_authored') returning id into qid;
