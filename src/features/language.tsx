@@ -129,9 +129,9 @@ export function VocabularyPage() {
     {tab === 'review' && <ReviewSession />}{tab === 'browse' && <Browse />}{tab === 'lists' && <Lists />}{tab === 'favs' && <Favorites />}</div>;
 }
 
-interface Dict { id: string; hanzi: string; pinyin: string; pinyin_plain: string; translations: Record<string, string>; examples: { hanzi: string; pinyin?: string; translations?: Record<string, string> }[]; hsk_level: number | null }
+interface Dict { id: string; hanzi: string; pinyin: string; pinyin_plain: string; translations: Record<string, string>; examples: { hanzi: string; pinyin?: string; tg?: string; ru?: string; zh?: string; translations?: Record<string, string> }[]; hsk_level: number | null }
 export function DictionaryPage() {
-  const t = useT();
+  const t = useT(); const lang = useLang();
   const [text, setText] = useState('');
   const [term, setTerm] = useState('');
   const [hskLevel, setHskLevel] = useState('');
@@ -173,15 +173,16 @@ export function DictionaryPage() {
         {res.data?.map((entry) => {
           const example = entry.examples?.[0];
           return <Card key={entry.id} className="!p-4">
-            <div className="hanzi text-3xl font-semibold text-royal">{entry.hanzi}</div>
+            <div className="flex items-center gap-2"><div className="hanzi text-3xl font-semibold text-royal">{entry.hanzi}</div><SpeakButton text={entry.hanzi} /></div>
             <div className="mt-1 text-sm text-royal/70">{entry.pinyin}</div>
             <div className="mt-3 space-y-2 text-sm">
               <p><span className="mr-2 text-xs font-semibold uppercase text-slate-400">Тоҷикӣ</span>{entry.translations?.tg || '—'}</p>
               <p><span className="mr-2 text-xs font-semibold uppercase text-slate-400">Русский</span>{entry.translations?.ru || '—'}</p>
             </div>
             {example?.hanzi && <div className="mt-3 rounded-xl bg-mist/60 p-3">
-              <p className="hanzi text-base text-ink">{example.hanzi}</p>
+              <div className="flex items-center gap-2"><p className="hanzi text-base text-ink">{example.hanzi}</p><SpeakButton text={example.hanzi} /></div>
               {example.pinyin && <p className="mt-1 text-sm text-royal/70">{example.pinyin}</p>}
+              {(example[lang] || example.translations?.[lang]) && <p className="mt-1 text-sm text-slate-600">{example[lang] || example.translations?.[lang]}</p>}
             </div>}
           </Card>;
         })}
