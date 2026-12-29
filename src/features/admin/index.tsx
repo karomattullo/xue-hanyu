@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, Switch, usePath, type RouteDef } from '../../lib/router';
 import { sb, unwrap } from '../../lib/supabase';
 import { toast, useQuery } from '../../lib/query';
@@ -134,7 +134,7 @@ const DEFAULT_BANNER: BannerConfig = { enabled:true, image_url:'', eyebrow:'HAN 
 function BannerManager() {
   const [v,setV]=useState<BannerConfig>(DEFAULT_BANNER);
   const [loading,setLoading]=useState(true); const [saving,setSaving]=useState(false); const [error,setError]=useState('');
-  useState(() => { let live=true; (async()=>{const {data,error}=await sb.from('app_settings').select('value').eq('key','site.banner').maybeSingle(); if(!live)return; if(error)setError(error.message); else if(data?.value)setV({...DEFAULT_BANNER,...(data.value as Partial<BannerConfig>)}); setLoading(false);})(); return ()=>{live=false}; });
+  useEffect(() => { let live=true; (async()=>{const {data,error}=await sb.from('app_settings').select('value').eq('key','site.banner').maybeSingle(); if(!live)return; if(error)setError(error.message); else if(data?.value)setV({...DEFAULT_BANNER,...(data.value as Partial<BannerConfig>)}); setLoading(false);})(); return ()=>{live=false}; }, []);
   const set=(key:keyof BannerConfig,value:string|boolean)=>setV(old=>({...old,[key]:value}));
   async function save(){setSaving(true);setError('');try{const {error}=await sb.from('app_settings').upsert({key:'site.banner',value:v,is_confirmed:true,description:'Public homepage hero banner settings'},{onConflict:'key'});if(error)throw error;toast('Banner settings saved');}catch(e){const msg=e instanceof Error?e.message:'Could not save banner';setError(msg);toast(msg,'err');}finally{setSaving(false);}}
   if(loading)return <Loading/>;
