@@ -23,17 +23,18 @@ export const Card = ({ children, className, onClick, ...rest }: { children: Reac
   <div {...rest} onClick={onClick} className={cx('rounded-[1.25rem] bg-white p-5 shadow-[0_1px_2px_rgba(18,59,114,.06),0_8px_24px_-12px_rgba(18,59,114,.18)] ring-1 ring-royal/5', className)}>{children}</div>;
 
 export function Field({ label, hint, children }: { label: string; hint?: string; children: ReactNode }) {
-  return <label className="block space-y-1.5"><span className="text-sm font-medium text-royal">{label}</span>{children}{hint && <span className="block text-xs text-slate-500">{hint}</span>}</label>;
+  const lang = useLang();
+  return <label className="block space-y-1.5"><span className="text-sm font-medium text-royal">{adminText(label, lang)}</span>{children}{hint && <span className="block text-xs text-slate-500">{adminText(hint, lang)}</span>}</label>;
 }
 const inputCls = 'w-full rounded-xl border border-royal/15 bg-white px-3.5 py-2.5 text-[15px] outline-none transition focus:border-royal focus:ring-2 focus:ring-royal/20';
-export const Input = (p: InputHTMLAttributes<HTMLInputElement>) => <input {...p} className={cx(inputCls, p.className)} />;
-export const TextArea = (p: TextareaHTMLAttributes<HTMLTextAreaElement>) => <textarea {...p} className={cx(inputCls, 'min-h-24', p.className)} />;
+export const Input = (p: InputHTMLAttributes<HTMLInputElement>) => { const lang = useLang(); return <input {...p} placeholder={p.placeholder ? adminText(p.placeholder, lang) : p.placeholder} aria-label={p['aria-label'] ? adminText(p['aria-label'], lang) : p['aria-label']} className={cx(inputCls, p.className)} />; };
+export const TextArea = (p: TextareaHTMLAttributes<HTMLTextAreaElement>) => { const lang = useLang(); return <textarea {...p} placeholder={p.placeholder ? adminText(p.placeholder, lang) : p.placeholder} aria-label={p['aria-label'] ? adminText(p['aria-label'], lang) : p['aria-label']} className={cx(inputCls, 'min-h-24', p.className)} />; };
 export const Select = (p: SelectHTMLAttributes<HTMLSelectElement>) => <select {...p} className={cx(inputCls, p.className)} />;
 
 export const Spinner = () => <div role="status" aria-label="loading" className="mx-auto my-8 h-7 w-7 animate-spin rounded-full border-2 border-royal/20 border-t-royal" />;
 export function Loading() { const t = useT(); return <div className="py-10 text-center text-slate-500"><Spinner />{t('common.loading')}</div>; }
 export function Empty({ children }: { children?: ReactNode }) { const t = useT(); const lang = useLang(); return <div className="rounded-2xl bg-mist/60 p-8 text-center text-slate-600">{typeof children === 'string' ? adminText(children, lang) : children ?? t('common.empty')}</div>; }
-export const ErrorBox = ({ message }: { message: string }) => <div role="alert" className="rounded-xl bg-cred/5 p-3 text-sm text-cred ring-1 ring-cred/20">{message}</div>;
+export const ErrorBox = ({ message }: { message: string }) => { const lang = useLang(); return <div role="alert" className="rounded-xl bg-cred/5 p-3 text-sm text-cred ring-1 ring-cred/20">{adminText(message, lang)}</div>; };
 export const NotConfigured = ({ what }: { what: string }) =>
   <div className="rounded-2xl border border-dashed border-royal/30 bg-mist/50 p-5 text-sm text-slate-700"><b className="text-royal">Not configured:</b> {what}. The feature stays disabled until the administrator sets it up (see README).</div>;
 export const Badge = ({ children, tone = 'blue' }: { children: ReactNode; tone?: 'blue' | 'red' | 'gray' | 'green' }) => {
