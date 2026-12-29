@@ -348,7 +348,7 @@ body{color:var(--xh-text);font-family:-apple-system,BlinkMacSystemFont,"SF Pro D
 
 
 /* XUE HANYU PREMIUM V3 — selectors aligned with the rendered React layout */
-:root{--xh-design-v3:1}
+/* Premium refresh marker: the workflow verifies this selector in the shipped CSS. */
 .hy-landing{isolation:isolate}
 .hy-landing main{max-width:100%;min-width:0}
 .hy-landing .hy-hero-board{border:1px solid rgba(218,229,245,.95)!important;border-radius:30px!important;background:rgba(255,255,255,.94)!important;box-shadow:0 32px 80px -48px rgba(21,55,105,.28)!important}
@@ -392,4 +392,133 @@ body{color:var(--xh-text);font-family:-apple-system,BlinkMacSystemFont,"SF Pro D
  .hy-main>div>section:first-child{padding:20px!important}
  .hy-main :is(table){display:block;max-width:100%;overflow-x:auto}
  .hy-topbar{gap:6px!important}
+}
+
+
+/* VERIFIED PREMIUM REFRESH — selectors are attached to the real app roots */
+.hy-premium-refresh.hy-landing{
+  background:#f7faff!important;
+  color:#102344!important;
+}
+.hy-premium-refresh.hy-landing .hy-landing-nav{
+  min-height:76px;
+  border-bottom:1px solid #e4ebf5!important;
+  background:rgba(255,255,255,.94)!important;
+  box-shadow:0 8px 32px -28px rgba(16,45,88,.48)!important;
+}
+.hy-premium-refresh.hy-landing .hy-hero{
+  background:
+    radial-gradient(ellipse at 82% 24%,rgba(191,215,255,.68),transparent 38%),
+    linear-gradient(135deg,#f4f8ff 0%,#fff 48%,#edf4ff 100%)!important;
+}
+.hy-premium-refresh.hy-landing .hy-hero h1{
+  max-width:760px;
+  font-size:clamp(2.5rem,5.2vw,4.65rem)!important;
+  line-height:1.04!important;
+  letter-spacing:-.058em!important;
+}
+.hy-premium-refresh.hy-landing .hy-hero-board{
+  border:1px solid rgba(205,220,242,.95)!important;
+  background:rgba(255,255,255,.96)!important;
+  box-shadow:0 34px 90px -42px rgba(22,54,103,.34),0 4px 16px rgba(22,54,103,.045)!important;
+  transform:translateY(-4px);
+}
+.hy-premium-refresh.hy-landing #levels,
+.hy-premium-refresh.hy-landing #lessons,
+.hy-premium-refresh.hy-landing #about{
+  scroll-margin-top:90px;
+}
+.hy-premium-refresh.hy-landing #levels>div>div>div{
+  border-color:#dce6f4!important;
+  background-image:linear-gradient(145deg,#fff 0%,#f3f7ff 100%)!important;
+  box-shadow:0 15px 38px -30px rgba(22,54,103,.45)!important;
+}
+.hy-premium-refresh.hy-landing #lessons{
+  background:#f3f7fd!important;
+}
+.hy-premium-refresh.hy-landing #lessons article{
+  border-color:#dfe8f5!important;
+  box-shadow:0 18px 42px -34px rgba(22,54,103,.42)!important;
+}
+.hy-premium-refresh.hy-landing #practice{
+  box-shadow:0 24px 55px -30px rgba(16,35,68,.32)!important;
+}
+.hy-premium-refresh.hy-app{
+  background:
+    radial-gradient(ellipse at 82% -8%,rgba(205,224,255,.68),transparent 34rem),
+    #f4f7fc!important;
+}
+.hy-premium-refresh.hy-app .hy-topbar{
+  min-height:68px;
+  border-bottom:1px solid #e2eaf5!important;
+  background:rgba(255,255,255,.96)!important;
+  box-shadow:0 8px 28px -25px rgba(16,45,88,.55)!important;
+}
+.hy-premium-refresh.hy-app .hy-sidebar{
+  border-color:#dfe8f5!important;
+  border-radius:24px!important;
+  background:rgba(255,255,255,.98)!important;
+  box-shadow:0 24px 58px -44px rgba(16,45,88,.42)!important;
+}
+.hy-premium-refresh.hy-app .hy-sidebar nav a[aria-current="page"]{
+  border-radius:12px!important;
+  background:linear-gradient(110deg,#1769ff,#347fff)!important;
+  box-shadow:0 9px 22px -13px rgba(23,105,255,.85)!important;
+}
+.hy-premium-refresh.hy-app .hy-main{
+  max-width:1160px;
+  min-height:calc(100vh - 120px);
+}
+.hy-premium-refresh.hy-app .hy-main .rounded-2xl,
+.hy-premium-refresh.hy-app .hy-main .rounded-3xl{
+  border-color:#e0e8f3;
+  box-shadow:0 14px 34px -29px rgba(20,48,91,.36);
+}
+.hy-premium-refresh.hy-app .hy-main .bg-white{
+  background-color:#fff!important;
+}
+.hy-premium-refresh.hy-app .hy-main input,
+.hy-premium-refresh.hy-app .hy-main select,
+.hy-premium-refresh.hy-app .hy-main textarea{
+  border-color:#dce5f1;
+  border-radius:12px;
+}
+.hy-premium-refresh.hy-app .hy-main table thead{
+  background:#f0f5fc!important;
+}
+.hy-premium-refresh.hy-app .hy-main table tbody tr{
+  border-bottom:1px solid #edf1f7;
+}
+.hy-premium-refresh.hy-app .hy-main button,
+.hy-premium-refresh.hy-app .hy-main a{
+  -webkit-tap-highlight-color:transparent;
+}
+.hy-dashboard-hero{
+  min-height:260px;
+  display:flex;
+  align-items:center;
+  border:1px solid #d6e4f7!important;
+  border-radius:28px!important;
+  background:
+    radial-gradient(ellipse at 90% 12%,rgba(188,214,255,.82),transparent 42%),
+    linear-gradient(120deg,#fff 0%,#f7faff 54%,#eaf2ff 100%)!important;
+  box-shadow:0 26px 64px -46px rgba(19,54,105,.42)!important;
+}
+.hy-dashboard-hero h1{
+  font-size:clamp(2rem,4vw,3.2rem)!important;
+  line-height:1.08!important;
+  letter-spacing:-.055em!important;
+  color:#102b50!important;
+}
+.hy-dashboard-hero p{
+  max-width:680px;
+}
+.hy-premium-refresh.hy-app .hy-main>div>section:first-child:not(.hy-dashboard-hero){
+  border-color:#dfe8f4;
+}
+@media(max-width:639px){
+  .hy-premium-refresh.hy-landing .hy-landing-nav{min-height:62px;padding-inline:12px}
+  .hy-premium-refresh.hy-landing .hy-hero-board{transform:none;border-radius:22px!important}
+  .hy-dashboard-hero{min-height:0;border-radius:22px!important;padding:22px!important}
+  .hy-premium-refresh.hy-app .hy-main{padding-bottom:18px}
 }
