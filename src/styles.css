@@ -345,3 +345,51 @@ body{color:var(--xh-text);font-family:-apple-system,BlinkMacSystemFont,"SF Pro D
  .hy-panel,.hy-metric,.hy-shortcut{border-radius:17px!important}
 }
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;transition-duration:.01ms!important}}
+
+
+/* XUE HANYU PREMIUM V3 — selectors aligned with the rendered React layout */
+:root{--xh-design-v3:1}
+.hy-landing{isolation:isolate}
+.hy-landing main{max-width:100%;min-width:0}
+.hy-landing .hy-hero-board{border:1px solid rgba(218,229,245,.95)!important;border-radius:30px!important;background:rgba(255,255,255,.94)!important;box-shadow:0 32px 80px -48px rgba(21,55,105,.28)!important}
+.hy-landing section:not(.hy-hero){position:relative}
+.hy-landing section[id="levels"]>div,.hy-landing section[id="lessons"]>div,.hy-landing section[id="practice"]>div,.hy-landing section[id="about"]>div{max-width:1320px}
+.hy-landing [class*="rounded-"][class*="border"]{border-color:#e3eaf4!important;box-shadow:0 12px 34px -30px rgba(21,55,105,.32)}
+.hy-landing .hy-hero a[href],.hy-landing a[class*="bg-royal"]{border-radius:14px!important}
+.hy-app{min-height:100vh}
+.hy-main{min-width:0;width:100%;max-width:1120px;margin-inline:auto}
+.hy-main>div{min-width:0}
+.hy-main>div>section:first-child,
+.hy-main>div.space-y-5>section:first-child{
+  border:1px solid #e1eaf6!important;
+  border-radius:26px!important;
+  background:radial-gradient(ellipse at 92% 8%,rgba(218,233,255,.72),transparent 42%),linear-gradient(120deg,#fff 0%,#f8fbff 62%,#eef4ff 100%)!important;
+  box-shadow:0 24px 58px -46px rgba(20,55,110,.34)!important;
+}
+.hy-main>div>section:first-child h1,
+.hy-main>div.space-y-5>section:first-child h1{color:#102b50!important}
+.hy-main>div>section:first-child p,
+.hy-main>div.space-y-5>section:first-child p{line-height:1.7}
+.hy-main :is(.rounded-xl,.rounded-2xl,.rounded-3xl,[class*="rounded-[20px]"],[class*="rounded-[22px]"],[class*="rounded-[24px]"]){
+  border-color:#e3eaf4;
+}
+.hy-main :is(a,button)[class*="bg-royal"]{box-shadow:0 8px 20px -13px rgba(23,105,255,.55)}
+.hy-main a:not([class*="bg-royal"]){text-underline-offset:3px}
+.hy-main :is(.bg-slate-50,.bg-slate-100){background-color:#f6f9fe}
+.hy-main :is(.text-slate-400,.text-slate-500){color:#71819a}
+.hy-main :is(.border-slate-100,.border-slate-200,.border-slate-300){border-color:#e3eaf4}
+.hy-main :is(.shadow-sm,.shadow-md){box-shadow:0 12px 30px -26px rgba(20,55,110,.28)}
+.hy-topbar .hy-logo,.hy-topbar img{filter:drop-shadow(0 3px 7px rgba(20,48,90,.1))}
+.hy-sidebar nav a:not([aria-current=page]):hover{background:#f1f6ff!important;color:#1769ff!important}
+.hy-mobile-tabs a[aria-current=page]{font-weight:700}
+.hy-main :focus-visible,.hy-landing :focus-visible{outline:3px solid rgba(23,105,255,.3);outline-offset:3px}
+@media(min-width:1024px){
+ .hy-main{padding:4px 8px 28px}
+ .hy-app>.mx-auto{gap:24px}
+}
+@media(max-width:639px){
+ .hy-main>div>section:first-child,.hy-main>div.space-y-5>section:first-child{border-radius:21px!important}
+ .hy-main>div>section:first-child{padding:20px!important}
+ .hy-main :is(table){display:block;max-width:100%;overflow-x:auto}
+ .hy-topbar{gap:6px!important}
+}
