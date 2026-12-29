@@ -276,3 +276,72 @@ body {
 @media (prefers-reduced-motion: no-preference) {
   .hy-sidebar nav a,.hy-shortcut,.hy-task-row { transition-duration: .2s; }
 }
+
+
+/* XUE-HANYU PREMIUM SYSTEM V2 — enforced across public, student and admin surfaces */
+:root{
+  color-scheme:light;
+  --xh-bg:#f4f7fc;
+  --xh-surface:#fff;
+  --xh-text:#142744;
+  --xh-muted:#71819a;
+  --xh-blue:#1769ff;
+  --xh-blue-dark:#0e3978;
+  --xh-border:#e3eaf4;
+  --xh-shadow:0 18px 48px -34px rgba(24,55,100,.28);
+}
+html,body,#root{min-height:100%;background:var(--xh-bg)}
+body{color:var(--xh-text);font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","Segoe UI",sans-serif;letter-spacing:-.012em}
+#root{isolation:isolate}
+.hy-landing{background:linear-gradient(180deg,#fff 0%,#f7faff 58%,#f3f7fd 100%)!important;color:var(--xh-text)!important}
+.hy-landing-nav{min-height:76px;padding-left:clamp(18px,5vw,76px)!important;padding-right:clamp(18px,5vw,76px)!important;border-bottom:1px solid var(--xh-border)!important;background:rgba(255,255,255,.92)!important;box-shadow:0 8px 30px -24px rgba(24,55,100,.3)!important}
+.hy-landing-nav nav{gap:clamp(14px,2vw,32px)!important}
+.hy-hero{margin:18px auto 0;max-width:1480px;border:1px solid #e5edf8!important;border-radius:34px!important;background:radial-gradient(ellipse at 82% 16%,#e4eeff 0,transparent 35%),linear-gradient(120deg,#fff 0%,#f8fbff 56%,#edf4ff 100%)!important;box-shadow:0 30px 80px -60px rgba(20,55,110,.38)!important}
+.hy-hero h1{max-width:760px;font-size:clamp(2.65rem,5.4vw,5.25rem)!important;line-height:1.02!important;letter-spacing:-.065em!important;font-weight:720!important}
+.hy-hero p{line-height:1.75}
+.hy-landing section[id],.hy-landing section{scroll-margin-top:100px}
+.hy-landing :is(.rounded-2xl,.rounded-3xl){border-color:#e4ebf5}
+.hy-landing a[class*="rounded-full"],.hy-landing button{font-weight:650;transition:transform .18s ease,box-shadow .18s ease,background .18s ease}
+.hy-landing a[class*="rounded-full"]:hover,.hy-landing button:hover{transform:translateY(-1px);box-shadow:0 12px 24px -18px rgba(23,105,255,.65)}
+.hy-app{background:radial-gradient(ellipse at 78% -10%,rgba(221,234,255,.82),transparent 38rem),var(--xh-bg)!important;color:var(--xh-text)!important}
+.hy-topbar{min-height:70px!important;padding-top:12px!important;padding-bottom:12px!important;border-bottom:1px solid rgba(220,230,244,.9)!important;background:rgba(255,255,255,.9)!important;box-shadow:0 8px 30px -24px rgba(20,48,90,.35)!important;backdrop-filter:blur(24px) saturate(180%)!important}
+.hy-sidebar{top:88px!important;border:1px solid var(--xh-border)!important;border-radius:24px!important;background:rgba(255,255,255,.94)!important;box-shadow:var(--xh-shadow)!important}
+.hy-sidebar>div:first-child{background:linear-gradient(135deg,#f8fbff,#edf4ff);border-color:var(--xh-border)!important}
+.hy-sidebar nav a{min-height:44px!important;border-radius:13px!important;margin-bottom:3px!important}
+.hy-sidebar nav a[aria-current=page]{color:#145ee8!important;background:linear-gradient(105deg,#e9f2ff,#f5f8ff)!important;box-shadow:inset 3px 0 #1769ff!important}
+.hy-sidebar nav a[aria-current=page] svg{color:#1769ff}
+.hy-sidebar>div:last-child a{border:1px solid #e5edf8;background:linear-gradient(110deg,#f1f6ff,#fff)!important;color:#174a91!important}
+.hy-main{padding:2px 0 20px}
+.hy-main h1{color:#142b4d;letter-spacing:-.05em;font-weight:720}
+.hy-main h2{color:#19375f;letter-spacing:-.035em;font-weight:680}
+.hy-main h3{letter-spacing:-.025em}
+.hy-main :is([class*="rounded-[1.25rem]"],[class*="rounded-2xl"],[class*="rounded-3xl"]){border-color:var(--xh-border)}
+.hy-main :is(.bg-white,[class~="bg-white"]){background-color:#fff}
+.hy-main :is(input,select,textarea){min-height:44px;border:1px solid #dfe7f2!important;border-radius:13px!important;background:#fff!important;color:var(--xh-text)!important;box-shadow:0 1px 2px rgba(20,48,90,.025)}
+.hy-main :is(input,select,textarea):focus{border-color:#83adff!important;box-shadow:0 0 0 4px rgba(23,105,255,.1)!important}
+.hy-main button,.hy-main a[class*="inline-flex"]{transition:transform .18s ease,box-shadow .18s ease,background .18s ease}
+.hy-main button:active,.hy-main a[class*="inline-flex"]:active{transform:scale(.985)}
+.hy-main table{border-collapse:separate;border-spacing:0}
+.hy-main table thead th{padding-top:13px;padding-bottom:13px;color:#647792;font-size:11px;font-weight:750;letter-spacing:.055em;text-transform:uppercase}
+.hy-main table tbody tr:hover{background:#f5f8fe}
+.hy-mobile-tabs{border-top:1px solid rgba(220,230,244,.95)!important;background:rgba(255,255,255,.94)!important;box-shadow:0 -14px 38px -30px rgba(20,48,90,.3)!important;backdrop-filter:blur(24px) saturate(180%)!important}
+.hy-mobile-tabs a[aria-current=page]{color:#1769ff!important;background:#edf4ff!important;border-radius:14px}
+.hy-mobile-sheet{border:1px solid var(--xh-border)!important;background:rgba(255,255,255,.98)!important;box-shadow:0 -24px 70px -42px rgba(15,40,80,.45)!important}
+.hy-welcome,.hy-student-hero{border:1px solid #e4ecf7!important;border-radius:28px!important;background:linear-gradient(115deg,#fff 0%,#f8fbff 54%,#eaf2ff 100%)!important;box-shadow:0 24px 60px -46px rgba(20,55,110,.34)!important}
+.hy-panel,.hy-metric,.hy-shortcut{border:1px solid var(--xh-border)!important;border-radius:20px!important;background:rgba(255,255,255,.97)!important;box-shadow:0 14px 38px -32px rgba(24,58,108,.3)!important}
+.hy-shortcut:hover{transform:translateY(-2px);border-color:#c9dcfb!important;box-shadow:0 20px 40px -30px rgba(23,105,255,.35)!important}
+.hy-metric-value{color:#1769ff!important}
+.hy-task-row{border-color:#e5ecf5!important;border-radius:15px!important;background:#fff!important}
+.hy-main [role=tablist]{border:1px solid var(--xh-border)!important;border-radius:15px!important;background:#f7f9fd!important}
+.hy-main [role=tab][aria-selected=true]{background:#fff!important;box-shadow:0 2px 8px rgba(20,48,90,.08)!important}
+@media(max-width:1023px){.hy-sidebar{display:none!important}.hy-main{min-height:calc(100vh - 170px)}}
+@media(max-width:639px){
+ .hy-landing-nav{min-height:64px;padding:9px 12px!important}
+ .hy-hero{margin:8px 10px 0;border-radius:22px!important}
+ .hy-hero h1{font-size:clamp(2.35rem,11vw,3.45rem)!important}
+ .hy-main{padding-bottom:12px}
+ .hy-main h1{font-size:1.8rem;line-height:1.12}
+ .hy-welcome,.hy-student-hero{border-radius:21px!important}
+ .hy-panel,.hy-metric,.hy-shortcut{border-radius:17px!important}
+}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;transition-duration:.01ms!important}}
