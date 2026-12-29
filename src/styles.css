@@ -758,3 +758,131 @@ body{background:var(--xh-canvas);color:var(--xh-ink)}
  .hy-premium-refresh .hy-main :is(a,button){transition:background-color .18s,border-color .18s,box-shadow .18s,transform .18s}
  .hy-premium-refresh .hy-main a:hover{border-color:#cbdcf3}
 }
+
+
+/* XUE HANYU — REAL INTERFACE REDESIGN V4 */
+.hy-home-v4{--home-ink:#102344;--home-blue:#1769ff;--home-muted:#697d98;background:#fff;color:var(--home-ink);font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}
+.hy-home-nav{border-bottom:1px solid #e8eef7;background:rgba(255,255,255,.94);backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px)}
+.hy-home-nav-inner{width:min(1280px,100%);min-height:82px;margin:auto;padding:12px 28px;display:flex;align-items:center;justify-content:space-between;gap:24px}
+.hy-home-links{display:flex;align-items:center;gap:30px;color:#5b6d86;font-size:13px;font-weight:650}
+.hy-home-links a:hover,.hy-home-all-link:hover{color:var(--home-blue)}
+.hy-home-actions{display:flex;align-items:center;gap:10px}
+.hy-home-actions select{min-height:40px;border:1px solid #e1e9f4;border-radius:99px;padding:7px 13px;background:white;color:#24518e}
+.hy-home-hero{position:relative;isolation:isolate;overflow:hidden;background:linear-gradient(115deg,#f4f8ff 0%,#f9fbff 48%,#edf4ff 100%);min-height:650px}
+.hy-home-hero-inner{position:relative;z-index:2;width:min(1280px,100%);min-height:620px;margin:auto;padding:92px 28px 76px;display:grid;grid-template-columns:1.05fr .95fr;align-items:center;gap:72px}
+.hy-home-orb{position:absolute;z-index:-1;border-radius:50%;pointer-events:none;filter:blur(2px)}
+.hy-home-orb-one{width:550px;height:550px;right:-120px;top:-210px;background:radial-gradient(circle,#d8e7ff 0%,rgba(216,231,255,0) 70%)}
+.hy-home-orb-two{width:460px;height:460px;left:25%;bottom:-340px;background:radial-gradient(circle,#e4edff 0%,rgba(228,237,255,0) 70%)}
+.hy-home-copy{max-width:660px}
+.hy-home-eyebrow,.hy-section-kicker{display:inline-flex;align-items:center;gap:10px;color:#557092;font-size:10px;font-weight:800;letter-spacing:.19em}
+.hy-home-eyebrow{padding:10px 14px;border:1px solid #dce7f6;border-radius:99px;background:rgba(255,255,255,.78)}
+.hy-home-eyebrow>span{width:7px;height:7px;border-radius:50%;background:#1769ff;box-shadow:0 0 0 4px #1769ff18}
+.hy-home-eyebrow i{font-style:normal;color:#a3b2c7}
+.hy-home-copy h1{margin:28px 0 0;font-size:clamp(42px,5.2vw,70px);line-height:1.04;letter-spacing:-.065em;font-weight:780;color:#102344}
+.hy-home-copy h1 em,.hy-home-section-intro h2 em,.hy-home-section-row h2 em,.hy-home-final h2 em{font-style:normal;color:#1769ff}
+.hy-home-lead{max-width:550px;margin:24px 0 0;color:#6a7d97;font-size:17px;line-height:1.85}
+.hy-home-cta{display:flex;align-items:center;gap:22px;flex-wrap:wrap;margin-top:32px}
+.hy-home-cta a:first-child,.hy-home-final> a{min-height:56px;border-radius:15px!important;padding-inline:25px!important;box-shadow:0 13px 26px -16px #1769ff9c!important}
+.hy-home-secondary{display:inline-flex;align-items:center;gap:9px;color:#28558e;font-size:14px;font-weight:700}
+.hy-play-mark{display:grid;place-items:center;width:34px;height:34px;border:1px solid #d9e5f4;border-radius:50%;background:#fff;color:#1769ff}
+.hy-home-proof{display:flex;gap:22px;flex-wrap:wrap;margin-top:44px;padding-top:20px;border-top:1px solid #dce6f3;color:#71839b;font-size:11px;font-weight:650}
+.hy-home-proof span{display:flex;align-items:center;gap:7px}.hy-home-proof b{color:#1769ff;font-size:10px;letter-spacing:.04em}
+.hy-home-visual{position:relative;max-width:540px;width:100%;justify-self:end;padding:22px}
+.hy-study-card{position:relative;overflow:hidden;padding:28px;border:1px solid #fff;border-radius:28px;background:rgba(255,255,255,.9);box-shadow:0 35px 90px -50px rgba(24,58,110,.38)}
+.hy-study-card-top,.hy-study-progress-head,.hy-study-foot{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.hy-study-card-top small,.hy-study-character small{display:block;color:#91a0b4;font-size:9px;font-weight:800;letter-spacing:.16em}
+.hy-study-card-top strong{display:block;margin-top:6px;color:#1c3558;font-size:16px}
+.hy-live-dot{color:#4b8c78;font-size:9px;font-weight:800;letter-spacing:.1em}
+.hy-study-character{display:flex;align-items:center;gap:20px;margin:30px 0;padding:24px;border-radius:21px;background:linear-gradient(130deg,#edf4ff,#f8fbff)}
+.hy-study-character>span{display:grid;place-items:center;width:88px;height:88px;border-radius:20px;background:#fff;color:#1769ff;font-family:serif;font-size:54px;box-shadow:0 12px 28px -22px #174b99}
+.hy-study-character strong{display:block;margin-top:5px;color:#17385f;font-size:28px;letter-spacing:.04em}
+.hy-study-character p{margin:4px 0 0;color:#778ba5;font-size:12px}
+.hy-study-divider{height:1px;background:#edf1f7}
+.hy-study-progress-head{margin-top:22px;color:#5e718b;font-size:12px;font-weight:650}.hy-study-progress-head b{color:#1769ff}
+.hy-study-progress{height:8px;margin-top:12px;border-radius:20px;background:#edf2f9;overflow:hidden}.hy-study-progress span{display:block;width:62%;height:100%;border-radius:20px;background:linear-gradient(90deg,#1769ff,#69a1ff)}
+.hy-study-foot{margin-top:20px;color:#8797ac;font-size:11px}.hy-study-foot strong{color:#2b568f}.hy-study-foot i{font-style:normal;color:#1769ff}
+.hy-float-note{position:absolute;right:-4px;bottom:0;display:flex;align-items:center;gap:12px;padding:14px 18px;border:1px solid #e8eef7;border-radius:16px;background:#fff;box-shadow:0 18px 38px -24px #193d70a0}
+.hy-float-note>span{display:grid;place-items:center;width:38px;height:38px;border-radius:11px;background:#edf4ff;color:#1769ff;font-family:serif;font-size:22px}
+.hy-float-note b,.hy-float-note small{display:block}.hy-float-note b{color:#23466f;font-size:11px}.hy-float-note small{margin-top:4px;color:#91a0b4;font-size:9px}
+.hy-home-scroll{position:absolute;bottom:22px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:12px;color:#91a0b4;font-size:9px;font-weight:800;letter-spacing:.17em}
+.hy-home-scroll span{color:#1769ff;font-size:16px}
+.hy-home-method,.hy-home-levels,.hy-home-lessons{width:min(1280px,100%);margin:auto;padding:100px 28px}
+.hy-home-section-intro{max-width:650px;margin-bottom:38px}
+.hy-home-section-intro h2,.hy-home-section-row h2,.hy-home-final h2{margin:13px 0 0;color:#142c4e;font-size:clamp(32px,4vw,48px);line-height:1.12;letter-spacing:-.055em;font-weight:760}
+.hy-home-section-intro>p,.hy-home-section-row>p{max-width:500px;margin:15px 0 0;color:#7889a0;font-size:14px;line-height:1.8}
+.hy-method-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.hy-method-card{position:relative;min-height:260px;padding:26px;border:1px solid #e5ecf5;border-radius:22px;background:#fff;box-shadow:0 18px 45px -40px #173b70;transition:transform .2s,border-color .2s,box-shadow .2s}
+.hy-method-card:hover,.hy-level-card:hover,.hy-lesson-card:hover{transform:translateY(-4px);border-color:#c9dcfa;box-shadow:0 24px 48px -38px #1a4f9b}
+.hy-method-feature{background:linear-gradient(145deg,#f0f6ff,#fff 76%)}
+.hy-method-index{color:#8c9db3;font-size:9px;font-weight:800;letter-spacing:.14em}
+.hy-method-glyph{display:grid;place-items:center;width:58px;height:58px;margin-top:27px;border-radius:17px;background:#e9f2ff;color:#1769ff;font-family:serif;font-size:32px}
+.hy-method-card h3{margin:20px 0 0;color:#1b385e;font-size:17px;font-weight:750}
+.hy-method-card p{max-width:300px;margin:9px 0 0;color:#7c8da3;font-size:12px;line-height:1.75}
+.hy-method-arrow{position:absolute;right:25px;bottom:25px;color:#1769ff;font-size:20px}
+.hy-home-levels{max-width:none;background:#f6f9fe}
+.hy-home-section-row{width:min(1224px,100%);margin:0 auto 34px;display:flex;align-items:end;justify-content:space-between;gap:30px}
+.hy-home-section-row>p{max-width:360px;margin-bottom:5px}
+.hy-level-grid{width:min(1224px,100%);margin:auto;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px}
+.hy-level-card{position:relative;display:flex;min-height:205px;flex-direction:column;padding:22px;border:1px solid #e3ebf6;border-radius:19px;background:#fff;text-decoration:none;transition:transform .2s,border-color .2s,box-shadow .2s}
+.hy-level-number{position:absolute;top:20px;right:20px;color:#c4d2e4;font-size:11px;font-weight:800;letter-spacing:.08em}
+.hy-level-card>strong{color:#183c6c;font-size:25px;letter-spacing:-.04em}
+.hy-level-title{margin-top:4px;color:#788aa2;font-size:11px}
+.hy-level-card>b{margin-top:19px;color:#1769ff;font-size:19px}.hy-level-card>b small{color:#8292a7;font-size:10px;font-weight:600}
+.hy-level-desc{margin-top:4px;color:#8796aa;font-size:10px}
+.hy-level-card>i{margin-top:auto;padding-top:17px;color:#315e99;font-size:10px;font-style:normal;font-weight:750}
+.hy-home-lessons{padding-top:96px;padding-bottom:96px}
+.hy-home-all-link{color:#1769ff;font-size:12px;font-weight:750;text-decoration:none}
+.hy-lesson-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.hy-lesson-card{overflow:hidden;border:1px solid #e4ebf5;border-radius:21px;background:#fff;transition:transform .2s,border-color .2s,box-shadow .2s}
+.hy-lesson-art{position:relative;display:grid;place-items:center;height:160px;background:linear-gradient(135deg,#edf4ff,#f9fbff)}
+.hy-lesson-card:nth-child(2) .hy-lesson-art{background:linear-gradient(135deg,#f0f5f3,#fbfdfc)}
+.hy-lesson-card:nth-child(3) .hy-lesson-art{background:linear-gradient(135deg,#f3f0ff,#fcfbff)}
+.hy-lesson-art>span{color:#2860a5;font-family:serif;font-size:65px;opacity:.65}
+.hy-lesson-art>small{position:absolute;top:16px;left:17px;color:#91a1b7;font-size:10px;font-weight:800;letter-spacing:.12em}
+.hy-lesson-body{padding:21px}.hy-lesson-body>span{color:#1769ff;font-size:9px;font-weight:800;letter-spacing:.1em}
+.hy-lesson-body h3{margin:9px 0 0;color:#1c385e;font-size:16px;font-weight:750}
+.hy-lesson-body p{min-height:42px;margin:8px 0 17px;color:#8190a5;font-size:11px;line-height:1.7}
+.hy-lesson-body a{display:flex;align-items:center;justify-content:space-between;color:#2861a4;font-size:11px;font-weight:750;text-decoration:none}
+.hy-lesson-body a b{color:#1769ff;font-size:16px}
+.hy-home-final{width:min(1224px,calc(100% - 56px));margin:0 auto 76px;padding:48px 54px;display:flex;align-items:center;justify-content:space-between;gap:30px;border:1px solid #e1eafa;border-radius:27px;background:linear-gradient(110deg,#f0f6ff,#fff 60%,#eaf2ff)}
+.hy-home-final h2{font-size:clamp(29px,3.6vw,42px)}
+.hy-home-final p{max-width:520px;margin:13px 0 0;color:#7789a1;font-size:13px;line-height:1.8}
+.hy-home-footer{width:min(1280px,100%);margin:auto;padding:25px 28px;display:flex;align-items:center;justify-content:space-between;gap:18px;border-top:1px solid #e9eef5;color:#8998ab;font-size:10px}
+.hy-home-footer a{color:#416a9f;font-weight:700;text-decoration:none}
+@media(max-width:900px){
+ .hy-home-links{display:none}.hy-home-hero-inner{grid-template-columns:1fr;gap:36px;padding-top:70px;padding-bottom:76px}.hy-home-copy{max-width:720px}.hy-home-visual{justify-self:center;max-width:590px}
+ .hy-home-hero{min-height:auto}.hy-home-method,.hy-home-levels,.hy-home-lessons{padding-top:76px;padding-bottom:76px}
+}
+@media(max-width:640px){
+ .hy-home-nav-inner{min-height:72px;padding:9px 13px;gap:8px}.hy-home-actions{gap:5px}.hy-home-actions select{max-width:104px;min-height:37px;padding:5px 8px;font-size:11px}
+ .hy-home-actions>a{font-size:11px!important;padding:9px 11px!important;white-space:nowrap}.hy-home-actions>a:first-of-type{display:none}
+ .hy-home-hero-inner{padding:58px 22px 62px;gap:25px}
+ .hy-home-copy h1{margin-top:23px;font-size:clamp(39px,10.4vw,53px);line-height:1.07;letter-spacing:-.06em}
+ .hy-home-lead{margin-top:17px;font-size:14px;line-height:1.8}
+ .hy-home-cta{align-items:stretch;gap:13px;margin-top:25px;flex-direction:column}.hy-home-cta a:first-child{width:100%;justify-content:center}.hy-home-secondary{justify-content:center;min-height:43px}
+ .hy-home-proof{gap:10px 15px;margin-top:27px;padding-top:16px;font-size:9px}.hy-home-proof span{gap:5px}
+ .hy-home-visual{padding:6px 0 24px}.hy-study-card{padding:19px;border-radius:22px}.hy-study-character{margin:22px 0;padding:17px;gap:14px}.hy-study-character>span{width:70px;height:70px;font-size:43px}.hy-study-character strong{font-size:24px}.hy-float-note{right:-2px;bottom:-5px;padding:10px 12px}.hy-home-scroll{display:none}
+ .hy-home-method,.hy-home-levels,.hy-home-lessons{padding:65px 20px}
+ .hy-home-section-intro h2,.hy-home-section-row h2{font-size:34px}
+ .hy-method-grid,.hy-level-grid,.hy-lesson-grid{grid-template-columns:1fr}
+ .hy-method-card{min-height:220px}.hy-level-card{min-height:175px}.hy-lesson-art{height:135px}
+ .hy-home-section-row{align-items:flex-start;flex-direction:column;gap:12px;margin-bottom:24px}.hy-home-section-row>p{margin:0}
+ .hy-home-final{width:calc(100% - 36px);margin-bottom:45px;padding:29px 23px;align-items:stretch;flex-direction:column}
+ .hy-home-final h2{font-size:31px}.hy-home-final> a{width:100%;justify-content:center}
+ .hy-home-footer{padding:20px 18px;flex-wrap:wrap}.hy-home-footer>span{order:3;width:100%;text-align:center}
+}
+/* Shared student and administrator workspace refinement */
+.hy-app{background:#f5f8fd!important;color:#152e50}
+.hy-topbar{min-height:72px;border-bottom:1px solid #e5ecf5!important;background:rgba(255,255,255,.96)!important;box-shadow:0 8px 28px -26px #173b70!important}
+.hy-sidebar{border-color:#e4ebf5!important;border-radius:20px!important;background:#fff!important;box-shadow:0 18px 48px -42px #173b70!important}
+.hy-sidebar nav a{min-height:43px;border-radius:12px!important}
+.hy-sidebar nav a[aria-current=page]{background:#1769ff!important;color:#fff!important;box-shadow:0 8px 18px -13px #1769ff!important}
+.hy-main{max-width:1180px}
+.hy-main h1{font-size:clamp(25px,3vw,34px);letter-spacing:-.045em}
+.hy-main :is(section,article).rounded-2xl,.hy-main :is(section,article).rounded-3xl{border-color:#e4ebf4}
+.hy-main :is(button,a)[class*="bg-royal"]{border-radius:12px}
+.hy-main :is(input,select,textarea){border-color:#dce6f2!important;border-radius:11px!important}
+.hy-main [role=tablist]{padding:4px;border-color:#e3eaf4!important;background:#f3f6fb!important}
+.hy-main [role=tab][aria-selected=true]{border-radius:10px;background:#fff!important;color:#1769ff!important}
+.hy-mobile-tabs{border-color:#e4ebf5!important;background:rgba(255,255,255,.97)!important}
+@media(prefers-reduced-motion:reduce){.hy-home-v4 *{scroll-behavior:auto!important;transition:none!important}}
