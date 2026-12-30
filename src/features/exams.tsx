@@ -36,7 +36,7 @@ export function ExamsPage() {
   }
   const active = q.data?.attempts.find((a) => a.status === 'in_progress');
   const hasBp = (type: string, lvl: string | null) => q.data?.bps.some((b) => b.exam_type === type && (b.level_id ?? null) === lvl);
-  const placementReady = ['listening', 'reading', 'writing', 'vocab_grammar'].every((skill) => (q.data?.placementQuestions.filter((x) => x.skill === skill).length ?? 0) >= 10);
+  const placementReady = ['reading', 'writing', 'vocab_grammar'].every((skill) => (q.data?.placementQuestions.filter((x) => x.skill === skill).length ?? 0) >= 10) && (q.data?.placementQuestions.filter((x) => x.skill === 'listening').length ?? 0) >= 60;
   const completedVideoIds = new Set((q.data?.videoProgress ?? []).filter(v => v.completed).map(v => v.video_id));
   const finalVideosReady = (q.data?.videos ?? []).every(v => completedVideoIds.has(v.id));
   return <div><PageHeader title={t('nav.exams')} sub={t('exam.internal')} />
@@ -44,7 +44,7 @@ export function ExamsPage() {
     {q.loading ? <Loading /> : q.error ? <ErrorBox message={q.error} /> : <div className="grid gap-4 md:grid-cols-2">
       <Card><h2 className="font-semibold text-royal">Placement test</h2><p className="my-2 text-sm text-slate-600">Adaptive questions across Listening, Reading, Writing, Vocabulary and Grammar. The result automatically sets and opens your HSK starting level.</p>
         <Button disabled={!!busy || !!active || !placementReady} onClick={() => start('placement', null)}>{t('common.start')}</Button>
-        {!placementReady && <p className="mt-2 text-xs text-cred">Placement test unavailable: the administrator must publish at least 10 questions for each skill (listening, reading, writing and vocabulary &amp; grammar).</p>}</Card>
+        {!placementReady && <p className="mt-2 text-xs text-cred">Placement test unavailable: the administrator must publish 60 listening questions and at least 10 questions in each other skill (reading, writing and vocabulary &amp; grammar).</p>}</Card>
       <Card><h2 className="font-semibold text-royal">Final exam — {me?.level ? tr_(me.level.name_i18n) : ''}</h2><p className="my-2 text-sm text-slate-600">Mandatory to unlock the next level. Pass mark 70%. One attempt per day. Premium does not bypass it.</p>
         <Button disabled={!!busy || !!active || !me?.level || !finalVideosReady} onClick={() => start('final', me!.level!.id)}>{t('common.start')}</Button>
         {me?.level && !hasBp('final', me.level.id) && <p className="mt-2 text-xs text-cred">This exam has not been configured by the administrator yet.</p>}
@@ -101,7 +101,7 @@ export function ExamAttemptPage() {
   const answered = placement ? data.questions.filter((x) => x.answer != null).length : Object.keys(answers).length;
   return <div className="mx-auto max-w-3xl">
     <PageHeader title={placement ? 'Placement test' : `Exam: ${data.attempt.exam_type}`} sub={t('exam.internal')} actions={data.attempt.expires_at ? <Countdown to={data.attempt.expires_at} onEnd={submit} /> : undefined} />
-    {placement ? (pending === undefined ? <Loading /> : pending ? <div><p className="mb-2 text-sm text-slate-500">Question {data.questions.length} / 40 · {pending.skill}</p>
+    {placement ? (pending === undefined ? <Loading /> : pending ? <div><p className="mb-2 text-sm text-slate-500">Question {data.questions.length} / 44 · {pending.skill}</p>
         <QuestionView q={pending} value={answers[pending.id]} onChange={(v) => setAnswers((a) => ({ ...a, [pending.id]: v }))} pinyin />
         <div className="mt-4 flex justify-end"><Button size="lg" disabled={busy} onClick={placementNext}>{t('common.next')}</Button></div></div>
         : <Card className="text-center"><p className="mb-3">All questions answered.</p><Button size="lg" disabled={busy} onClick={submit}>Finish &amp; see result</Button></Card>)
