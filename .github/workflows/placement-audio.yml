@@ -24,9 +24,9 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - name: Install Edge TTS client
-        run: python -m pip install --disable-pip-version-check edge-tts==7.2.7
-      - name: Generate native Mandarin MP3 files
+      - name: Install Mandarin TTS client
+        run: python -m pip install --disable-pip-version-check gTTS==2.5.4
+      - name: Generate Mandarin MP3 files
         run: python scripts/generate-placement-audio.py
       - name: Commit generated audio assets
         run: |
