@@ -99,7 +99,15 @@ jobs:
                 }
                 console.log(`OK ${url.pathname} — ${type}`);
               }
-              console.log('TEST deployment JavaScript + CSS smoke-test: OK');
+              const audioUrl = new URL('/audio/placement/hsk1-01.mp3', base);
+          const audioResponse = await fetch(audioUrl, { cache: 'no-store' });
+          const audioType = audioResponse.headers.get('content-type') || '';
+          const audioBytes = await audioResponse.arrayBuffer();
+          if (!audioResponse.ok || !audioType.toLowerCase().includes('audio/mpeg') || audioBytes.byteLength < 1000) {
+            throw new Error(`Placement Mandarin audio failed delivery verification: HTTP ${audioResponse.status}, ${audioType}, ${audioBytes.byteLength} bytes`);
+          }
+          console.log(`OK ${audioUrl.pathname} — ${audioType}; ${audioBytes.byteLength} bytes`);
+          console.log('TEST deployment JavaScript + CSS + Mandarin audio smoke-test: OK');
               process.exit(0);
             } catch (error) {
               lastError = error instanceof Error ? error.message : String(error);
