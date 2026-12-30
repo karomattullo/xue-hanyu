@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { sb, unwrap } from '../lib/supabase';
 import { errText, toast, useQuery } from '../lib/query';
-import { learningText as tr, useT, useLearningText as useTr } from '../lib/i18n';
+import { learningText as tr, useLang, useT, useLearningText as useTr } from '../lib/i18n';
 import { useAuth } from '../lib/auth';
 import { Link, useParams } from '../lib/router';
 import { Badge, Button, Card, DemoBadge, Empty, ErrorBox, Loading, LinkButton, LockBanner, PageHeader, ProgressBar, Select, SpeakButton, Stat, Tabs } from '../components/ui';
@@ -169,9 +169,14 @@ export function LessonPage() {
 }
 
 export function DailyChallengePage() {
-  const t = useT(); const tr_ = useTr(); const { me } = useAuth();
+  const t = useT(); const tr_ = useTr(); const lang = useLang(); const { me } = useAuth();
   const today = new Date(); const startDate = new Date(today.getFullYear(), today.getMonth(), today.getDate());
   const day = [startDate.getFullYear(), String(startDate.getMonth() + 1).padStart(2, '0'), String(startDate.getDate()).padStart(2, '0')].join('-');
+  const copy = {
+    tg: { title: 'Вазифаи ҳаррӯза', subtitle: 'Як машқи кӯтоҳ мувофиқи сатҳи кунунии HSK', placement: 'Аввал санҷиши муайян кардани сатҳро гузаред, то сатҳи омӯзишии шумо муайян шавад.', empty: 'Ҳоло барои сатҳи HSK-и шумо вазифаи ҳаррӯза нашр нашудааст. Администратор бояд машқро илова ва нашр кунад.', completed: 'Имрӯз анҷом ёфт', today: 'Вазифаи имрӯз', reward: 'Барои гирифтани XP-и муқаррарии машқ супоришро иҷро кунед. Барои ҳар машқ дар як рӯз танҳо як бор XP дода мешавад.', review: 'Такроран дидан' },
+    ru: { title: 'Ежедневное задание', subtitle: 'Одно короткое упражнение для вашего текущего уровня HSK', placement: 'Сначала пройдите тест на определение уровня, чтобы установить ваш учебный уровень.', empty: 'Для вашего уровня HSK пока не опубликовано ежедневное задание. Администратор должен добавить и опубликовать упражнение.', completed: 'Выполнено сегодня', today: 'Задание на сегодня', reward: 'Выполните упражнение, чтобы получить обычную награду XP. За одно упражнение XP начисляется только один раз в день.', review: 'Посмотреть ещё раз' },
+    zh: { title: '每日挑战', subtitle: '根据您当前 HSK 等级安排的一项简短练习', placement: '请先完成水平测试，以确定您的学习等级。', empty: '目前还没有为您的 HSK 等级发布每日挑战。管理员需要添加并发布练习。', completed: '今日已完成', today: '今日挑战', reward: '完成练习即可获得常规练习 XP 奖励。每项练习每天只奖励一次 XP。', review: '再次查看' }
+  }[lang];
   const q = useQuery([me?.profile.id, day, me?.level?.id], async () => {
     if (!me?.level?.id) return { exercises: [], completed: [] as string[] };
     const exercises = await unwrap(sb.from<Exercise[]>('exercises').select('*').eq('level_id', me.level.id).eq('status', 'published').order('id'));
@@ -181,12 +186,13 @@ export function DailyChallengePage() {
   });
   const challenge = q.data?.exercises.length ? q.data.exercises[Array.from(day).reduce((n, c) => n + c.charCodeAt(0), 0) % q.data.exercises.length] : null;
   const done = !!challenge && q.data?.completed.includes(challenge.id);
-  return <div className="mx-auto max-w-2xl"><PageHeader title="Daily Challenge" sub={day + ' · One short task for your current HSK level'} />
-    {q.loading ? <Loading /> : q.error ? <ErrorBox message={q.error} /> : !me?.level ? <Empty>Complete the Placement Test to set your learning level first.</Empty> : !challenge ? <Empty>No daily challenge is available yet. The administrator must publish practice exercises for your HSK level.</Empty> :
-      <Card className="space-y-3"><div className="flex items-center justify-between"><Badge tone="gray">{tr_(me.level.name_i18n)}</Badge>{done ? <Badge tone="green">Completed today</Badge> : <Badge tone="blue">Today's challenge</Badge>}</div>
+  const dateLabel = new Intl.DateTimeFormat(lang === 'tg' ? 'tg-TJ' : lang === 'ru' ? 'ru-RU' : 'zh-CN', { year: 'numeric', month: 'long', day: 'numeric' }).format(startDate);
+  return <div className="mx-auto max-w-2xl"><PageHeader title={copy.title} sub={dateLabel + ' · ' + copy.subtitle} />
+    {q.loading ? <Loading /> : q.error ? <ErrorBox message={q.error} /> : !me?.level ? <Empty>{copy.placement}</Empty> : !challenge ? <Empty>{copy.empty}</Empty> :
+      <Card className="space-y-3"><div className="flex items-center justify-between"><Badge tone="gray">{tr_(me.level.name_i18n)}</Badge>{done ? <Badge tone="green">{copy.completed}</Badge> : <Badge tone="blue">{copy.today}</Badge>}</div>
         <h2 className="text-xl font-semibold text-royal">{tr_(challenge.title_i18n)}</h2><p className="text-sm text-slate-600">{tr_(challenge.instructions_i18n)}</p>
-        <p className="text-sm text-slate-500">Complete the exercise to receive the regular exercise XP reward. XP is awarded once per exercise per day.</p>
-        <LinkButton to={'/app/practice/' + challenge.id}>{done ? 'Review challenge' : t('common.start')}</LinkButton>
+        <p className="text-sm text-slate-500">{copy.reward}</p>
+        <LinkButton to={'/app/practice/' + challenge.id}>{done ? copy.review : t('common.start')}</LinkButton>
       </Card>}
   </div>;
 }
