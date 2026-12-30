@@ -411,9 +411,10 @@ export type I18nText = Partial<Record<Lang, string>> | null | undefined;
 /** Pick a localized value; English is not a supported interface language. */
 export function tr(v: I18nText, l: Lang = lang): string {
   if (!v) return '';
-  if (l === 'ru') return v.ru || '';
-  if (l === 'tg') return v.tg || v.ru || '';
-  return v.zh || v.ru || '';
+  // Russian UI may use Chinese source text when no Russian gloss exists, but never Tajik.
+  if (l === 'ru') return v.ru || v.zh || '';
+  if (l === 'tg') return v.tg || v.ru || v.zh || '';
+  return v.zh || v.ru || v.tg || '';
 }
 export function useTr() { const l = useLang(); return (v: I18nText) => tr(v, l); }
 /** Learning content is authored in Chinese and must not follow the UI language. */
