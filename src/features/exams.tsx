@@ -94,6 +94,7 @@ export function ExamAttemptPage() {
   const q = useQuery([id], () => unwrap(sb.rpc<Payload>('get_exam_questions', { p_attempt: id })));
   const [answers, setAnswers] = useState<Record<string, unknown>>({}); const [pending, setPending] = useState<Question | null | undefined>(undefined); const [busy, setBusy] = useState(false);
   const [remainingSeconds, setRemainingSeconds] = useState(30);
+  const [done, setDone] = useState<string | null>(null);
   const answersRef = useRef<Record<string, unknown>>({});
   const advanceLock = useRef(false);
   const seeded = useRef(false);
@@ -133,7 +134,6 @@ export function ExamAttemptPage() {
     unwrap(sb.rpc<Question | null>('next_placement_question', { p_attempt: id })).then((nq) => { setPending(nq); if (nq) q.reload(); }).catch((e) => toast(errText(e), 'err'));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [data?.questions.length, data?.questions.filter((x) => x.answer != null).length]);
-  const [done, setDone] = useState<string | null>(null);
   const submit = async () => {
     setBusy(true);
     try { const r = await unwrap(sb.rpc<string>('submit_exam_attempt', { p_attempt: id })); setDone(r); await reload(); }
