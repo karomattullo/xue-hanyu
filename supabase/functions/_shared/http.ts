@@ -53,6 +53,14 @@ export async function requireUser(req: Request): Promise<{ user: User; db: Supab
   const db = userClient(req);
   const { data, error } = await db.auth.getUser();
   if (error || !data.user) return json(req, { error: 'UNAUTHENTICATED' }, 401);
+  const route = new URL(req.url).pathname;
+  const { data: allowed, error: limitError } = await adminClient().rpc('hit_rate_limit', {
+    p_key: 'edge:' + route + ':' + data.user.id,
+    p_max: 90,
+    p_window_seconds: 60,
+  });
+  if (limitError) return json(req, { error: 'RATE_LIMIT_CHECK_UNAVAILABLE' }, 503);
+  if (allowed !== true) return json(req, { error: 'RATE_LIMITED' }, 429);
   return { user: data.user, db };
 }
 
