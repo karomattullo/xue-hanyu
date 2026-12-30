@@ -2,7 +2,7 @@ import { useSyncExternalStore } from 'react';
 
 export type Lang = 'tg' | 'ru' | 'zh';
 export const LANGS: { code: Lang; label: string }[] = [
-  { code: 'tg', label: 'Тоҷикӣ' }, { code: 'ru', label: 'Русский' }, { code: 'zh', label: '中文' },
+  { code: 'ru', label: 'Русский' }, { code: 'tg', label: 'Тоҷикӣ' }, { code: 'zh', label: '中文' },
 ];
 type Dict = Record<string, string>;
 
@@ -161,22 +161,23 @@ const DICTS: Record<Lang, Dict> = { ru, tg, zh };
 
 let lang: Lang = ((): Lang => {
   try { const s = localStorage.getItem('hy.lang'); if (s && s in DICTS) return s as Lang; } catch { /* ignore */ }
-  return 'tg';
+  return 'ru';
 })();
 const subs = new Set<() => void>();
 export function setLang(l: Lang) {
   // Older accounts may still have the removed English locale saved in Supabase.
   // Normalize unsupported values before any component reads the dictionary.
-  lang = Object.prototype.hasOwnProperty.call(DICTS, l) ? l : 'tg';
-  try { localStorage.setItem('hy.lang', l); } catch { /* ignore */ }
-  if (typeof document !== 'undefined') document.documentElement.lang = l;
+  lang = Object.prototype.hasOwnProperty.call(DICTS, l) ? l : 'ru';
+  try { localStorage.setItem('hy.lang', lang); } catch { /* ignore */ }
+  if (typeof document !== 'undefined') document.documentElement.lang = lang;
   subs.forEach((s) => s());
 }
 export const getLang = () => lang;
 
 export function translate(l: Lang, key: string, vars?: Record<string, string | number>): string {
-  const safeLang: Lang = Object.prototype.hasOwnProperty.call(DICTS, l) ? l : 'tg';
-  let s = DICTS[safeLang][key] ?? tg[key] ?? ru[key] ?? key;
+  const safeLang: Lang = Object.prototype.hasOwnProperty.call(DICTS, l) ? l : 'ru';
+  // Never leak Tajik fallback text into the Russian UI. Chinese may fall back to Russian.
+  let s = DICTS[safeLang][key] ?? (safeLang === 'zh' ? ru[key] : safeLang === 'tg' ? ru[key] : undefined) ?? key;
   if (vars) for (const [k, v] of Object.entries(vars)) s = s.replaceAll(`{${k}}`, String(v));
   return s;
 }
@@ -284,7 +285,9 @@ export type I18nText = Partial<Record<Lang, string>> | null | undefined;
 /** Pick a localized value; English is not a supported interface language. */
 export function tr(v: I18nText, l: Lang = lang): string {
   if (!v) return '';
-  return v[l] || v.ru || v.tg || v.zh || '';
+  if (l === 'ru') return v.ru || '';
+  if (l === 'tg') return v.tg || v.ru || '';
+  return v.zh || v.ru || '';
 }
 export function useTr() { const l = useLang(); return (v: I18nText) => tr(v, l); }
 /** Learning content is authored in Chinese and must not follow the UI language. */
