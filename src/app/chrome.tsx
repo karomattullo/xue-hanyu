@@ -42,7 +42,8 @@ const NAV_GROUPS: { title: string; items: NavItem[] }[] = [
   {to:'/app/goals',key:'nav.goals',icon:'target'},
   {to:'/app/leaderboard',key:'nav.leaderboard',icon:'trophy'},
   {to:'/app/calendar',key:'nav.calendar',icon:'calendar'},
-  {to:'/app/profile',key:'nav.profile',icon:'user'}
+  {to:'/app/profile',key:'nav.profile',icon:'user'},
+  {to:'/app/certificates',key:'nav.certificates',icon:'award'}
  ]},
  {title:'nav.group.practice',items:[
   {to:'/app/listening',key:'nav.listening',icon:'headphones'},
