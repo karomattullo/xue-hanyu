@@ -44,7 +44,7 @@ const typeLabel: Record<string, string> = { single_choice: 'Choose one', true_fa
 const hasHanzi = (value?: string) => !!value && /[\u3400-\u9fff]/.test(value);
 const pinyinFor = (value?: string, saved?: string) => value && hasHanzi(value) ? (saved || toPinyin(value)) : '';
 function optionLabel(option: NonNullable<Question['options']>[number], tr_: (value: never) => string) {
-  return option.text ?? (option.text_i18n ? tr_(option.text_i18n as never) : '');
+  return option.text_i18n ? tr_(option.text_i18n as never) : (option.text ?? '');
 }
 export function QuestionView({ q, value, onChange, pinyin, result }: { q: Question; value: unknown; onChange: (v: unknown) => void; pinyin: boolean; result?: { correct?: boolean; manual?: boolean; correct_answer?: unknown; explanation?: Record<string, string> } }) {
   const tr_ = useTr(); const p = q.prompt;
