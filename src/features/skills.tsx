@@ -41,7 +41,7 @@ export function Recorder({ onDone }: { onDone: (b: Blob) => void }) {
 
 const typeLabel: Record<string, string> = { single_choice: 'Choose one', true_false: 'True / False', fill_blank: 'Fill in', ordering: 'Arrange', short_text: 'Short answer', dictation: 'Dictation', free_writing: 'Writing', audio_response: 'Speaking' };
 
-const hasHanzi = (value?: string) => !!value && /[\\u3400-\\u9fff]/.test(value);
+const hasHanzi = (value?: string) => !!value && /[\u3400-\u9fff]/.test(value);
 const pinyinFor = (value?: string, saved?: string) => value && hasHanzi(value) ? (saved || toPinyin(value)) : '';
 function optionLabel(option: NonNullable<Question['options']>[number], tr_: (value: never) => string) {
   return option.text ?? (option.text_i18n ? tr_(option.text_i18n as never) : '');
