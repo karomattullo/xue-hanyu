@@ -2,22 +2,44 @@ import { createClient, type SupabaseClient, type User } from 'npm:@supabase/supa
 
 const allowed = (Deno.env.get('ALLOWED_ORIGINS') ?? '').split(',').map((s) => s.trim()).filter(Boolean);
 
+export function isAllowedOrigin(origin: string, origins: string[], env = ''): boolean {
+  if (!origin) return true;
+  return origins.includes(origin) || (origins.length === 0 && env === 'local');
+}
+
+const securityHeaders = {
+  'cache-control': 'no-store, max-age=0',
+  'x-content-type-options': 'nosniff',
+  'x-frame-options': 'DENY',
+  'referrer-policy': 'no-referrer',
+  'cross-origin-resource-policy': 'same-site',
+};
+
 export function corsHeaders(req: Request): Record<string, string> {
   const origin = req.headers.get('origin') ?? '';
-  const ok = allowed.includes(origin) || (allowed.length === 0 && Deno.env.get('ENV') === 'local');
+  const ok = isAllowedOrigin(origin, allowed, Deno.env.get('ENV') ?? '');
   return {
-    'access-control-allow-origin': ok ? origin : (allowed[0] ?? 'null'),
+    ...securityHeaders,
+    ...(ok && origin ? { 'access-control-allow-origin': origin } : {}),
     'access-control-allow-headers': 'authorization, apikey, content-type, x-client-info',
     'access-control-allow-methods': 'POST, GET, OPTIONS',
+    'access-control-max-age': '600',
     vary: 'origin',
   };
 }
 
 export function json(req: Request, body: unknown, status = 200): Response {
-  return new Response(JSON.stringify(body), { status, headers: { ...corsHeaders(req), 'content-type': 'application/json' } });
+  return new Response(JSON.stringify(body), { status, headers: { ...corsHeaders(req), 'content-type': 'application/json; charset=utf-8' } });
 }
 
-export const preflight = (req: Request) => (req.method === 'OPTIONS' ? new Response(null, { status: 204, headers: corsHeaders(req) }) : null);
+export const preflight = (req: Request) => {
+  const origin = req.headers.get('origin') ?? '';
+  if (!isAllowedOrigin(origin, allowed, Deno.env.get('ENV') ?? '')) {
+    return new Response('origin not allowed', { status: 403, headers: securityHeaders });
+  }
+  if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: corsHeaders(req) });
+  return null;
+};
 
 export function userClient(req: Request): SupabaseClient {
   return createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_ANON_KEY')!, {
@@ -37,8 +59,8 @@ export async function requireUser(req: Request): Promise<{ user: User; db: Supab
 export async function requireAdmin(req: Request): Promise<{ user: User; db: SupabaseClient } | Response> {
   const r = await requireUser(req);
   if (r instanceof Response) return r;
-  const { data } = await r.db.from('user_roles').select('role').eq('user_id', r.user.id).maybeSingle();
-  if (data?.role !== 'super_admin') return json(req, { error: 'FORBIDDEN' }, 403);
+  const { data, error } = await r.db.from('user_roles').select('role').eq('user_id', r.user.id).maybeSingle();
+  if (error || data?.role !== 'super_admin') return json(req, { error: 'FORBIDDEN' }, 403);
   return r;
 }
 
