@@ -31,8 +31,31 @@ export function ExamsPage() {
   });
   async function start(type: string, level: string | null) {
     setBusy(type + level);
-    try { const id = await unwrap(sb.rpc<string>('start_exam_attempt', { p_type: type, p_level: level })); navigate(`/app/exams/${id}`); }
-    catch (e) { toast(errText(e), 'err'); } setBusy('');
+    try {
+      const id = await unwrap(sb.rpc<string>('start_exam_attempt', { p_type: type, p_level: level }));
+      navigate(`/app/exams/${id}`);
+    } catch (e) {
+      const message = errText(e);
+      // If a previous click already created the attempt, resume it instead of
+      // leaving the learner stuck on the start screen with ATTEMPT_ACTIVE.
+      if (message.includes('ATTEMPT_ACTIVE') || message === 'You already have an exam in progress.') {
+        try {
+          const existing = await unwrap(sb.from<Row[]>('exam_attempts').select('id')
+            .eq('exam_type', type).in('status', ['in_progress', 'grading'])
+            .order('started_at', { ascending: false }).limit(1));
+          if (existing[0]?.id) {
+            navigate(`/app/exams/${existing[0].id}`);
+            return;
+          }
+        } catch (lookupError) {
+          toast(errText(lookupError), 'err');
+          return;
+        }
+      }
+      toast(message, 'err');
+    } finally {
+      setBusy('');
+    }
   }
   const active = q.data?.attempts.find((a) => a.status === 'in_progress');
   const hasBp = (type: string, lvl: string | null) => q.data?.bps.some((b) => b.exam_type === type && (b.level_id ?? null) === lvl);
