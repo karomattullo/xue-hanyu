@@ -10,7 +10,7 @@ import { useLevels } from './learn';
 import type { Exercise, Question } from '../types';
 
 export function AudioPlayer({ bucket = 'audio', path }: { bucket?: string; path: string }) {
-  const q = useQuery([bucket, path], () => unwrap(sb.storage.signedUrl(bucket, path, 3600)));
+  const q = useQuery([bucket, path], () => path.startsWith('/') || /^https?:\\/\\//i.test(path) ? Promise.resolve(path) : unwrap(sb.storage.signedUrl(bucket, path, 3600)));
   if (q.loading) return <span className="text-sm text-slate-500">…</span>;
   if (q.error || !q.data) return <span className="text-sm text-cred">Audio unavailable</span>;
   return <audio controls src={q.data} className="w-full" preload="none" />;
