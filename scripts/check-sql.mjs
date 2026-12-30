@@ -70,6 +70,9 @@ for (const k of ['writing_submissions.writing_submissions_insert', 'speaking_sub
 must(!policies.has('ai_conversations.ai_conversations_write'), 'students must not create AI conversations directly');
 must(/user_is_premium/.test(fn('app.consume_ai_message')) && /user_is_premium/.test(fn('public.consume_feature')), 'AI quota functions must require Premium');
 must(/now\(\) < s\.ends_at/.test(fn('app.current_is_premium')), 'premium status must check expiry on every call');
+must(/revoke execute on all functions in schema app from public, anon/i.test(allSql), 'internal app functions must not be executable by PUBLIC/anon');
+const edgeHttp = fs.readFileSync(path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../supabase/functions/_shared/http.ts'), 'utf8');
+must(/rpc\('hit_rate_limit'/.test(edgeHttp) && /p_window_seconds:\s*60/.test(edgeHttp), 'authenticated Edge Functions must enforce database-backed rate limits');
 must(/LEVEL_LOCKED/.test(fn('public.complete_lesson')) && /PREVIOUS_LESSONS_INCOMPLETE/.test(fn('public.complete_lesson')), 'lesson progression must be sequential');
 must(/not exists/.test(fn('app.lesson_ok')) && /student_progress/.test(fn('app.lesson_ok')), 'locked lesson content must be hidden by lesson_ok');
 must(/app.lesson_ok\(lesson_id\)/.test(pol('presentations.presentations_read')) && /app.lesson_ok\(p\.lesson_id\)/.test(pol('presentation_files.pfiles_read')), 'presentation assets must follow lesson unlocks');
