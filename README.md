@@ -80,3 +80,8 @@ The current HanYu Academy feature branch includes:
 - AI features are disabled. Historical AI records remain stored; old AI endpoints return HTTP 410 in TEST.
 
 Yandex Disk storage/playback is not connected yet. Configure the administrator's Yandex OAuth token as a server-side Supabase secret before enabling that integration. Do not expose the token in browser variables or commit it to the repository.
+
+
+## Placement listening bank
+
+The adaptive HSK placement test includes 60 Mandarin listening items (10 per HSK level). Their MP3 files are generated once and served as static assets from `public/audio/placement/`; the TEST exam blueprint selects 10 listening items per attempt.
