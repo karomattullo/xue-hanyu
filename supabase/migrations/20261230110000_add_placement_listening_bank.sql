@@ -29,7 +29,7 @@ begin
         'pinyin', 'Lùyīn zhōng tídào shénme?',
         'audio_path', '/audio/placement/' || (item ->> 'id') || '.mp3'
       ),
-      item -> 'options', 1, (item ->> 'level')::int * 100 + (item ->> 'id')::text,
+      item -> 'options', 1, (item ->> 'level')::int * 100 + v_n + 1,
       'published', 'admin_authored'
     ) returning id into v_question;
 
