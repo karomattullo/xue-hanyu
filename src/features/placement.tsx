@@ -20,17 +20,34 @@ export function PlacementRedirect() {
   });
   const ready = !!q.data && q.data.every((x) => x.count >= REQUIRED[x.skill]);
   const alreadyPlaced = useQuery(['placement-completed', me?.profile.id], () => unwrap(sb.from<{ placement_attempt_id: string | null }>('learning_profiles').select('placement_attempt_id').maybeSingle()));
-  useEffect(() => { if (alreadyPlaced.data?.placement_attempt_id) navigate('/app/path', { replace: true }); }, [alreadyPlaced.data?.placement_attempt_id]);
+  const activeAttempt = useQuery(['placement-active', me?.profile.id], () => unwrap(sb.from<{ id: string }[]>('exam_attempts').select('id')
+    .eq('user_id', me!.profile.id).eq('exam_type', 'placement').in('status', ['in_progress', 'grading'])
+    .order('started_at', { ascending: false }).limit(1)), !!me?.profile.id);
+  useEffect(() => {
+    if (alreadyPlaced.data?.placement_attempt_id) navigate('/app/path', { replace: true });
+    else if (activeAttempt.data?.[0]?.id) navigate('/app/exams/' + activeAttempt.data[0].id, { replace: true });
+  }, [alreadyPlaced.data?.placement_attempt_id, activeAttempt.data?.[0]?.id]);
   async function start() {
     if (!me || !ready || alreadyPlaced.data?.placement_attempt_id) return;
+    if (activeAttempt.data?.[0]?.id) { navigate('/app/exams/' + activeAttempt.data[0].id); return; }
     setBusy(true);
     try {
       const id = await unwrap(sb.rpc<string>('start_exam_attempt', { p_type: 'placement', p_level: null }));
       navigate('/app/exams/' + id);
-    } catch (e) { toast(errText(e), 'err'); }
-    setBusy(false);
+    } catch (e) {
+      const message = errText(e);
+      if (message === 'You already have an exam in progress.' || message.includes('ATTEMPT_ACTIVE')) {
+        try {
+          const existing = await unwrap(sb.from<{ id: string }[]>('exam_attempts').select('id')
+            .eq('user_id', me.profile.id).eq('exam_type', 'placement').in('status', ['in_progress', 'grading'])
+            .order('started_at', { ascending: false }).limit(1));
+          if (existing[0]?.id) { navigate('/app/exams/' + existing[0].id); return; }
+        } catch (lookupError) { toast(errText(lookupError), 'err'); }
+      } else toast(message, 'err');
+    } finally { setBusy(false); }
   }
-  if (alreadyPlaced.loading) return <Loading />;
+  if (alreadyPlaced.loading || activeAttempt.loading) return <Loading />;
+  if (activeAttempt.data?.[0]?.id) return <Loading />;
   if (alreadyPlaced.data?.placement_attempt_id) return <Loading />;
   return <div className="mx-auto max-w-3xl">
     <PageHeader title="Санҷиши муайян кардани сатҳи HSK" sub="Placement Test · 汉语水平分级测试" />
@@ -53,7 +70,7 @@ export function PlacementRedirect() {
           <span>{LABELS[x.skill]}</span><b className={x.count >= 10 ? 'text-emerald-700' : 'text-cred'}>{x.count}/{REQUIRED[x.skill]}</b>
         </div>)}
         {!ready && <p className="text-sm text-cred">Ҳоло саволҳои тест пурра нашр нашудаанд. Администратор бояд барои ҳар бахш барои шунидан 60 ва барои ҳар бахши дигар камаш 10 саволи нашршуда илова кунад.</p>}
-        <Button size="lg" className="w-full" onClick={start} disabled={!ready || busy || !!alreadyPlaced.data?.placement_attempt_id}>{busy ? 'Оғоз шуда истодааст…' : 'Оғози Placement Test'}</Button>
+        <Button size="lg" className="w-full" onClick={start} disabled={!ready || busy || !!alreadyPlaced.data?.placement_attempt_id || !!activeAttempt.data?.[0]?.id}>{busy ? 'Оғоз шуда истодааст…' : 'Оғози Placement Test'}</Button>
       </>}
     </Card>
     <p className="mt-3 text-center text-xs text-slate-500">{t('exam.internal')} · Барои муайян шудани ҳар сатҳ дақиқии ҳадди ақал 70% лозим аст.</p>
