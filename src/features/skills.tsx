@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { pinyin as toPinyin } from 'pinyin-pro';
 import { sb, unwrap } from '../lib/supabase';
 import { errText, toast, useQuery } from '../lib/query';
 import { CRITERIA, CRITERION_LABEL } from '../lib/grading';
@@ -40,20 +41,40 @@ export function Recorder({ onDone }: { onDone: (b: Blob) => void }) {
 
 const typeLabel: Record<string, string> = { single_choice: 'Choose one', true_false: 'True / False', fill_blank: 'Fill in', ordering: 'Arrange', short_text: 'Short answer', dictation: 'Dictation', free_writing: 'Writing', audio_response: 'Speaking' };
 
+const hasHanzi = (value?: string) => !!value && /[\\u3400-\\u9fff]/.test(value);
+const pinyinFor = (value?: string, saved?: string) => value && hasHanzi(value) ? (saved || toPinyin(value)) : '';
+function optionLabel(option: NonNullable<Question['options']>[number], tr_: (value: never) => string) {
+  return option.text ?? (option.text_i18n ? tr_(option.text_i18n as never) : '');
+}
 export function QuestionView({ q, value, onChange, pinyin, result }: { q: Question; value: unknown; onChange: (v: unknown) => void; pinyin: boolean; result?: { correct?: boolean; manual?: boolean; correct_answer?: unknown; explanation?: Record<string, string> } }) {
   const tr_ = useTr(); const p = q.prompt;
   const opts = q.options ?? [];
   const chosen = Array.isArray(value) ? (value as string[]) : [];
+  const promptZh = p.text_i18n?.zh;
+  const passage = (p as typeof p & { passage_hanzi?: string; passage_pinyin?: string }).passage_hanzi;
+  const passagePinyin = (p as typeof p & { passage_pinyin?: string }).passage_pinyin;
+  const selectedLabel = (id: string) => { const o = opts.find((x) => x.id === id); return o ? optionLabel(o, tr_) : id; };
   return <Card className={cn('space-y-3', result && (result.manual ? '' : result.correct ? 'ring-emerald-400' : 'ring-cred/50'))}>
     <div className="flex items-center justify-between"><Badge tone="gray">{typeLabel[q.type] ?? q.type}</Badge>{result && !result.manual && <span>{result.correct ? '✅' : '❌'}</span>}</div>
     {p.text_i18n && <p className="text-lg">{tr_(p.text_i18n)}</p>}
-    {p.hanzi && <p className="hanzi text-3xl text-royal">{p.hanzi}{pinyin && p.pinyin && <span className="block font-sans text-sm text-royal/70">{p.pinyin}</span>}</p>}
+    {pinyin && promptZh && hasHanzi(promptZh) && promptZh !== p.hanzi && <div className="rounded-lg bg-mist/60 p-2"><p className="hanzi text-lg text-royal">{promptZh}</p><p className="text-sm text-royal/70">{pinyinFor(promptZh)}</p></div>}
+    {p.hanzi && <div><p className="hanzi text-3xl text-royal">{p.hanzi}</p>{pinyin && <p className="font-sans text-sm text-royal/70">{pinyinFor(p.hanzi, p.pinyin)}</p>}</div>}
+    {passage && <div className="rounded-xl bg-mist/60 p-3"><p className="hanzi whitespace-pre-wrap text-lg leading-8 text-royal">{passage}</p>{pinyin && <p className="mt-2 whitespace-pre-wrap text-sm leading-6 text-royal/70">{pinyinFor(passage, passagePinyin)}</p>}</div>}
     {p.image_path && <PromptImage path={p.image_path} />}{p.audio_path && <AudioPlayer path={p.audio_path} />}
-    {q.type === 'single_choice' && <div className="grid gap-2">{opts.map((o) => <button key={o.id} disabled={!!result} onClick={() => onChange(o.id)} className={cn('hanzi rounded-xl px-4 py-2.5 text-left ring-1 ring-royal/15 transition', value === o.id && 'bg-royal text-white')}>{o.text}{pinyin && o.pinyin && <span className="ml-2 font-sans text-sm opacity-70">{o.pinyin}</span>}</button>)}</div>}
+    {q.type === 'single_choice' && <div className="grid gap-2">{opts.map((o) => {
+      const label = optionLabel(o, tr_);
+      const zh = o.text_i18n?.zh && hasHanzi(o.text_i18n.zh) ? o.text_i18n.zh : (hasHanzi(o.text) ? o.text : '');
+      const pronunciation = pinyinFor(zh || label, o.pinyin);
+      return <button key={o.id} disabled={!!result} onClick={() => onChange(o.id)} className={cn('rounded-xl px-4 py-2.5 text-left ring-1 ring-royal/15 transition', value === o.id && 'bg-royal text-white')}>
+        <span className={hasHanzi(label) ? 'hanzi block' : 'block'}>{label}</span>
+        {pinyin && zh && zh !== label && <span className="hanzi mt-1 block text-sm text-royal/80">{zh}</span>}
+        {pinyin && pronunciation && <span className="mt-1 block font-sans text-sm text-royal/70">{pronunciation}</span>}
+      </button>;
+    })}</div>}
     {q.type === 'true_false' && <div className="flex gap-2">{[true, false].map((b) => <Button key={String(b)} disabled={!!result} variant={value === b ? 'primary' : 'secondary'} onClick={() => onChange(b)}>{b ? 'True' : 'False'}</Button>)}</div>}
     {['fill_blank', 'short_text', 'dictation'].includes(q.type) && <input aria-label="Answer" disabled={!!result} value={(value as string) ?? ''} onChange={(e) => onChange(e.target.value)} className="hanzi w-full rounded-xl border border-royal/20 px-3 py-2.5 text-lg outline-none focus:border-royal" />}
-    {q.type === 'ordering' && <div><div className="mb-2 min-h-12 rounded-xl bg-mist p-2">{chosen.length ? chosen.map((id) => <span key={id} className="hanzi mr-1 inline-block rounded-lg bg-white px-2 py-1">{opts.find((o) => o.id === id)?.text}</span>) : <span className="text-sm text-slate-500">Tap the words in order</span>}</div>
-      <div className="flex flex-wrap gap-2">{opts.filter((o) => !chosen.includes(o.id)).map((o) => <button key={o.id} disabled={!!result} onClick={() => onChange([...chosen, o.id])} className="hanzi rounded-xl px-3 py-1.5 ring-1 ring-royal/20">{o.text}</button>)}{!!chosen.length && !result && <Button size="sm" variant="ghost" onClick={() => onChange([])}>Reset</Button>}</div></div>}
+    {q.type === 'ordering' && <div><div className="mb-2 min-h-12 rounded-xl bg-mist p-2">{chosen.length ? chosen.map((id) => <span key={id} className="hanzi mr-1 inline-block rounded-lg bg-white px-2 py-1">{selectedLabel(id)}</span>) : <span className="text-sm text-slate-500">Tap the words in order</span>}</div>
+      <div className="flex flex-wrap gap-2">{opts.filter((o) => !chosen.includes(o.id)).map((o) => <button key={o.id} disabled={!!result} onClick={() => onChange([...chosen, o.id])} className="rounded-xl px-3 py-1.5 ring-1 ring-royal/20"><span className={hasHanzi(optionLabel(o, tr_)) ? 'hanzi block' : 'block'}>{optionLabel(o, tr_)}</span>{pinyin && pinyinFor(optionLabel(o, tr_), o.pinyin) && <span className="block text-xs text-royal/70">{pinyinFor(optionLabel(o, tr_), o.pinyin)}</span>}</button>)}{!!chosen.length && !result && <Button size="sm" variant="ghost" onClick={() => onChange([])}>Reset</Button>}</div></div>}
     {q.type === 'free_writing' && <TextArea aria-label="Your text" value={(value as string) ?? ''} onChange={(e) => onChange(e.target.value)} maxLength={3000} className="hanzi" />}
     {q.type === 'audio_response' && <Recorder onDone={(b) => onChange(b)} />}
     {result && !result.manual && !result.correct && result.correct_answer != null && <p className="text-sm text-slate-600">Correct answer: <b className="hanzi">{JSON.stringify((result.correct_answer as Record<string, unknown>).answer ?? (result.correct_answer as Record<string, unknown>).answers)}</b></p>}
