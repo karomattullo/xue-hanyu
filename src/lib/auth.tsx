@@ -72,17 +72,30 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     let alive = true;
     (async () => {
+      let timeoutId: ReturnType<typeof setTimeout> | undefined;
+      const deadline = new Promise<never>((_, reject) => {
+        timeoutId = setTimeout(() => reject(new Error('AUTH_STARTUP_TIMEOUT')), 15000);
+      });
       try {
-        const r = await sb.auth.init();
-        if (!alive) return;
-        setRecovery(r.recovery);
-        setSession(sb.session());
-        await load();
+        const initialize = async () => {
+          const r = await sb.auth.init();
+          if (!alive) return;
+          setRecovery(r.recovery);
+          setSession(sb.session());
+          await load();
+        };
+        // Bound the complete auth + profile bootstrap. A stalled Supabase request must not
+        // leave every protected route on an endless Loading screen.
+        await Promise.race([initialize(), deadline]);
       } catch (error) {
-        // A stale/expired session or a temporary Auth API outage must never keep the whole app in its boot spinner.
         console.error('HanYu auth initialization failed:', error);
-        if (alive) { setSession(sb.session()); setMe(null); setAuthError(error instanceof Error ? error.message : 'AUTH_INITIALIZATION_FAILED'); }
+        if (alive) {
+          setSession(sb.session());
+          setMe(null);
+          setAuthError(error instanceof Error ? error.message : 'AUTH_INITIALIZATION_FAILED');
+        }
       } finally {
+        if (timeoutId) clearTimeout(timeoutId);
         if (alive) setReady(true);
       }
     })();
