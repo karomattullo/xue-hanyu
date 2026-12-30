@@ -93,9 +93,39 @@ export function ExamAttemptPage() {
   const t = useT(); const { id = '' } = useParams(); const { reload, me } = useAuth();
   const q = useQuery([id], () => unwrap(sb.rpc<Payload>('get_exam_questions', { p_attempt: id })));
   const [answers, setAnswers] = useState<Record<string, unknown>>({}); const [pending, setPending] = useState<Question | null | undefined>(undefined); const [busy, setBusy] = useState(false);
+  const [remainingSeconds, setRemainingSeconds] = useState(30);
+  const answersRef = useRef<Record<string, unknown>>({});
+  const advanceLock = useRef(false);
   const seeded = useRef(false);
   const data = q.data; const placement = data?.attempt.exam_type === 'placement';
   useEffect(() => { if (data && !seeded.current) { seeded.current = true; setAnswers(Object.fromEntries(data.questions.filter((x) => x.answer != null).map((x) => [x.id, examAnswerValue(x.answer)]))); } }, [data]);
+  useEffect(() => { answersRef.current = answers; }, [answers]);
+  async function advancePlacement() {
+    if (!pending || advanceLock.current || busy) return;
+    advanceLock.current = true; setBusy(true);
+    try {
+      const answer = answersRef.current[pending.id];
+      await unwrap(sb.rpc('save_exam_answer', { p_attempt: id, p_question: pending.id, p_answer: answer === undefined ? null : await prepareAnswer(answer, me!.profile.id) }));
+      q.reload();
+    } catch (e) {
+      advanceLock.current = false;
+      toast(errText(e), 'err');
+    } finally { setBusy(false); }
+  }
+  useEffect(() => {
+    if (!placement || !pending || done) return;
+    advanceLock.current = false;
+    setRemainingSeconds(30);
+    const endsAt = Date.now() + 30000;
+    const timer = window.setInterval(() => {
+      const left = Math.max(0, Math.ceil((endsAt - Date.now()) / 1000));
+      setRemainingSeconds(left);
+      if (left === 0) { window.clearInterval(timer); void advancePlacement(); }
+    }, 250);
+    return () => window.clearInterval(timer);
+    // The timer must restart only when the current question changes.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [placement, pending?.id, done]);
   useEffect(() => {
     if (!data || data.attempt.status !== 'in_progress' || !placement) return;
     const unanswered = data.questions.find((x) => x.answer == null);
@@ -116,17 +146,13 @@ export function ExamAttemptPage() {
     setAnswers((a) => ({ ...a, [qid]: v }));
     if (!placement || v === undefined) { try { await unwrap(sb.rpc('save_exam_answer', { p_attempt: id, p_question: qid, p_answer: await prepareAnswer(v, me!.profile.id) })); } catch (e) { toast(errText(e), 'err'); } }
   }
-  async function placementNext() {
-    const cur = pending!; setBusy(true);
-    try { await unwrap(sb.rpc('save_exam_answer', { p_attempt: id, p_question: cur.id, p_answer: (await prepareAnswer(answers[cur.id], me!.profile.id)) ?? null })); q.reload(); }
-    catch (e) { toast(errText(e), 'err'); } setBusy(false);
-  }
+  async function placementNext() { await advancePlacement(); }
   const list = placement ? [] : data.questions;
   const answered = placement ? data.questions.filter((x) => x.answer != null).length : Object.keys(answers).length;
   return <div className="mx-auto max-w-3xl">
     <PageHeader title={placement ? 'Placement test' : `Exam: ${data.attempt.exam_type}`} sub={t('exam.internal')} actions={data.attempt.expires_at ? <Countdown to={data.attempt.expires_at} onEnd={submit} /> : undefined} />
-    {placement ? (pending === undefined ? <Loading /> : pending ? <div><p className="mb-2 text-sm text-slate-500">Question {data.questions.length} / 44 · {({ listening: 'Listening · Шунидан', reading: 'Reading · Хондан', writing: 'Writing · Навиштан', vocab_grammar: 'Vocabulary & Grammar · Луғат ва грамматика' } as Record<string, string>)[pending.skill] ?? pending.skill}</p>
-        <QuestionView q={pending} value={answers[pending.id]} onChange={(v) => setAnswers((a) => ({ ...a, [pending.id]: v }))} pinyin />
+    {placement ? (pending === undefined ? <Loading /> : pending ? <div><div className="mb-2 flex items-center justify-between gap-3 text-sm text-slate-500"><span>Question {data.questions.length} · {({ listening: 'Listening · Шунидан', reading: 'Reading · Хондан', writing: 'Writing · Навиштан', vocab_grammar: 'Vocabulary & Grammar · Луғат ва грамматика' } as Record<string, string>)[pending.skill] ?? pending.skill}</span><span className={remainingSeconds <= 10 ? 'font-semibold text-cred' : 'font-semibold text-royal'}>⏱ {remainingSeconds} сония</span></div>
+        <QuestionView q={pending} value={answers[pending.id]} onChange={(v) => { answersRef.current = { ...answersRef.current, [pending.id]: v }; setAnswers((a) => ({ ...a, [pending.id]: v })); }} pinyin />
         <div className="mt-4 flex justify-end"><Button size="lg" disabled={busy} onClick={placementNext}>{t('common.next')}</Button></div></div>
         : <Card className="text-center"><p className="mb-3">All questions answered.</p><Button size="lg" disabled={busy} onClick={submit}>Finish &amp; see result</Button></Card>)
       : <><div className="mb-3 text-sm text-slate-500">{answered} / {list.length} answered</div>
