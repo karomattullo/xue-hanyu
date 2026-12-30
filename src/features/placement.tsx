@@ -6,7 +6,7 @@ import { navigate } from '../lib/router';
 import { Button, Card, ErrorBox, Loading, PageHeader } from '../components/ui';
 import { useAuth } from '../lib/auth';
 
-const REQUIRED = ['listening', 'reading', 'writing', 'vocab_grammar'] as const;
+const REQUIRED: Record<string, number> = { listening: 60, reading: 10, writing: 10, vocab_grammar: 10 };
 const LABELS: Record<string, string> = {
   listening: 'Шунидан (听力)', reading: 'Хондан (阅读)',
   writing: 'Навиштан (写作)', vocab_grammar: 'Луғат ва грамматика (词汇与语法)',
@@ -16,9 +16,9 @@ export function PlacementRedirect() {
   const t = useT(); const { me } = useAuth(); const [busy, setBusy] = useState(false);
   const q = useQuery(['placement-readiness'], async () => {
     const rows = await unwrap(sb.from<{ skill: string }[]>('questions').select('skill').eq('pool', 'placement').eq('status', 'published'));
-    return REQUIRED.map((skill) => ({ skill, count: rows.filter((x) => x.skill === skill).length }));
+    return Object.keys(REQUIRED).map((skill) => ({ skill, count: rows.filter((x) => x.skill === skill).length }));
   });
-  const ready = !!q.data && q.data.every((x) => x.count >= 10);
+  const ready = !!q.data && q.data.every((x) => x.count >= REQUIRED[x.skill]);
   const alreadyPlaced = useQuery(['placement-completed', me?.profile.id], () => unwrap(sb.from<{ placement_attempt_id: string | null }>('learning_profiles').select('placement_attempt_id').maybeSingle()));
   useEffect(() => { if (alreadyPlaced.data?.placement_attempt_id) navigate('/app/path', { replace: true }); }, [alreadyPlaced.data?.placement_attempt_id]);
   async function start() {
@@ -50,9 +50,9 @@ export function PlacementRedirect() {
       <h3 className="font-semibold text-royal">Омодагии саволҳо</h3>
       {q.loading ? <Loading /> : q.error ? <ErrorBox message={q.error} /> : <>
         {q.data?.map((x) => <div key={x.skill} className="flex items-center justify-between gap-3 border-b border-royal/5 py-2 text-sm">
-          <span>{LABELS[x.skill]}</span><b className={x.count >= 10 ? 'text-emerald-700' : 'text-cred'}>{x.count}/10</b>
+          <span>{LABELS[x.skill]}</span><b className={x.count >= 10 ? 'text-emerald-700' : 'text-cred'}>{x.count}/{REQUIRED[x.skill]}</b>
         </div>)}
-        {!ready && <p className="text-sm text-cred">Ҳоло саволҳои тест пурра нашр нашудаанд. Администратор бояд барои ҳар бахш камаш 10 саволи нашршуда илова кунад.</p>}
+        {!ready && <p className="text-sm text-cred">Ҳоло саволҳои тест пурра нашр нашудаанд. Администратор бояд барои ҳар бахш барои шунидан 60 ва барои ҳар бахши дигар камаш 10 саволи нашршуда илова кунад.</p>}
         <Button size="lg" className="w-full" onClick={start} disabled={!ready || busy || !!alreadyPlaced.data?.placement_attempt_id}>{busy ? 'Оғоз шуда истодааст…' : 'Оғози Placement Test'}</Button>
       </>}
     </Card>
