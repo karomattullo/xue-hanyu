@@ -46,7 +46,7 @@ export function HomeDashboard() {
         <h1>Xue Hanyu · HanYu Academy</h1>
         <p>{t('home.banner')}</p>
         <div className="hy-reference-actions">
-          <LinkButton to={nextVideo ? '/app/videos/'+nextVideo.id : placed ? '/app/path' : '/app/placement'} size="md"><span className="hy-reference-play">▶</span>{placed ? '{t('home.startLesson')}' : '{t('home.determine')}'} <span>→</span></LinkButton>
+          <LinkButton to={nextVideo ? '/app/videos/'+nextVideo.id : placed ? '/app/path' : '/app/placement'} size="md"><span className="hy-reference-play">▶</span>{placed ? t('home.startLesson') : t('home.determine')} <span>→</span></LinkButton>
           <LinkButton to="/app/library" variant="secondary" size="md">▣ {t('home.library')}</LinkButton>
         </div>
       </div>
@@ -62,7 +62,7 @@ export function HomeDashboard() {
             <div className="hy-reference-stats">
               <div><b className="stat-symbol">★</b><span><strong>{me.stats.xp_total.toLocaleString()} XP</strong><small>{t('home.collected')}</small></span></div>
               <div><b className="stat-symbol">🏆</b><span><strong>HSK {me.level?.level ?? '—'}</strong><small>{t('home.level')}</small></span></div>
-              <div><b className="stat-symbol">▦</b><span><strong>{me.stats.streak_current} {t('home.days')}</strong><small>Фаъолият</small></span></div>
+              <div><b className="stat-symbol">▦</b><span><strong>{me.stats.streak_current} {t('home.days')}</strong><small>{t('home.activity')}</small></span></div>
             </div>
             <div className="hy-reference-chart" aria-label="Намоиши пешрафти омӯзиш"><svg viewBox="0 0 520 112" role="img"><defs><linearGradient id="hyChartFill" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stopColor="#4c9cff" stopOpacity=".25"/><stop offset="1" stopColor="#4c9cff" stopOpacity="0"/></linearGradient></defs><path d="M0 100 L70 89 L130 82 L185 76 L235 73 L285 58 L330 63 L385 35 L430 34 L480 10 L520 0 L520 112 L0 112Z" fill="url(#hyChartFill)"/><path d="M0 100 L70 89 L130 82 L185 76 L235 73 L285 58 L330 63 L385 35 L430 34 L480 10 L520 0" fill="none" stroke="#3989ef" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"/>{[[70,89],[130,82],[185,76],[235,73],[285,58],[330,63],[385,35],[430,34],[480,10],[520,0]].map(([x,y])=><circle key={x} cx={x} cy={y} r="3.5" fill="#fff" stroke="#3989ef" strokeWidth="2"/>)}</svg></div>
           </div>
@@ -74,7 +74,7 @@ export function HomeDashboard() {
         </section>
 
         <section className="hy-reference-goal">
-          <div className="hy-goal-icon">◎</div><div className="hy-goal-copy"><strong>Ҳадафи им{t('home.days')}и шумо:</strong><span>{placed ? 'Им{t('home.days')} як қадам ба пеш гузоред!' : '{t('home.learnWords')}'}</span></div>
+          <div className="hy-goal-icon">◎</div><div className="hy-goal-copy"><strong>{t('home.todayGoal')}</strong><span>{placed ? t('home.learnWords') : t('home.learnWords')}</span></div>
           <LinkButton to={placed ? '/app/daily-challenge' : '/app/placement'} size="sm">{t('home.start')}</LinkButton>
           <div className="hy-goal-panda" aria-hidden="true">🐼</div>
         </section>
@@ -82,8 +82,8 @@ export function HomeDashboard() {
 
       <aside className="hy-reference-aside">
         <section className="hy-reference-premium">
-          <div className="hy-premium-crown">♛</div><div><strong>{isPremium ? '{t('home.premiumActive')}' : 'Premium'}</strong><p>{isPremium ? '{t('home.premiumDesc')}' : 'Имкониятҳои бештар барои омӯзиш'}</p></div>
-          <Link to="/app/premium">{isPremium ? '{t('home.manage')}' : 'Баҳрамандӣ'} <span>→</span></Link>
+          <div className="hy-premium-crown">♛</div><div><strong>{isPremium ? t('home.premiumActive') : 'Premium'}</strong><p>{t('home.premiumDesc')}</p></div>
+          <Link to="/app/premium">{t('home.manage')} <span>→</span></Link>
         </section>
         <section className="hy-reference-panel hy-reference-ranking">
           <div className="hy-reference-panel-heading"><h2><span>▥</span> {t('home.studentRating')}</h2><Link to="/app/leaderboard">{t('home.seeAll')}</Link></div>
