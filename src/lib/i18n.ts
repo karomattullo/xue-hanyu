@@ -160,10 +160,16 @@ const zh: Dict = {
 const DICTS: Record<Lang, Dict> = { ru, tg, zh };
 
 let lang: Lang = ((): Lang => {
-  try { const s = localStorage.getItem('hy.lang'); if (s && s in DICTS) return s as Lang; } catch { /* ignore */ }
+  try {
+    const s = localStorage.getItem('hy.lang');
+    // Previous builds defaulted every new browser to Tajik. Migrate that old default once.
+    if (s === 'tg') { localStorage.setItem('hy.lang', 'ru'); return 'ru'; }
+    if (s && s in DICTS) return s as Lang;
+  } catch { /* ignore */ }
   return 'ru';
 })();
 const subs = new Set<() => void>();
+if (typeof document !== 'undefined') document.documentElement.lang = lang;
 export function setLang(l: Lang) {
   // Older accounts may still have the removed English locale saved in Supabase.
   // Normalize unsupported values before any component reads the dictionary.
