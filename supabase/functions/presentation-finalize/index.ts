@@ -8,23 +8,31 @@ Deno.serve(async (req) => {
   const auth = await requireAdmin(req);
   if (auth instanceof Response) return auth;
   const { presentation_id, path, name, page_count } = await req.json().catch(() => ({}));
-  if (!presentation_id || !path || !name || !String(path).startsWith(presentation_id + '/')) return json(req, { error: 'BAD_REQUEST' }, 400);
+  const id = String(presentation_id ?? '');
+  const objectPath = String(path ?? '');
+  const fileName = String(name ?? '');
+  const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+  if (!uuid.test(id) || !objectPath.startsWith(id + '/') || objectPath.length > 512 ||
+      objectPath.includes('..') || objectPath.includes('\\\\') || /[\\x00-\\x1f\\x7f]/.test(objectPath) ||
+      fileName.length < 1 || fileName.length > 255 || /[\\x00-\\x1f\\x7f]/.test(fileName)) {
+    return json(req, { error: 'BAD_REQUEST' }, 400);
+  }
   const admin = adminClient();
-  const { data: signed } = await admin.storage.from('presentations').createSignedUrl(path, 60);
+  const { data: signed } = await admin.storage.from('presentations').createSignedUrl(objectPath, 60);
   if (!signed) return json(req, { error: 'OBJECT_NOT_FOUND' }, 404);
   const head = await fetch(signed.signedUrl, { headers: { range: 'bytes=0-65535' } });
   const bytes = new Uint8Array(await head.arrayBuffer());
   const total = Number((head.headers.get('content-range') ?? '').split('/')[1] ?? head.headers.get('content-length') ?? 0);
-  const check = validatePresentation(String(name), total, bytes);
+  const check = validatePresentation(fileName, total, bytes);
   if (!check.ok) {
-    await admin.storage.from('presentations').remove([path]);
+    await admin.storage.from('presentations').remove([objectPath]);
     return json(req, { error: check.error }, 422);
   }
   const kind = check.kind === 'pdf' ? 'original_pdf' : 'original_pptx';
   await admin.from('presentation_files').update({ is_current: false }).eq('presentation_id', presentation_id).eq('kind', kind);
   const converterOn = !!(Deno.env.get('CONVERTER_URL') && Deno.env.get('CONVERTER_HMAC_SECRET'));
   const { data: row, error } = await admin.from('presentation_files').insert({
-    presentation_id, kind, storage_path: path, size_bytes: total,
+    presentation_id, kind, storage_path: objectPath, size_bytes: total,
     mime_type: check.kind === 'pdf' ? 'application/pdf' : 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
     page_count: check.kind === 'pdf' ? (Number(page_count) || null) : null,
     conversion: check.kind === 'pdf' ? 'not_needed' : converterOn ? 'queued' : 'not_needed',
