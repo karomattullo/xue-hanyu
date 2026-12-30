@@ -13,8 +13,8 @@ Deno.serve(async (req) => {
   const fileName = String(name ?? '');
   const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
   if (!uuid.test(id) || !objectPath.startsWith(id + '/') || objectPath.length > 512 ||
-      objectPath.includes('..') || objectPath.includes('\\\\') || /[\\x00-\\x1f\\x7f]/.test(objectPath) ||
-      fileName.length < 1 || fileName.length > 255 || /[\\x00-\\x1f\\x7f]/.test(fileName)) {
+      objectPath.includes('..') || objectPath.includes('\\') || /[\x00-\x1f\x7f]/.test(objectPath) ||
+      fileName.length < 1 || fileName.length > 255 || /[\x00-\x1f\x7f]/.test(fileName)) {
     return json(req, { error: 'BAD_REQUEST' }, 400);
   }
   const admin = adminClient();
