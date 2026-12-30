@@ -8,7 +8,12 @@ import { Badge, Button, Card, Empty, ErrorBox, Input, Loading, Modal, PageHeader
 import { useLevels } from './learn';
 import type { Grammar, Row, Vocab } from '../types';
 
-const meaning = (t: Record<string, string> | null | undefined, lang: string) => (t ? t[lang] || t.en || t.ru || t.tg || Object.values(t)[0] || '' : '');
+const meaning = (t: Record<string, string> | null | undefined, lang: string) => {
+  if (!t) return '';
+  if (lang === 'ru') return t.ru || t.en || '';
+  if (lang === 'tg') return t.tg || t.ru || t.en || '';
+  return t.zh || t.ru || t.en || '';
+};
 
 export function GrammarCard({ g }: { g: Grammar }) {
   const tr_ = useLearningText(); const t = useT();
