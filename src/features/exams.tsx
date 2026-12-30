@@ -64,11 +64,6 @@ function Countdown({ to, onEnd }: { to: string; onEnd: () => void }) {
 }
 
 function examAnswerValue(value: unknown): unknown { return value && typeof value === 'object' && !Array.isArray(value) && 'answer' in value ? (value as { answer: unknown }).answer : value; }
-function examAnswerPayload(question: Question | undefined, value: unknown): unknown {
-  if (!question || ['free_writing', 'audio_response'].includes(question.type) || value == null) return value;
-  if (['single_choice', 'true_false', 'ordering'].includes(question.type)) return value && typeof value === 'object' && !Array.isArray(value) && 'answer' in value ? value : { answer: value };
-  return value;
-}
 interface Payload { attempt: { id: string; exam_type: string; status: string; expires_at: string | null; level_id: string | null }; questions: (Question & { position: number; section: string; answer: unknown })[] }
 
 export function ExamAttemptPage() {
@@ -96,11 +91,11 @@ export function ExamAttemptPage() {
   if (data.attempt.status !== 'in_progress' || done) return <ExamResult id={id} />;
   async function save(qid: string, v: unknown) {
     setAnswers((a) => ({ ...a, [qid]: v }));
-    if (!placement || v === undefined) { try { await unwrap(sb.rpc('save_exam_answer', { p_attempt: id, p_question: qid, p_answer: await prepareAnswer(examAnswerPayload(data?.questions.find((x) => x.id === qid), v), me!.profile.id) })); } catch (e) { toast(errText(e), 'err'); } }
+    if (!placement || v === undefined) { try { await unwrap(sb.rpc('save_exam_answer', { p_attempt: id, p_question: qid, p_answer: await prepareAnswer(v, me!.profile.id) })); } catch (e) { toast(errText(e), 'err'); } }
   }
   async function placementNext() {
     const cur = pending!; setBusy(true);
-    try { await unwrap(sb.rpc('save_exam_answer', { p_attempt: id, p_question: cur.id, p_answer: (await prepareAnswer(examAnswerPayload(cur, answers[cur.id]), me!.profile.id)) ?? null })); q.reload(); }
+    try { await unwrap(sb.rpc('save_exam_answer', { p_attempt: id, p_question: cur.id, p_answer: (await prepareAnswer(answers[cur.id], me!.profile.id)) ?? null })); q.reload(); }
     catch (e) { toast(errText(e), 'err'); } setBusy(false);
   }
   const list = placement ? [] : data.questions;
