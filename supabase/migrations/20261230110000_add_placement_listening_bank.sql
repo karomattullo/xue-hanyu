@@ -16,7 +16,7 @@ begin
       skill, type, level_id, difficulty, pool, prompt, options,
       max_score, sort_order, status, source
     ) values (
-      'listening', 'single_choice', v_level, (item ->> 'level')::int,
+      'listening', 'single_choice', v_level, least(5, (item ->> 'level')::int),
       'placement',
       jsonb_build_object(
         'text_i18n', jsonb_build_object(
