@@ -15,6 +15,15 @@ const meaning = (t: Record<string, string> | null | undefined, lang: string) => 
   return t.zh || t.ru || t.en || '';
 };
 
+function TranslationPair({ translations }: { translations: Record<string, string> | null | undefined }) {
+  const tg = translations?.tg?.trim();
+  const ru = translations?.ru?.trim();
+  return <div className="mt-2 grid gap-1 text-sm">
+    <p><span className="mr-1 text-xs font-semibold text-slate-400">Тоҷикӣ:</span>{tg || 'Тарҷума илова нашудааст'}</p>
+    <p><span className="mr-1 text-xs font-semibold text-slate-400">Русский:</span>{ru || 'Перевод ещё не добавлен'}</p>
+  </div>;
+}
+
 export function GrammarCard({ g }: { g: Grammar }) {
   const tr_ = useLearningText(); const t = useT();
   return <Card><div className="flex items-start justify-between"><h3 className="text-lg font-semibold text-royal">{tr_(g.title_i18n)}</h3>{g.is_demo && <Badge tone="red">DEMO</Badge>}</div>
@@ -56,7 +65,7 @@ function ReviewSession() {
     {!card ? <Empty>{t('vocab.nothingDue')}</Empty> :
       <Card className="text-center"><div className="mb-1 text-xs text-slate-500">{i + 1} / {cards.length} {card.d.state === 'relearning' && <Badge tone="red">{t('vocab.relearning')}</Badge>}</div>
         <div className="hanzi my-6 text-6xl text-royal">{card.v!.hanzi}</div>
-        {show ? <><div className="text-xl text-royal/80">{card.v!.pinyin} <SpeakButton text={card.v!.hanzi} /></div><div className="mt-1 text-lg">{meaning(card.v!.translations, lang)}</div>
+        {show ? <><div className="text-xl text-royal/80">{card.v!.pinyin} <SpeakButton text={card.v!.hanzi} /></div><TranslationPair translations={card.v!.translations} />
           <div className="mt-6 grid grid-cols-4 gap-2">{[[t('vocab.again'), 1, 'danger'], [t('vocab.hard'), 3, 'secondary'], [t('vocab.good'), 4, 'primary'], [t('vocab.easy'), 5, 'primary']].map(([l, g, v]) => <Button key={l as string} disabled={busy} variant={v as never} onClick={() => grade(g as number)}>{l}</Button>)}</div></> :
           <Button size="lg" onClick={() => { setShow(true); speak(card.v!.hanzi); }}>{t('vocab.showAnswer')}</Button>}</Card>}
     <span className="sr-only">{t('nav.vocabulary')}</span></div>;
@@ -95,7 +104,7 @@ function Browse() {
         const ch = q.data?.chars.find(c => c.hanzi === v.hanzi);
         return <Card key={v.id} className="!p-4"><div className="flex justify-between"><div><div className="hanzi text-3xl text-royal">{v.hanzi}</div><div className="text-sm text-royal/70">{v.pinyin}</div></div>
           <div className="flex"><SpeakButton text={v.hanzi} /><button aria-label="Favorite" onClick={() => fav(v)} className="p-1.5">{q.data?.favs.has(v.id) ? '⭐' : '☆'}</button></div></div>
-          <p className="mt-1 text-sm">{meaning(v.translations, lang)}</p>
+          <TranslationPair translations={v.translations} />
           <div className="mt-3 flex flex-wrap gap-2"><Button size="sm" variant="secondary" onClick={() => review(v)}>{t('vocab.addCard')}</Button>
             {!!q.data?.lists.length && <Select aria-label={t('vocab.addToList')} className="!w-auto !py-1 text-sm" defaultValue="" onChange={(e) => { toList(v, e.target.value); e.target.value = ''; }}><option value="">+ {t('vocab.addToList')}…</option>{q.data.lists.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}</Select>}
           </div>
@@ -120,7 +129,7 @@ function Lists() {
   async function rm(vid: string) { await sb.from('vocab_list_items').delete().match({ list_id: open!, vocabulary_id: vid }); q.reload(); }
   return <div><div className="mb-4 flex gap-2"><Input placeholder={t('vocab.newList')} value={name} onChange={(e) => setName(e.target.value)} maxLength={60} className="!w-64" /><Button onClick={create}>{t('vocab.createList')}</Button></div>
     {!q.data?.lists.length ? <Empty>{t('vocab.noLists')}</Empty> : <div className="grid gap-4 lg:grid-cols-3"><div className="space-y-2">{q.data.lists.map((l) => <Card key={l.id} className={cn('flex items-center justify-between !p-3', open === l.id && 'ring-2 ring-royal')}><button className="flex-1 text-left font-medium" onClick={() => setOpen(l.id)}>{l.name}</button><Button size="sm" variant="danger" onClick={() => del(l.id)}>✕</Button></Card>)}</div>
-      <div className="lg:col-span-2">{open ? (vocab.data?.length ? <div className="grid gap-2 sm:grid-cols-2">{vocab.data.map((v) => <Card key={v.id} className="flex items-center justify-between !p-3"><span><span className="hanzi text-xl">{v.hanzi}</span> <span className="text-sm text-slate-500">{v.pinyin} · {meaning(v.translations, lang)}</span></span><Button size="sm" variant="ghost" onClick={() => rm(v.id)}>✕</Button></Card>)}</div> : <Empty />) : <Empty>{t('vocab.selectList')}</Empty>}</div></div>}</div>;
+      <div className="lg:col-span-2">{open ? (vocab.data?.length ? <div className="grid gap-2 sm:grid-cols-2">{vocab.data.map((v) => <Card key={v.id} className="flex items-center justify-between !p-3"><span><span className="hanzi text-xl">{v.hanzi}</span> <span className="text-sm text-slate-500">{v.pinyin}</span><TranslationPair translations={v.translations} /></span><Button size="sm" variant="ghost" onClick={() => rm(v.id)}>✕</Button></Card>)}</div> : <Empty />) : <Empty>{t('vocab.selectList')}</Empty>}</div></div>}</div>;
 }
 
 function Favorites() {
@@ -129,7 +138,7 @@ function Favorites() {
     const f = await unwrap(sb.from<{ target_id: string }[]>('favorites').select('target_id').eq('target_type', 'vocabulary'));
     return f.length ? unwrap(sb.from<Vocab[]>('vocabulary_items').select('*').in('id', f.map((x) => x.target_id))) : [];
   });
-  return q.loading ? <Loading /> : !q.data?.length ? <Empty>{t('vocab.noFavorites')}</Empty> : <div className="grid gap-2 sm:grid-cols-2">{q.data.map((v) => <Card key={v.id} className="!p-3"><span className="hanzi text-2xl text-royal">{v.hanzi}</span> <span className="text-sm text-slate-500">{v.pinyin} · {meaning(v.translations, lang)}</span></Card>)}</div>;
+  return q.loading ? <Loading /> : !q.data?.length ? <Empty>{t('vocab.noFavorites')}</Empty> : <div className="grid gap-2 sm:grid-cols-2">{q.data.map((v) => <Card key={v.id} className="!p-3"><span className="hanzi text-2xl text-royal">{v.hanzi}</span> <span className="text-sm text-slate-500">{v.pinyin}</span><TranslationPair translations={v.translations} /></Card>)}</div>;
 }
 
 export function VocabularyPage() {
