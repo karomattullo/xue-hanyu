@@ -105,7 +105,7 @@ export function ExamAttemptPage() {
     advanceLock.current = true; setBusy(true);
     try {
       const answer = answersRef.current[pending.id];
-      await unwrap(sb.rpc('save_exam_answer', { p_attempt: id, p_question: pending.id, p_answer: answer === undefined ? null : await prepareAnswer(answer, me!.profile.id) }));
+      await unwrap(sb.rpc('save_exam_answer', { p_attempt: id, p_question: pending.id, p_answer: answer === undefined ? { skipped: true } : await prepareAnswer(answer, me!.profile.id) }));
       q.reload();
     } catch (e) {
       advanceLock.current = false;
