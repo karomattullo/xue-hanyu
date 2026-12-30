@@ -1,7 +1,7 @@
 import type { I18nText } from './lib/i18n';
 export type Access = 'free' | 'premium';
 export type Status = 'draft' | 'published' | 'archived';
-export interface Level { id: string; level: number; name_i18n: I18nText; pass_percent: number }
+export interface Level { id: string; level: number; name_i18n: I18nText; pass_percent: number; cumulative_word_count: number }
 export interface Course { id: string; level_id: string; title_i18n: I18nText; description_i18n: I18nText; status: Status; access_level: Access; sort_order: number; is_demo: boolean }
 export interface Unit { id: string; course_id: string; title_i18n: I18nText; status: Status; sort_order: number }
 export interface Lesson { id: string; unit_id: string; title_i18n: I18nText; summary_i18n: I18nText; estimated_minutes: number | null; status: Status; access_level: Access; sort_order: number; is_demo: boolean }
