@@ -117,7 +117,7 @@ export function CulturePage() {
   const t = useT(); const tr_ = useLearningText(); const { isPremium } = useAuth(); const [cat, setCat] = useState('daily_life');
   const q = useQuery([cat], async () => {
     const rows = await unwrap(sb.from<Row[]>('culture_articles').select('*').eq('status', 'published').eq('category', cat).order('created_at'));
-    return Promise.all(rows.map(async (a) => ({ ...a, image_url: a.image_path ? (await sb.storage.signedUrl('images', String(a.image_path), 3600)).data : null })));
+    return Promise.all(rows.map(async (a): Promise<Row & { image_url: string | null }> => ({ ...a, image_url: a.image_path ? (await sb.storage.signedUrl('images', String(a.image_path), 3600)).data : null })));
   });
   return <div><PageHeader title={t('nav.culture')} /><Tabs value={cat} onChange={setCat} tabs={CATS.map((c) => ({ id: c, label: c.replace('_', ' ') }))} />
     {q.loading ? <Loading /> : !q.data?.length ? <Empty>No articles in this category yet.</Empty> : <div className="grid gap-3 sm:grid-cols-2">{q.data.map((a) => { const locked = a.access_level === 'premium' && !isPremium;
