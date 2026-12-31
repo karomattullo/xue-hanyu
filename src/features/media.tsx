@@ -115,17 +115,29 @@ export function VideoPage() {
 const CATS = ['history', 'traditions', 'festivals', 'geography', 'daily_life', 'etiquette', 'video'];
 export function CulturePage() {
   const t = useT(); const tr_ = useLearningText(); const { isPremium } = useAuth(); const [cat, setCat] = useState('daily_life');
-  const q = useQuery([cat], () => unwrap(sb.from<Row[]>('culture_articles').select('*').eq('status', 'published').eq('category', cat).order('created_at')));
+  const q = useQuery([cat], async () => {
+    const rows = await unwrap(sb.from<Row[]>('culture_articles').select('*').eq('status', 'published').eq('category', cat).order('created_at'));
+    return Promise.all(rows.map(async (a) => ({ ...a, image_url: a.image_path ? (await sb.storage.signedUrl('images', String(a.image_path), 3600)).data : null })));
+  });
   return <div><PageHeader title={t('nav.culture')} /><Tabs value={cat} onChange={setCat} tabs={CATS.map((c) => ({ id: c, label: c.replace('_', ' ') }))} />
     {q.loading ? <Loading /> : !q.data?.length ? <Empty>No articles in this category yet.</Empty> : <div className="grid gap-3 sm:grid-cols-2">{q.data.map((a) => { const locked = a.access_level === 'premium' && !isPremium;
-      return <Card key={a.id}><div className="flex justify-between"><h3 className="font-semibold text-royal">{tr_(a.title_i18n)}</h3>{a.is_demo && <DemoBadge />}</div><p className="my-1 text-sm text-slate-600">{tr_(a.summary_i18n)}</p>{locked ? <LinkButton size="sm" variant="red" to="/app/premium">🔒 {t('common.getpremium')}</LinkButton> : <LinkButton size="sm" to={`/app/culture/${a.id}`}>{t('common.open')}</LinkButton>}</Card>; })}</div>}</div>;
+      return <Card key={a.id} className="overflow-hidden p-0"><div className="p-4">{a.image_url && <img src={a.image_url} alt={tr_(a.title_i18n)} loading="lazy" className="mb-3 aspect-[16/9] w-full rounded-xl object-cover" />}<div className="flex justify-between gap-2"><h3 className="font-semibold text-royal">{tr_(a.title_i18n)}</h3>{a.is_demo && <DemoBadge />}</div><p className="my-2 text-sm text-slate-600">{tr_(a.summary_i18n)}</p>{locked ? <LinkButton size="sm" variant="red" to="/app/premium">🔒 {t('common.getpremium')}</LinkButton> : <LinkButton size="sm" to={`/app/culture/${a.id}`}>{t('common.open')}</LinkButton>}</div></Card>; })}</div>}</div>;
 }
 export function CultureArticle() {
   const tr_ = useLearningText(); const { id = '' } = useParams(); const t = useT();
-  const q = useQuery([id], async () => ({ a: await unwrap(sb.from<Row>('culture_articles').select('*').eq('id', id).maybeSingle()), body: await unwrap(sb.from<Row>('culture_bodies').select('*').eq('article_id', id).maybeSingle()), quiz: await unwrap(sb.from<Exercise[]>('exercises').select('*').eq('culture_article_id', id).eq('status', 'published')) }));
+  const q = useQuery([id], async () => {
+    const [a, body, quiz] = await Promise.all([
+      unwrap(sb.from<Row>('culture_articles').select('*').eq('id', id).maybeSingle()),
+      unwrap(sb.from<Row>('culture_bodies').select('*').eq('article_id', id).maybeSingle()),
+      unwrap(sb.from<Exercise[]>('exercises').select('*').eq('culture_article_id', id).eq('status', 'published')),
+    ]);
+    const image_url = a?.image_path ? (await sb.storage.signedUrl('images', String(a.image_path), 3600)).data : null;
+    return { a, body, quiz, image_url };
+  });
   if (q.loading) return <Loading />;
   if (!q.data?.a) return <ErrorBox message="Not found" />;
   return <div className="mx-auto max-w-3xl"><PageHeader title={tr_(q.data.a.title_i18n)} actions={<LinkButton size="sm" variant="secondary" to="/app/culture">{t('common.back')}</LinkButton>} />
+    {q.data.image_url && <img src={q.data.image_url} alt={tr_(q.data.a.title_i18n)} className="mb-4 aspect-[16/9] w-full rounded-2xl object-cover" />}
     {q.data.body ? <Card><div className="whitespace-pre-wrap leading-relaxed">{tr_(q.data.body.body_i18n)}</div>{q.data.body.video_url && <p className="mt-3"><a className="text-royal underline" href={q.data.body.video_url} target="_blank" rel="noopener noreferrer">Watch video ↗</a></p>}</Card> : <LockBanner />}
     {q.data.quiz.map((e) => <Card key={e.id} className="mt-3 flex items-center justify-between"><span>Quiz: {tr_(e.title_i18n)}</span><LinkButton size="sm" to={`/app/practice/${e.id}`}>{t('common.start')}</LinkButton></Card>)}
     <Link to="/app/culture" className="sr-only">back</Link></div>;
