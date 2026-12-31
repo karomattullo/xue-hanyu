@@ -1,3 +1,13 @@
+
+-- Old adaptive placement attempts cannot be resumed by the new staged engine.
+-- Expire only incompatible partial attempts; preserve valid stage boundaries.
+update public.exam_attempts a
+set status='expired', submitted_at=coalesce(a.submitted_at,now())
+where a.exam_type='placement' and a.status in ('in_progress','grading')
+  and a.placement_stage_result is null
+  and (select count(*) from public.exam_attempt_questions aq where aq.attempt_id=a.id)
+      not in (0, a.placement_stage::int * 40);
+
 -- Correct six-stage Placement Test configuration and stage-aware completion guard.
 update public.exam_blueprints
 set sections = jsonb_build_array(
