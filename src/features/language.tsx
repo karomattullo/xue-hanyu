@@ -218,29 +218,37 @@ export function DictionaryPage() {
 interface Ch { id: string; hanzi: string; pinyin: string; meaning_i18n: Record<string, string>; radical: string | null; stroke_count: number | null; strokes: string[]; compounds: { hanzi: string; pinyin?: string; meaning?: string }[] }
 
 export function StrokeAnimation({ strokes, run, hanzi }: { strokes: string[]; run: number; hanzi?: string }) {
-  const [remoteStrokes, setRemoteStrokes] = useState<string[]>([]);
+  const [strokeGroups, setStrokeGroups] = useState<string[][]>([]);
   const [loading, setLoading] = useState(false);
   const [unavailable, setUnavailable] = useState(false);
+  const strokeKey = strokes.join('\u0000');
   useEffect(() => {
-    if (strokes.length) { setRemoteStrokes(strokes); setUnavailable(false); return; }
+    if (strokeKey) { setStrokeGroups([strokes]); setUnavailable(false); return; }
     const chars = Array.from(hanzi ?? '');
-    if (chars.length !== 1) { setRemoteStrokes([]); setUnavailable(true); return; }
+    if (!chars.length) { setStrokeGroups([]); setUnavailable(true); return; }
     const controller = new AbortController();
-    setLoading(true); setUnavailable(false); setRemoteStrokes([]);
-    fetch(`https://cdn.jsdelivr.net/npm/hanzi-writer-data@2.0.1/${encodeURIComponent(chars[0])}.json`, { signal: controller.signal })
-      .then((response) => { if (!response.ok) throw new Error('Stroke data unavailable'); return response.json() as Promise<{ strokes?: string[] }>; })
-      .then((data) => { if (Array.isArray(data.strokes) && data.strokes.length) setRemoteStrokes(data.strokes); else setUnavailable(true); })
+    setLoading(true); setUnavailable(false); setStrokeGroups([]);
+    Promise.all(chars.map(async (character) => {
+      const response = await fetch(`https://cdn.jsdelivr.net/npm/hanzi-writer-data@2.0.1/${encodeURIComponent(character)}.json`, { signal: controller.signal });
+      if (!response.ok) throw new Error('Stroke data unavailable');
+      const data = await response.json() as { strokes?: string[] };
+      if (!Array.isArray(data.strokes) || !data.strokes.length) throw new Error('Stroke data unavailable');
+      return data.strokes;
+    })).then((groups) => setStrokeGroups(groups))
       .catch((error: unknown) => { if (!(error instanceof DOMException && error.name === 'AbortError')) setUnavailable(true); })
       .finally(() => { if (!controller.signal.aborted) setLoading(false); });
     return () => controller.abort();
-  }, [hanzi, strokes]);
-  const paths = strokes.length ? strokes : remoteStrokes;
+  }, [hanzi, strokeKey]);
+  const width = Math.max(1, strokeGroups.length) * 1024;
+  let sequence = 0;
   return <div>
-    <svg key={run} viewBox="0 0 1024 1024" className="h-56 w-56 rounded-2xl bg-mist/60" role="img" aria-label="Stroke order animation">
+    <svg key={run} viewBox={`0 0 ${width} 1024`} className="h-56 w-56 rounded-2xl bg-mist/60" role="img" aria-label="Stroke order animation">
       <style>{`@keyframes draw{to{stroke-dashoffset:0}}`}</style>
-      <path d="M512 0V1024M0 512H1024" stroke="#c9d8ee" strokeWidth="6" strokeDasharray="20 20" />
-      {paths.map((d, i) => <path key={i} d={d} pathLength={1} fill="none" stroke="#123B72" strokeWidth="64" strokeLinecap="round" strokeLinejoin="round"
-        style={{ strokeDasharray: 1, strokeDashoffset: 1, animation: `draw .8s ease forwards`, animationDelay: `${i * 0.9}s` }} />)}
+      {strokeGroups.map((group, groupIndex) => <g key={groupIndex} transform={`translate(${groupIndex * 1024} 0)`}>
+        <path d="M512 0V1024M0 512H1024" stroke="#c9d8ee" strokeWidth="6" strokeDasharray="20 20" />
+        {group.map((d, i) => { const order = sequence++; return <path key={i} d={d} pathLength={1} fill="none" stroke="#123B72" strokeWidth="64" strokeLinecap="round" strokeLinejoin="round"
+          style={{ strokeDasharray: 1, strokeDashoffset: 1, animation: `draw .8s ease forwards`, animationDelay: `${order * 0.9}s` }} />; })}
+      </g>)}
     </svg>
     {loading && <p className="mt-1 text-xs text-slate-500">Loading stroke order…</p>}
     {unavailable && <p className="mt-1 text-xs text-slate-500">Stroke animation is unavailable for this entry yet.</p>}
