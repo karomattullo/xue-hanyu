@@ -165,7 +165,13 @@ export function DictionaryPage() {
     const base = sb.from<Dict[]>('dictionary_entries').select('id,hanzi,pinyin,pinyin_plain,translations,examples,hsk_level');
     const filtered = hskLevel ? base.eq('hsk_level', Number(hskLevel)) : base;
     const matched = conds.length ? filtered.or(conds.join(',')) : filtered;
-    return unwrap(matched.order('hanzi').limit(40));
+    const entries: Dict[] = [];
+    for (let offset = 0; ; offset += 1000) {
+      const page = await unwrap(matched.order('hanzi').range(offset, offset + 999));
+      entries.push(...page);
+      if (page.length < 1000) break;
+    }
+    return entries;
   }, term.length > 0 || hskLevel.length > 0);
 
   function search(value: string) {
