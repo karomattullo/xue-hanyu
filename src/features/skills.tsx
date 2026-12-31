@@ -57,6 +57,7 @@ export function QuestionView({ q, value, onChange, pinyin, result }: { q: Questi
   return <Card className={cn('space-y-3', result && (result.manual ? '' : result.correct ? 'ring-emerald-400' : 'ring-cred/50'))}>
     <div className="flex items-center justify-between"><Badge tone="gray">{typeLabel[q.type] ?? q.type}</Badge>{result && !result.manual && <span>{result.correct ? '✅' : '❌'}</span>}</div>
     {p.text_i18n && <p className="text-lg">{tr_(p.text_i18n)}</p>}
+    {(p as typeof p & { admin_script_hanzi?: string }).admin_script_hanzi && !p.audio_path && <Button size="sm" variant="secondary" onClick={() => { if (!speak((p as typeof p & { admin_script_hanzi: string }).admin_script_hanzi)) toast('Овози чинӣ дар ин дастгоҳ дастрас нест.', 'err'); }}>▶️ Шунидани матн</Button>}
     {pinyin && promptZh && hasHanzi(promptZh) && promptZh !== p.hanzi && <div className="rounded-lg bg-mist/60 p-2"><p className="hanzi text-lg text-royal">{promptZh}</p><p className="text-sm text-royal/70">{pinyinFor(promptZh)}</p></div>}
     {p.hanzi && <div><p className="hanzi text-3xl text-royal">{p.hanzi}</p>{pinyin && <p className="font-sans text-sm text-royal/70">{pinyinFor(p.hanzi, p.pinyin)}</p>}</div>}
     {passage && <div className="rounded-xl bg-mist/60 p-3"><p className="hanzi whitespace-pre-wrap text-lg leading-8 text-royal">{passage}</p>{pinyin && <p className="mt-2 whitespace-pre-wrap text-sm leading-6 text-royal/70">{pinyinFor(passage, passagePinyin)}</p>}</div>}
