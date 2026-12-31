@@ -217,44 +217,86 @@ export function DictionaryPage() {
 
 interface Ch { id: string; hanzi: string; pinyin: string; meaning_i18n: Record<string, string>; radical: string | null; stroke_count: number | null; strokes: string[]; compounds: { hanzi: string; pinyin?: string; meaning?: string }[] }
 
-type StrokeCharacterData = { strokes: string[]; medians: number[][][] };
+type HanziWriterInstance = { animateCharacter: () => Promise<void>; pauseAnimation: () => void };
+type HanziWriterApi = {
+  create: (element: HTMLElement, character: string, options: {
+    width: number; height: number; padding: number; showOutline: boolean; showCharacter: boolean;
+    strokeColor: string; outlineColor: string; strokeAnimationSpeed: number; delayBetweenStrokes: number;
+  }) => HanziWriterInstance;
+};
 
-export function StrokeAnimation({ strokes, run, hanzi }: { strokes: string[]; run: number; hanzi?: string }) {
-  const [strokeGroups, setStrokeGroups] = useState<StrokeCharacterData[]>([]);
+declare global {
+  interface Window { HanziWriter?: HanziWriterApi }
+}
+
+let hanziWriterLoader: Promise<HanziWriterApi> | null = null;
+function loadHanziWriter(): Promise<HanziWriterApi> {
+  if (window.HanziWriter) return Promise.resolve(window.HanziWriter);
+  if (!hanziWriterLoader) {
+    hanziWriterLoader = new Promise((resolve, reject) => {
+      const script = document.createElement('script');
+      script.src = 'https://cdn.jsdelivr.net/npm/hanzi-writer@3.7.3/dist/hanzi-writer.min.js';
+      script.async = true;
+      script.dataset.hanziWriter = 'true';
+      script.onload = () => window.HanziWriter ? resolve(window.HanziWriter) : reject(new Error('Hanzi Writer did not initialize'));
+      script.onerror = () => { hanziWriterLoader = null; reject(new Error('Hanzi Writer could not be loaded')); };
+      document.head.appendChild(script);
+    });
+  }
+  return hanziWriterLoader;
+}
+
+export function StrokeAnimation({ run, hanzi }: { strokes: string[]; run: number; hanzi?: string }) {
+  const containerRef = useRef<HTMLDivElement>(null);
   const [loading, setLoading] = useState(false);
   const [unavailable, setUnavailable] = useState(false);
   useEffect(() => {
-    const chars = Array.from(hanzi ?? '');
-    if (!chars.length) { setStrokeGroups([]); setUnavailable(true); return; }
-    const controller = new AbortController();
-    setLoading(true); setUnavailable(false); setStrokeGroups([]);
-    Promise.all(chars.map(async (character) => {
-      const response = await fetch(`https://cdn.jsdelivr.net/npm/hanzi-writer-data@2.0.1/${encodeURIComponent(character)}.json`, { signal: controller.signal });
-      if (!response.ok) throw new Error('Stroke data unavailable');
-      const data = await response.json() as Partial<StrokeCharacterData>;
-      if (!Array.isArray(data.strokes) || !data.strokes.length || !Array.isArray(data.medians) || data.medians.length !== data.strokes.length) throw new Error('Stroke order data unavailable');
-      return { strokes: data.strokes, medians: data.medians };
-    })).then((groups) => setStrokeGroups(groups))
-      .catch((error: unknown) => { if (!(error instanceof DOMException && error.name === 'AbortError')) setUnavailable(true); })
-      .finally(() => { if (!controller.signal.aborted) setLoading(false); });
-    return () => controller.abort();
-  }, [hanzi]);
-  const width = Math.max(1, strokeGroups.length) * 1024;
-  let sequence = 0;
+    const container = containerRef.current;
+    const chars = Array.from(hanzi ?? '').filter((character) => /\\p{Script=Han}/u.test(character));
+    if (!container || !chars.length) { setLoading(false); setUnavailable(true); return; }
+    let cancelled = false;
+    const writers: HanziWriterInstance[] = [];
+    container.replaceChildren();
+    setLoading(true);
+    setUnavailable(false);
+
+    loadHanziWriter().then(async (api) => {
+      for (const character of chars) {
+        if (cancelled) return;
+        const target = document.createElement('div');
+        target.className = 'h-36 w-36 shrink-0';
+        target.setAttribute('role', 'img');
+        target.setAttribute('aria-label', `Stroke order for ${character}`);
+        container.appendChild(target);
+        const writer = api.create(target, character, {
+          width: 144,
+          height: 144,
+          padding: 10,
+          showOutline: true,
+          showCharacter: false,
+          strokeColor: '#123B72',
+          outlineColor: '#C9D8EE',
+          strokeAnimationSpeed: 1,
+          delayBetweenStrokes: 220,
+        });
+        writers.push(writer);
+        await writer.animateCharacter();
+      }
+    }).catch(() => {
+      if (!cancelled) setUnavailable(true);
+    }).finally(() => {
+      if (!cancelled) setLoading(false);
+    });
+
+    return () => {
+      cancelled = true;
+      writers.forEach((writer) => writer.pauseAnimation());
+      container.replaceChildren();
+    };
+  }, [hanzi, run]);
+
   return <div>
-    <svg key={run} viewBox={`0 0 ${width} 1024`} className="h-auto w-full max-w-[28rem] rounded-2xl bg-mist/60" role="img" aria-label="Chinese character stroke order animation">
-      <path d={strokeGroups.map((_, i) => `M${i * 1024 + 512} 0V1024M${i * 1024} 512H${i * 1024 + 1024}`).join(' ')} stroke="#c9d8ee" strokeWidth="6" strokeDasharray="20 20" />
-      {strokeGroups.map((group, groupIndex) => <g key={groupIndex} transform={`translate(${groupIndex * 1024} 0)`}>
-        {group.strokes.map((d, i) => <path key={`guide-${i}`} d={d} fill="#123B72" opacity=".12" />)}
-        {group.medians.map((points, i) => {
-          const order = sequence++;
-          const d = points.map(([x, y], pointIndex) => `${pointIndex ? 'L' : 'M'}${x} ${y}`).join(' ');
-          return <path key={`stroke-${i}`} d={d} fill="none" stroke="#123B72" strokeWidth="76" strokeLinecap="round" strokeLinejoin="round" pathLength="1" strokeDasharray="1" strokeDashoffset="1"
-            style={{ animation: `draw-stroke .55s ease-out forwards`, animationDelay: `${order * 0.7}s` }} />;
-        })}
-      </g>)}
-      <style>{`@keyframes draw-stroke{to{stroke-dashoffset:0}}`}</style>
-    </svg>
+    <div ref={containerRef} className="flex w-full max-w-[28rem] flex-wrap items-center justify-center gap-2 rounded-2xl bg-mist/60 p-2" aria-label="Chinese character stroke order animation" />
     {loading && <p className="mt-1 text-xs text-slate-500">Loading stroke order…</p>}
     {unavailable && <p className="mt-1 text-xs text-slate-500">Stroke order data is unavailable for this character.</p>}
   </div>;
