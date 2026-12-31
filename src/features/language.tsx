@@ -242,12 +242,12 @@ export function StrokeAnimation({ strokes, run, hanzi }: { strokes: string[]; ru
   const width = Math.max(1, strokeGroups.length) * 1024;
   let sequence = 0;
   return <div>
-    <svg key={run} viewBox={`0 0 ${width} 1024`} className="h-56 w-56 rounded-2xl bg-mist/60" role="img" aria-label="Stroke order animation">
-      <style>{`@keyframes draw{to{stroke-dashoffset:0}}`}</style>
+    <svg key={run} viewBox={`0 0 ${width} 1024`} className="h-auto w-full max-w-[28rem] rounded-2xl bg-mist/60" role="img" aria-label="Stroke order animation">
+      <style>{`@keyframes reveal{to{opacity:1}}`}</style>
       {strokeGroups.map((group, groupIndex) => <g key={groupIndex} transform={`translate(${groupIndex * 1024} 0)`}>
         <path d="M512 0V1024M0 512H1024" stroke="#c9d8ee" strokeWidth="6" strokeDasharray="20 20" />
-        {group.map((d, i) => { const order = sequence++; return <path key={i} d={d} pathLength={1} fill="none" stroke="#123B72" strokeWidth="64" strokeLinecap="round" strokeLinejoin="round"
-          style={{ strokeDasharray: 1, strokeDashoffset: 1, animation: `draw .8s ease forwards`, animationDelay: `${order * 0.9}s` }} />; })}
+        {group.map((d, i) => { const order = sequence++; return <path key={i} d={d} fill="#123B72" opacity={0}
+          style={{ animation: `reveal .35s ease forwards`, animationDelay: `${order * 0.65}s` }} />; })}
       </g>)}
     </svg>
     {loading && <p className="mt-1 text-xs text-slate-500">Loading stroke order…</p>}
