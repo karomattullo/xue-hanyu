@@ -6,7 +6,8 @@ import { navigate } from '../lib/router';
 import { Button, Card, ErrorBox, Loading, PageHeader } from '../components/ui';
 import { useAuth } from '../lib/auth';
 
-const REQUIRED: Record<string, number> = { listening: 60, reading: 10, writing: 10, vocab_grammar: 10 };
+const REQUIRED_PER_LEVEL = 10;
+const SKILLS = ['listening', 'reading', 'writing', 'vocab_grammar'] as const;
 const LABELS: Record<string, string> = {
   listening: 'Шунидан (听力)', reading: 'Хондан (阅读)',
   writing: 'Навиштан (写作)', vocab_grammar: 'Луғат ва грамматика (词汇与语法)',
@@ -15,10 +16,13 @@ const LABELS: Record<string, string> = {
 export function PlacementRedirect() {
   const t = useT(); const { me } = useAuth(); const [busy, setBusy] = useState(false);
   const q = useQuery(['placement-readiness'], async () => {
-    const rows = await unwrap(sb.from<{ skill: string }[]>('questions').select('skill').eq('pool', 'placement').eq('status', 'published'));
-    return Object.keys(REQUIRED).map((skill) => ({ skill, count: rows.filter((x) => x.skill === skill).length }));
+    const [rows, levels] = await Promise.all([
+      unwrap(sb.from<{ skill: string; level_id: string | null }[]>('questions').select('skill,level_id').eq('pool', 'placement').eq('status', 'published')),
+      unwrap(sb.from<{ id: string; level: number }[]>('hsk_levels').select('id,level').order('level')),
+    ]);
+    return levels.map((level) => ({ level: level.level, skills: SKILLS.map((skill) => ({ skill, count: rows.filter((x) => x.skill === skill && x.level_id === level.id).length })) }));
   });
-  const ready = !!q.data && q.data.every((x) => x.count >= REQUIRED[x.skill]);
+  const ready = !!q.data && q.data.length === 6 && q.data.every((level) => level.skills.every((x) => x.count >= REQUIRED_PER_LEVEL));
   const alreadyPlaced = useQuery(['placement-completed', me?.profile.id], () => unwrap(sb.from<{ placement_attempt_id: string | null }>('learning_profiles').select('placement_attempt_id').maybeSingle()));
   const activeAttempt = useQuery(['placement-active', me?.profile.id], () => unwrap(sb.from<{ id: string }[]>('exam_attempts').select('id')
     .eq('user_id', me!.profile.id).eq('exam_type', 'placement').in('status', ['in_progress', 'grading'])
@@ -66,13 +70,16 @@ export function PlacementRedirect() {
     <Card className="space-y-3">
       <h3 className="font-semibold text-royal">Омодагии саволҳо</h3>
       {q.loading ? <Loading /> : q.error ? <ErrorBox message={q.error} /> : <>
-        {q.data?.map((x) => <div key={x.skill} className="flex items-center justify-between gap-3 border-b border-royal/5 py-2 text-sm">
-          <span>{LABELS[x.skill]}</span><b className={x.count >= 10 ? 'text-emerald-700' : 'text-cred'}>{x.count}/{REQUIRED[x.skill]}</b>
+        {q.data?.map((level) => <div key={level.level} className="rounded-xl border border-royal/10 p-3">
+          <h4 className="mb-2 font-semibold text-royal">HSK {level.level}</h4>
+          {level.skills.map((x) => <div key={x.skill} className="flex items-center justify-between gap-3 border-b border-royal/5 py-1.5 text-sm">
+            <span>{LABELS[x.skill]}</span><b className={x.count >= REQUIRED_PER_LEVEL ? 'text-emerald-700' : 'text-cred'}>{x.count}/{REQUIRED_PER_LEVEL}</b>
+          </div>)}
         </div>)}
-        {!ready && <p className="text-sm text-cred">Ҳоло саволҳои тест пурра нашр нашудаанд. Администратор бояд барои ҳар бахш барои шунидан 60 ва барои ҳар бахши дигар камаш 10 саволи нашршуда илова кунад.</p>}
+        {!ready && <p className="text-sm text-cred">Барои оғоз бояд дар ҳар яке аз 6 сатҳ, дар ҳар 4 бахш 10 саволи гуногуни нашршуда бошад (ҳамагӣ 240 савол).</p>}
         <Button size="lg" className="w-full" onClick={start} disabled={!ready || busy || !!alreadyPlaced.data?.placement_attempt_id || !!activeAttempt.data?.[0]?.id}>{busy ? 'Оғоз шуда истодааст…' : 'Оғози Placement Test'}</Button>
       </>}
     </Card>
-    <p className="mt-3 text-center text-xs text-slate-500">{t('exam.internal')} · Барои муайян шудани ҳар сатҳ дақиқии ҳадди ақал 70% лозим аст.</p>
+    <p className="mt-3 text-center text-xs text-slate-500">{t('exam.internal')} · Тест аз HSK 1 то HSK 6 марҳила ба марҳила мегузарад. Барои гузаштани ҳар марҳила ҳадди ақал 60% лозим аст.</p>
   </div>;
 }
