@@ -25,7 +25,8 @@ export function ExamsPage() {
     return {
       attempts: await unwrap(sb.from<Attempt[]>('exam_attempts').select('*').order('started_at', { ascending: false }).limit(50)),
       bps: await unwrap(sb.from<Row[]>('exam_blueprints').select('id,exam_type,level_id,title,duration_minutes').eq('status', 'published')),
-      placementQuestions: await unwrap(sb.from<Row[]>('questions').select('skill').eq('pool', 'placement').eq('status', 'published')),
+      placementQuestions: await unwrap(sb.from<Row[]>('questions').select('skill,level_id').eq('pool', 'placement').eq('status', 'published')),
+      placementLevels: await unwrap(sb.from<Row[]>('hsk_levels').select('id,level').order('level')),
       videos, videoProgress,
     };
   });
@@ -59,15 +60,15 @@ export function ExamsPage() {
   }
   const active = q.data?.attempts.find((a) => a.status === 'in_progress');
   const hasBp = (type: string, lvl: string | null) => q.data?.bps.some((b) => b.exam_type === type && (b.level_id ?? null) === lvl);
-  const placementReady = ['reading', 'writing', 'vocab_grammar'].every((skill) => (q.data?.placementQuestions.filter((x) => x.skill === skill).length ?? 0) >= 10) && (q.data?.placementQuestions.filter((x) => x.skill === 'listening').length ?? 0) >= 60;
+  const placementReady = (q.data?.placementLevels.length ?? 0) === 6 && (q.data?.placementLevels ?? []).every((level) => ['listening', 'reading', 'writing', 'vocab_grammar'].every((skill) => q.data!.placementQuestions.filter((x) => x.skill === skill && x.level_id === level.id).length >= 10));
   const completedVideoIds = new Set((q.data?.videoProgress ?? []).filter(v => v.completed).map(v => v.video_id));
   const finalVideosReady = (q.data?.videos ?? []).every(v => completedVideoIds.has(v.id));
   return <div><PageHeader title={t('nav.exams')} sub={t('exam.internal')} />
     {active && <Card className="mb-4 flex items-center justify-between bg-mist"><span>You have an exam in progress ({active.exam_type}).</span><LinkButton to={`/app/exams/${active.id}`}>Continue</LinkButton></Card>}
     {q.loading ? <Loading /> : q.error ? <ErrorBox message={q.error} /> : <div className="grid gap-4 md:grid-cols-2">
-      <Card><h2 className="font-semibold text-royal">Placement test</h2><p className="my-2 text-sm text-slate-600">Adaptive questions across Listening, Reading, Writing, Vocabulary and Grammar. The result automatically sets and opens your HSK starting level.</p>
+      <Card><h2 className="font-semibold text-royal">Placement test</h2><p className="my-2 text-sm text-slate-600">Six sequential stages from HSK 1 to HSK 6. Each stage contains 10 Listening, 10 Reading, 10 Writing, and 10 Vocabulary &amp; Grammar questions. Pass mark: 60%.</p>
         <Button disabled={!!busy || !!active || !placementReady} onClick={() => start('placement', null)}>{t('common.start')}</Button>
-        {!placementReady && <p className="mt-2 text-xs text-cred">Placement test unavailable: the administrator must publish 60 listening questions and at least 10 questions in each other skill (reading, writing and vocabulary &amp; grammar).</p>}</Card>
+        {!placementReady && <p className="mt-2 text-xs text-cred">Placement test unavailable: 240 published questions are required — 10 in each of the four skills for every HSK level (1–6).</p>}</Card>
       <Card><h2 className="font-semibold text-royal">Final exam — {me?.level ? tr_(me.level.name_i18n) : ''}</h2><p className="my-2 text-sm text-slate-600">Mandatory to unlock the next level. Pass mark 70%. One attempt per day. Premium does not bypass it.</p>
         <Button disabled={!!busy || !!active || !me?.level || !finalVideosReady} onClick={() => start('final', me!.level!.id)}>{t('common.start')}</Button>
         {me?.level && !hasBp('final', me.level.id) && <p className="mt-2 text-xs text-cred">This exam has not been configured by the administrator yet.</p>}
