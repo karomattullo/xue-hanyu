@@ -33,4 +33,4 @@ begin
  on conflict(attempt_id,question_id) do update set answer=excluded.answer,answered_at=now(),is_correct=excluded.is_correct;
 end;
 $function$;
-update public.exam_blueprints set sections=jsonb_build_array(jsonb_build_object('skill','listening','count',10,'pool','placement'),jsonb_build_object('skill','reading','count',10,'pool','placement'),jsonb_build_object('skill','writing','count',10,'pool','placement'),jsonb_build_object('skill','vocab_grammar','count',10,'pool','placement')),pass_percent=60,min_section_percent=null,duration_minutes=120 where exam_type='placement' and status='published';
+update public.exam_blueprints set sections=jsonb_build_array(jsonb_build_object('skill','listening','count',10,'pool','placement'),jsonb_build_object('skill','reading','count',2,'pool','placement'),jsonb_build_object('skill','writing','count',2,'pool','placement'),jsonb_build_object('skill','vocab_grammar','count',2,'pool','placement')),pass_percent=60,min_section_percent=null,duration_minutes=120 where exam_type='placement' and status='published';
