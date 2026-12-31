@@ -304,12 +304,17 @@ export function StrokeAnimation({ run, hanzi }: { strokes: string[]; run: number
 export function WritingPad({ guide }: { guide: string }) {
   const ref = useRef<HTMLCanvasElement>(null); const drawing = useRef(false);
   const pos = (e: RPointerEvent) => { const r = ref.current!.getBoundingClientRect(); return [(e.clientX - r.left) * (ref.current!.width / r.width), (e.clientY - r.top) * (ref.current!.height / r.height)] as const; };
-  return <div><div className="relative h-56 w-56"><div className="hanzi pointer-events-none absolute inset-0 grid place-items-center text-[10rem] leading-none text-royal/10">{guide}</div>
-    <canvas ref={ref} width={448} height={448} className="absolute inset-0 h-56 w-56 touch-none rounded-2xl ring-1 ring-royal/20" aria-label="Writing pad"
-      onPointerDown={(e) => { drawing.current = true; const c = ref.current!.getContext('2d')!; const [x, y] = pos(e); c.beginPath(); c.moveTo(x, y); c.lineWidth = 12; c.lineCap = 'round'; c.strokeStyle = '#123B72'; ref.current!.setPointerCapture(e.pointerId); }}
-      onPointerMove={(e) => { if (!drawing.current) return; const c = ref.current!.getContext('2d')!; const [x, y] = pos(e); c.lineTo(x, y); c.stroke(); }}
-      onPointerUp={() => { drawing.current = false; }} /></div>
-    <Button size="sm" variant="secondary" className="mt-2" onClick={() => { const c = ref.current!; c.getContext('2d')!.clearRect(0, 0, c.width, c.height); }}>Clear</Button></div>;
+  return <div className="flex w-full flex-col items-start gap-3">
+    <div className="relative h-64 w-64 max-w-full shrink-0">
+      <div className="hanzi pointer-events-none absolute inset-0 grid place-items-center overflow-hidden text-[9rem] leading-none text-royal/10">{guide}</div>
+      <canvas ref={ref} width={512} height={512} className="absolute inset-0 h-full w-full touch-none rounded-2xl ring-1 ring-royal/20" aria-label="Writing pad"
+        onPointerDown={(e) => { drawing.current = true; const c = ref.current!.getContext('2d')!; const [x, y] = pos(e); c.beginPath(); c.moveTo(x, y); c.lineWidth = 12; c.lineCap = 'round'; c.strokeStyle = '#123B72'; ref.current!.setPointerCapture(e.pointerId); }}
+        onPointerMove={(e) => { if (!drawing.current) return; const c = ref.current!.getContext('2d')!; const [x, y] = pos(e); c.lineTo(x, y); c.stroke(); }}
+        onPointerUp={() => { drawing.current = false; }}
+        onPointerCancel={() => { drawing.current = false; }} />
+    </div>
+    <Button size="sm" variant="secondary" className="relative z-10" onClick={() => { const c = ref.current!; c.getContext('2d')!.clearRect(0, 0, c.width, c.height); }}>Clear</Button>
+  </div>;
 }
 function CharQuiz({ chars }: { chars: Ch[] }) {
   const lang = useLang(); const [n, setN] = useState(0); const [score, setScore] = useState(0); const [picked, setPicked] = useState<string | null>(null);
