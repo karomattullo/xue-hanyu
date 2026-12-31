@@ -85,8 +85,7 @@ begin
     update public.questions
        set prompt = jsonb_set(prompt, '{text_i18n}', jsonb_build_object('tg',q_tg,'ru',q_ru,'zh',q_zh), true),
            options = opts,
-           difficulty = least(difficulty, 3),
-           updated_at = now()
+           difficulty = least(difficulty, 3)
      where id = r.id;
 
     update public.question_keys
@@ -119,7 +118,7 @@ begin
   -- Keep the adaptive test focused on the target HSK level and choose the easier
   -- available item first when several questions are equally close to that level.
   update public.questions
-     set difficulty = least(difficulty, 3), updated_at = now()
+     set difficulty = least(difficulty, 3)
    where pool = 'placement' and status = 'published';
 
 end $$;
