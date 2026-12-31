@@ -96,6 +96,7 @@ export function ExamAttemptPage() {
   const [answers, setAnswers] = useState<Record<string, unknown>>({}); const [pending, setPending] = useState<Question | null | undefined>(undefined); const [busy, setBusy] = useState(false);
   const [remainingSeconds, setRemainingSeconds] = useState(30);
   const [done, setDone] = useState<string | null>(null);
+  const [stageResult, setStageResult] = useState<{ stage_complete: true; passed: boolean; stage: number; score: number; highest_passed: number; finished: boolean } | null>(null);
   const answersRef = useRef<Record<string, unknown>>({});
   const advanceLock = useRef(false);
   const seeded = useRef(false);
@@ -130,11 +131,17 @@ export function ExamAttemptPage() {
   }, [placement, pending?.id, done]);
   useEffect(() => {
     if (!data || data.attempt.status !== 'in_progress' || !placement) return;
+    if (stageResult) return;
     const unanswered = data.questions.find((x) => x.answer == null);
     if (unanswered) { setPending(unanswered); return; }
-    unwrap(sb.rpc<Question | null>('next_placement_question', { p_attempt: id })).then((nq) => { setPending(nq); if (nq) q.reload(); }).catch((e) => toast(errText(e), 'err'));
+    unwrap(sb.rpc<Question | { stage_complete: true; passed: boolean; stage: number; score: number; highest_passed: number; finished: boolean } | null>('next_placement_question', { p_attempt: id })).then((nq) => {
+      if (nq && 'stage_complete' in nq) {
+        setPending(null); setStageResult(nq);
+        if (nq.finished) { setDone('graded'); q.reload(); }
+      } else { setPending(nq as Question | null); if (nq) q.reload(); }
+    }).catch((e) => toast(errText(e), 'err'));
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [data?.questions.length, data?.questions.filter((x) => x.answer != null).length]);
+  }, [data?.questions.length, data?.questions.filter((x) => x.answer != null).length, stageResult]);
   const submit = async () => {
     setBusy(true);
     try { const r = await unwrap(sb.rpc<string>('submit_exam_attempt', { p_attempt: id })); setDone(r); await reload(); }
@@ -148,11 +155,21 @@ export function ExamAttemptPage() {
     if (!placement || v === undefined) { try { await unwrap(sb.rpc('save_exam_answer', { p_attempt: id, p_question: qid, p_answer: await prepareAnswer(v, me!.profile.id) })); } catch (e) { toast(errText(e), 'err'); } }
   }
   async function placementNext() { await advancePlacement(); }
+  async function continuePlacementStage() {
+    setBusy(true);
+    try {
+      const next = await unwrap(sb.rpc<Question | { stage_complete: true; passed: boolean; stage: number; score: number; highest_passed: number; finished: boolean } | null>('next_placement_question', { p_attempt: id }));
+      setStageResult(null);
+      if (next && 'stage_complete' in next) { setStageResult(next); if (next.finished) { setDone('graded'); q.reload(); } }
+      else { setPending(next as Question | null); if (next) q.reload(); }
+    } catch (e) { toast(errText(e), 'err'); }
+    finally { setBusy(false); }
+  }
   const list = placement ? [] : data.questions;
   const answered = placement ? data.questions.filter((x) => x.answer != null).length : Object.keys(answers).length;
   return <div className="mx-auto max-w-3xl">
     <PageHeader title={placement ? 'Placement test' : `Exam: ${data.attempt.exam_type}`} sub={t('exam.internal')} actions={data.attempt.expires_at ? <Countdown to={data.attempt.expires_at} onEnd={submit} /> : undefined} />
-    {placement ? (pending === undefined ? <Loading /> : pending ? <div><div className="mb-2 flex items-center justify-between gap-3 text-sm text-slate-500"><span>Question {data.questions.length} · {({ listening: 'Listening · Шунидан', reading: 'Reading · Хондан', writing: 'Writing · Навиштан', vocab_grammar: 'Vocabulary & Grammar · Луғат ва грамматика' } as Record<string, string>)[pending.skill] ?? pending.skill}</span><span className={remainingSeconds <= 10 ? 'font-semibold text-cred' : 'font-semibold text-royal'}>⏱ {remainingSeconds} сония</span></div>
+    {placement ? (stageResult ? <Card className="mx-auto max-w-xl text-center"><div className="text-3xl font-semibold text-royal">HSK {stageResult.stage}</div><p className="mt-2 text-lg font-semibold">{stageResult.passed ? `Шумо HSK ${stageResult.stage}-ро бомуваффақият гузаштед!` : 'Ин марҳиларо нагузаштед.'}</p><p className="my-2 text-slate-600">Натиҷа: {stageResult.score}% · Ҳадди гузаштан: 60%</p><p className="mb-4 text-sm text-slate-600">{stageResult.finished ? (stageResult.highest_passed > 0 ? `Сатҳи охирини гузаштаи шумо: HSK ${stageResult.highest_passed}.` : 'Шумо ҳоло ягон сатҳро нагузаштед. Барои омодагӣ бештар машқ кунед.') : `Марҳилаи навбатӣ: HSK ${stageResult.stage + 1}.`}</p>{!stageResult.finished && <Button size="lg" disabled={busy} onClick={continuePlacementStage}>Идома ба HSK {stageResult.stage + 1}</Button>}{stageResult.finished && <Button size="lg" onClick={() => navigate('/app/exams')}>Бозгашт ба имтиҳонҳо</Button>}</Card> : pending === undefined ? <Loading /> : pending ? <div><div className="mb-2 flex items-center justify-between gap-3 text-sm text-slate-500"><span>Question {data.questions.length} · {({ listening: 'Listening · Шунидан', reading: 'Reading · Хондан', writing: 'Writing · Навиштан', vocab_grammar: 'Vocabulary & Grammar · Луғат ва грамматика' } as Record<string, string>)[pending.skill] ?? pending.skill}</span><span className={remainingSeconds <= 10 ? 'font-semibold text-cred' : 'font-semibold text-royal'}>⏱ {remainingSeconds} сония</span></div>
         <QuestionView q={pending} value={answers[pending.id]} onChange={(v) => { answersRef.current = { ...answersRef.current, [pending.id]: v }; setAnswers((a) => ({ ...a, [pending.id]: v })); }} pinyin />
         <div className="mt-4 flex justify-end"><Button size="lg" disabled={busy} onClick={placementNext}>{t('common.next')}</Button></div></div>
         : <Card className="text-center"><p className="mb-3">All questions answered.</p><Button size="lg" disabled={busy} onClick={submit}>Finish &amp; see result</Button></Card>)
