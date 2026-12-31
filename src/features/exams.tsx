@@ -191,7 +191,7 @@ export function ExamResult({ id }: { id: string }) {
     <Card className="mb-4 text-center">
       <div className="text-5xl font-semibold text-royal">{a.score_percent}%</div>
       {a.passed === true && <p className="mt-2 text-lg text-emerald-700">{a.exam_type === 'placement' ? `Шумо HSK ${a.estimated_level ?? 6}-ро бомуваффақият гузаштед!` : '✅ Passed — next level unlocked'}</p>}
-      {a.passed === false && <p className="mt-2 text-lg text-cred">Not passed (70% required for a final exam). You can try again tomorrow.</p>}
+      {a.passed === false && <p className="mt-2 text-lg text-cred">{a.exam_type === 'placement' ? (a.estimated_level ? `Ин марҳиларо нагузаштед. Сатҳи охирини гузаштаи шумо: HSK ${a.estimated_level}.` : 'Шумо ҳоло ягон сатҳи HSK-ро нагузаштед.') : 'Not passed (70% required for a final exam). You can try again tomorrow.'}</p>}
       {a.estimated_level && <div className="mt-2"><p className="text-lg">{a.exam_type === 'placement' ? 'Your HSK level — unlocked:' : 'Recommended level:'} <b>HSK {a.estimated_level}</b>{a.provisional ? ' (provisional)' : ''}</p><p className="mx-auto mt-1 max-w-md text-xs text-slate-600">{t('recommended.note')}</p></div>}
       {a.score_by_skill && <div className="mt-4 flex flex-wrap justify-center gap-2">{Object.entries(a.score_by_skill).map(([k, v]) => <Badge key={k}>{k}: {v}%</Badge>)}</div>}
     </Card>
