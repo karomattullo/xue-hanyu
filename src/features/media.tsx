@@ -114,7 +114,7 @@ export function VideoPage() {
 
 const CATS = ['history', 'traditions', 'festivals', 'geography', 'daily_life', 'etiquette', 'video'];
 export function CulturePage() {
-  const t = useT(); const tr_ = useLearningText(); const { isPremium } = useAuth(); const [cat, setCat] = useState('history');
+  const t = useT(); const tr_ = useLearningText(); const { isPremium } = useAuth(); const [cat, setCat] = useState('daily_life');
   const q = useQuery([cat], () => unwrap(sb.from<Row[]>('culture_articles').select('*').eq('status', 'published').eq('category', cat).order('created_at')));
   return <div><PageHeader title={t('nav.culture')} /><Tabs value={cat} onChange={setCat} tabs={CATS.map((c) => ({ id: c, label: c.replace('_', ' ') }))} />
     {q.loading ? <Loading /> : !q.data?.length ? <Empty>No articles in this category yet.</Empty> : <div className="grid gap-3 sm:grid-cols-2">{q.data.map((a) => { const locked = a.access_level === 'premium' && !isPremium;
