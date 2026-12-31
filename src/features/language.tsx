@@ -252,7 +252,7 @@ export function StrokeAnimation({ run, hanzi }: { strokes: string[]; run: number
   const [unavailable, setUnavailable] = useState(false);
   useEffect(() => {
     const container = containerRef.current;
-    const chars = Array.from(hanzi ?? '').filter((character) => /\\p{Script=Han}/u.test(character));
+    const chars = Array.from(hanzi ?? '').filter((character) => /\p{Script=Han}/u.test(character));
     if (!container || !chars.length) { setLoading(false); setUnavailable(true); return; }
     let cancelled = false;
     const writers: HanziWriterInstance[] = [];
