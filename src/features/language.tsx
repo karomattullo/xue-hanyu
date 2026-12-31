@@ -217,13 +217,13 @@ export function DictionaryPage() {
 
 interface Ch { id: string; hanzi: string; pinyin: string; meaning_i18n: Record<string, string>; radical: string | null; stroke_count: number | null; strokes: string[]; compounds: { hanzi: string; pinyin?: string; meaning?: string }[] }
 
+type StrokeCharacterData = { strokes: string[]; medians: number[][][] };
+
 export function StrokeAnimation({ strokes, run, hanzi }: { strokes: string[]; run: number; hanzi?: string }) {
-  const [strokeGroups, setStrokeGroups] = useState<string[][]>([]);
+  const [strokeGroups, setStrokeGroups] = useState<StrokeCharacterData[]>([]);
   const [loading, setLoading] = useState(false);
   const [unavailable, setUnavailable] = useState(false);
-  const strokeKey = strokes.join('\u0000');
   useEffect(() => {
-    if (strokeKey) { setStrokeGroups([strokes]); setUnavailable(false); return; }
     const chars = Array.from(hanzi ?? '');
     if (!chars.length) { setStrokeGroups([]); setUnavailable(true); return; }
     const controller = new AbortController();
@@ -231,27 +231,32 @@ export function StrokeAnimation({ strokes, run, hanzi }: { strokes: string[]; ru
     Promise.all(chars.map(async (character) => {
       const response = await fetch(`https://cdn.jsdelivr.net/npm/hanzi-writer-data@2.0.1/${encodeURIComponent(character)}.json`, { signal: controller.signal });
       if (!response.ok) throw new Error('Stroke data unavailable');
-      const data = await response.json() as { strokes?: string[] };
-      if (!Array.isArray(data.strokes) || !data.strokes.length) throw new Error('Stroke data unavailable');
-      return data.strokes;
+      const data = await response.json() as Partial<StrokeCharacterData>;
+      if (!Array.isArray(data.strokes) || !data.strokes.length || !Array.isArray(data.medians) || data.medians.length !== data.strokes.length) throw new Error('Stroke order data unavailable');
+      return { strokes: data.strokes, medians: data.medians };
     })).then((groups) => setStrokeGroups(groups))
       .catch((error: unknown) => { if (!(error instanceof DOMException && error.name === 'AbortError')) setUnavailable(true); })
       .finally(() => { if (!controller.signal.aborted) setLoading(false); });
     return () => controller.abort();
-  }, [hanzi, strokeKey]);
+  }, [hanzi]);
   const width = Math.max(1, strokeGroups.length) * 1024;
   let sequence = 0;
   return <div>
-    <svg key={run} viewBox={`0 0 ${width} 1024`} className="h-auto w-full max-w-[28rem] rounded-2xl bg-mist/60" role="img" aria-label="Stroke order animation">
-      <style>{`@keyframes reveal{to{opacity:1}}`}</style>
+    <svg key={run} viewBox={`0 0 ${width} 1024`} className="h-auto w-full max-w-[28rem] rounded-2xl bg-mist/60" role="img" aria-label="Chinese character stroke order animation">
+      <path d={strokeGroups.map((_, i) => `M${i * 1024 + 512} 0V1024M${i * 1024} 512H${i * 1024 + 1024}`).join(' ')} stroke="#c9d8ee" strokeWidth="6" strokeDasharray="20 20" />
       {strokeGroups.map((group, groupIndex) => <g key={groupIndex} transform={`translate(${groupIndex * 1024} 0)`}>
-        <path d="M512 0V1024M0 512H1024" stroke="#c9d8ee" strokeWidth="6" strokeDasharray="20 20" />
-        {group.map((d, i) => { const order = sequence++; return <path key={i} d={d} fill="#123B72" opacity={0}
-          style={{ animation: `reveal .35s ease forwards`, animationDelay: `${order * 0.65}s` }} />; })}
+        {group.strokes.map((d, i) => <path key={`guide-${i}`} d={d} fill="#123B72" opacity=".12" />)}
+        {group.medians.map((points, i) => {
+          const order = sequence++;
+          const d = points.map(([x, y], pointIndex) => `${pointIndex ? 'L' : 'M'}${x} ${y}`).join(' ');
+          return <path key={`stroke-${i}`} d={d} fill="none" stroke="#123B72" strokeWidth="76" strokeLinecap="round" strokeLinejoin="round" pathLength="1" strokeDasharray="1" strokeDashoffset="1"
+            style={{ animation: `draw-stroke .55s ease-out forwards`, animationDelay: `${order * 0.7}s` }} />;
+        })}
       </g>)}
+      <style>{`@keyframes draw-stroke{to{stroke-dashoffset:0}}`}</style>
     </svg>
     {loading && <p className="mt-1 text-xs text-slate-500">Loading stroke order…</p>}
-    {unavailable && <p className="mt-1 text-xs text-slate-500">Stroke animation is unavailable for this entry yet.</p>}
+    {unavailable && <p className="mt-1 text-xs text-slate-500">Stroke order data is unavailable for this character.</p>}
   </div>;
 }
 export function WritingPad({ guide }: { guide: string }) {
