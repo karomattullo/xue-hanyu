@@ -109,7 +109,7 @@ function Browse() {
             {!!q.data?.lists.length && <Select aria-label={t('vocab.addToList')} className="!w-auto !py-1 text-sm" defaultValue="" onChange={(e) => { toList(v, e.target.value); e.target.value = ''; }}><option value="">+ {t('vocab.addToList')}…</option>{q.data.lists.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}</Select>}
           </div>
           <details className="mt-3 rounded-xl bg-[#f5f8fd] p-3"><summary className="cursor-pointer text-sm font-semibold text-royal">{t('vocab.writeCharacter')}</summary>
-            {ch?.strokes?.length ? <StrokeAnimation strokes={ch.strokes} run={0}/> : <p className="mt-2 text-xs text-slate-500">{t('vocab.noStrokes')}</p>}
+            <StrokeAnimation strokes={ch?.strokes ?? []} run={0} hanzi={v.hanzi} />
             <p className="my-2 text-xs text-slate-500">{t('vocab.writeHint')}</p><WritingPad guide={v.hanzi}/>
           </details>
         </Card>;
@@ -217,12 +217,34 @@ export function DictionaryPage() {
 
 interface Ch { id: string; hanzi: string; pinyin: string; meaning_i18n: Record<string, string>; radical: string | null; stroke_count: number | null; strokes: string[]; compounds: { hanzi: string; pinyin?: string; meaning?: string }[] }
 
-export function StrokeAnimation({ strokes, run }: { strokes: string[]; run: number }) {
-  return <svg key={run} viewBox="0 0 1024 1024" className="h-56 w-56 rounded-2xl bg-mist/60" role="img" aria-label="Stroke order">
-    <style>{`@keyframes draw{to{stroke-dashoffset:0}}`}</style>
-    <path d="M512 0V1024M0 512H1024" stroke="#c9d8ee" strokeWidth="6" strokeDasharray="20 20" />
-    {strokes.map((d, i) => <path key={i} d={d} pathLength={1} fill="none" stroke="#123B72" strokeWidth="64" strokeLinecap="round" strokeLinejoin="round"
-      style={{ strokeDasharray: 1, strokeDashoffset: 1, animation: `draw .8s ease forwards`, animationDelay: `${i * 0.9}s` }} />)}</svg>;
+export function StrokeAnimation({ strokes, run, hanzi }: { strokes: string[]; run: number; hanzi?: string }) {
+  const [remoteStrokes, setRemoteStrokes] = useState<string[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [unavailable, setUnavailable] = useState(false);
+  useEffect(() => {
+    if (strokes.length) { setRemoteStrokes(strokes); setUnavailable(false); return; }
+    const chars = Array.from(hanzi ?? '');
+    if (chars.length !== 1) { setRemoteStrokes([]); setUnavailable(true); return; }
+    const controller = new AbortController();
+    setLoading(true); setUnavailable(false); setRemoteStrokes([]);
+    fetch(`https://cdn.jsdelivr.net/npm/hanzi-writer-data@2.0.1/${encodeURIComponent(chars[0])}.json`, { signal: controller.signal })
+      .then((response) => { if (!response.ok) throw new Error('Stroke data unavailable'); return response.json() as Promise<{ strokes?: string[] }>; })
+      .then((data) => { if (Array.isArray(data.strokes) && data.strokes.length) setRemoteStrokes(data.strokes); else setUnavailable(true); })
+      .catch((error: unknown) => { if (!(error instanceof DOMException && error.name === 'AbortError')) setUnavailable(true); })
+      .finally(() => { if (!controller.signal.aborted) setLoading(false); });
+    return () => controller.abort();
+  }, [hanzi, strokes]);
+  const paths = strokes.length ? strokes : remoteStrokes;
+  return <div>
+    <svg key={run} viewBox="0 0 1024 1024" className="h-56 w-56 rounded-2xl bg-mist/60" role="img" aria-label="Stroke order animation">
+      <style>{`@keyframes draw{to{stroke-dashoffset:0}}`}</style>
+      <path d="M512 0V1024M0 512H1024" stroke="#c9d8ee" strokeWidth="6" strokeDasharray="20 20" />
+      {paths.map((d, i) => <path key={i} d={d} pathLength={1} fill="none" stroke="#123B72" strokeWidth="64" strokeLinecap="round" strokeLinejoin="round"
+        style={{ strokeDasharray: 1, strokeDashoffset: 1, animation: `draw .8s ease forwards`, animationDelay: `${i * 0.9}s` }} />)}
+    </svg>
+    {loading && <p className="mt-1 text-xs text-slate-500">Loading stroke order…</p>}
+    {unavailable && <p className="mt-1 text-xs text-slate-500">Stroke animation is unavailable for this entry yet.</p>}
+  </div>;
 }
 export function WritingPad({ guide }: { guide: string }) {
   const ref = useRef<HTMLCanvasElement>(null); const drawing = useRef(false);
@@ -252,7 +274,7 @@ export function CharactersPage() {
     <Tabs value={tab} onChange={setTab} tabs={[{ id: 'browse', label: 'Characters' }, { id: 'quiz', label: 'Quiz' }]} />
     {tab === 'quiz' ? <CharQuiz chars={q.data ?? []} /> : <><Input placeholder="Filter…" value={text} onChange={(e) => setText(e.target.value)} className="mb-4 !w-64" />
       {q.loading ? <Loading /> : !list.length ? <Empty>No characters published yet.</Empty> : <div className="grid grid-cols-3 gap-2 sm:grid-cols-5 lg:grid-cols-8">{list.map((c) => <button key={c.id} onClick={() => setSel(c)} className="hanzi rounded-2xl bg-white p-3 text-3xl text-royal shadow-sm ring-1 ring-royal/10 hover:bg-mist">{c.hanzi}<div className="font-sans text-[11px] text-slate-500">{c.pinyin}</div></button>)}</div>}</>}
-    {sel && <Modal title={`${sel.hanzi} · ${sel.pinyin}`} onClose={() => setSel(null)}><div className="grid gap-4 sm:grid-cols-2"><div><StrokeAnimation strokes={sel.strokes ?? []} run={run} />{!sel.strokes?.length && <p className="mt-1 text-xs text-slate-500">No stroke data imported for this character.</p>}<Button size="sm" variant="secondary" className="mt-2" onClick={() => setRun((r) => r + 1)}>↻ Replay</Button></div>
+    {sel && <Modal title={`${sel.hanzi} · ${sel.pinyin}`} onClose={() => setSel(null)}><div className="grid gap-4 sm:grid-cols-2"><div><StrokeAnimation strokes={sel.strokes ?? []} run={run} hanzi={sel.hanzi} />{!sel.strokes?.length && <p className="mt-1 text-xs text-slate-500">No stroke data imported for this character.</p>}<Button size="sm" variant="secondary" className="mt-2" onClick={() => setRun((r) => r + 1)}>↻ Replay</Button></div>
       <div><p className="text-lg">{meaning(sel.meaning_i18n, lang)}</p><p className="mt-1 text-sm text-slate-600">Radical: {sel.radical ?? '–'} · Strokes: {sel.stroke_count ?? sel.strokes?.length ?? '–'}</p>
         {sel.compounds?.length > 0 && <div className="mt-3"><b className="text-sm text-royal">Compounds</b>{sel.compounds.map((w, i) => <p key={i} className="text-sm"><span className="hanzi">{w.hanzi}</span> {w.pinyin} {w.meaning}</p>)}</div>}</div>
       <div className="sm:col-span-2"><b className="text-sm text-royal">Writing practice</b><WritingPad guide={sel.hanzi} /></div></div></Modal>}</div>;
