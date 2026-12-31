@@ -179,7 +179,7 @@ export function DailyChallengePage() {
   }[lang];
   const q = useQuery([me?.profile.id, day, me?.level?.id], async () => {
     if (!me?.level?.id) return { exercises: [], completed: [] as string[] };
-    const exercises = await unwrap(sb.from<Exercise[]>('exercises').select('*').eq('level_id', me.level.id).eq('status', 'published').order('id'));
+    const exercises = await unwrap(sb.from<Exercise[]>('exercises').select('*').eq('level_id', me.level.id).eq('status', 'published').eq('access_level', 'free').eq('pro_only', false).eq('activity_type', 'practice').order('id'));
     const start = startDate.toISOString(); const endDate = new Date(startDate); endDate.setDate(endDate.getDate() + 1); const end = endDate.toISOString();
     const completed = exercises.length ? await unwrap(sb.from<{ exercise_id: string }[]>('exercise_results').select('exercise_id').gte('created_at', start).lt('created_at', end).in('exercise_id', exercises.map((x) => x.id))) : [];
     return { exercises, completed: completed.map((x) => x.exercise_id) };
@@ -200,12 +200,13 @@ export function DailyChallengePage() {
 export function MistakeNotebook() {
   const tr_ = useTr(); const { me } = useAuth();
   const q = useQuery([me?.profile.id], async () => {
-    const mistakes = await unwrap(sb.from<any[]>('mistake_history').select('*').order('last_wrong_at', { ascending: false }).limit(100));
+    const mistakes = await unwrap(sb.from<any[]>('mistake_history').select('*').eq('user_id', me!.profile.id).order('last_wrong_at', { ascending: false }).limit(100));
     const qids = [...new Set(mistakes.map((m) => m.question_id).filter(Boolean))] as string[];
     const vids = [...new Set(mistakes.map((m) => m.vocabulary_id).filter(Boolean))] as string[];
     const questions = qids.length ? await unwrap(sb.from<any[]>('questions').select('*').in('id', qids)) : [];
+    const keys = qids.length ? await unwrap(sb.from<any[]>('question_keys').select('question_id,correct,explanation_i18n').in('question_id', qids)) : [];
     const words = vids.length ? await unwrap(sb.from<Vocab[]>('vocabulary_items').select('*').in('id', vids)) : [];
-    return { mistakes, questions, words };
+    return { mistakes, questions, keys, words };
   });
   return <div><PageHeader title="Mistake Notebook" sub="Review questions and words you have answered incorrectly." />
     {q.loading ? <Loading /> : q.error ? <ErrorBox message={q.error} /> : !q.data?.mistakes.length ? <Empty>No saved mistakes yet. Mistakes from exercises and exams will appear here.</Empty> :
@@ -213,12 +214,15 @@ export function MistakeNotebook() {
         const question = q.data!.questions.find((x) => x.id === m.question_id);
         const word = q.data!.words.find((x) => x.id === m.vocabulary_id);
         const prompt = question?.prompt ?? {};
+        const key = q.data!.keys.find((x) => x.question_id === m.question_id);
         const title = word?.hanzi ?? prompt.hanzi ?? (prompt.text_i18n ? tr_(prompt.text_i18n) : 'Question');
         return <Card key={m.id} className="flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0 flex-1"><div className="flex flex-wrap items-center gap-2"><Badge tone="gray">{m.skill ?? 'vocabulary'}</Badge><Badge tone="red">Wrong {m.wrong_count}×</Badge></div>
             <h3 className="hanzi mt-2 text-xl text-royal">{title}</h3>
             {word && <p className="text-sm text-slate-600">{word.pinyin} · {word.translations?.tg ?? word.translations?.ru ?? word.translations?.en ?? ''}</p>}
             {prompt.pinyin && <p className="text-sm text-slate-500">{prompt.pinyin}</p>}
+            {key?.correct?.answer && <p className="mt-2 text-sm text-emerald-700">Ҷавоби дуруст: {String(key.correct.answer)}</p>}
+            {key?.explanation_i18n && <p className="mt-1 text-sm text-slate-600">{tr_(key.explanation_i18n)}</p>}
             <p className="mt-1 text-xs text-slate-400">Last mistake: {new Date(m.last_wrong_at).toLocaleDateString()}</p>
           </div>
           <LinkButton size="sm" variant="secondary" to={word ? '/app/vocabulary' : question?.exercise_id ? '/app/practice/' + question.exercise_id : '/app/exams'}>{word ? 'Review words' : 'Practise again'}</LinkButton>
