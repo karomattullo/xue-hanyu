@@ -58,7 +58,7 @@ export function PlacementRedirect() {
     <Card className="mb-4 space-y-3">
       <div className="hanzi text-4xl text-royal">你好！</div>
       <h2 className="text-lg font-semibold text-royal">Сатҳи забони чиниатро муайян кун</h2>
-      <p className="text-sm leading-6 text-slate-600">Система донишатро месанҷад ва сатҳи мувофиқро аз HSK 1 то HSK 6 интихоб мекунад. Баъди анҷом, сатҳи муайяншуда ва роҳи омӯзиш ба таври автоматӣ кушода мешаванд.</p>
+      <p className="text-sm leading-6 text-slate-600">Санҷиш аз HSK 1 оғоз шуда, марҳила ба марҳила то HSK 6 мегузарад. Ҳар сатҳ 40 савол дорад: 10 савол аз шунидан, 10 аз хондан, 10 аз навиштан ва 10 аз луғат ва грамматика. Барои гузаштан аз ҳар марҳила бояд ҳадди ақал 60% хол гиред. Агар нагузаред, санҷиш қатъ мешавад ва сатҳи охирини гузаштаи шумо нишон дода мешавад.</p>
       <div className="grid gap-2 sm:grid-cols-2">
         {['Луғат ва грамматика', 'Шунидан', 'Хондан', 'Навиштан'].map((x) => <div key={x} className="rounded-xl bg-mist/70 p-3 text-sm font-medium text-royal">✓ {x}</div>)}
       </div>
