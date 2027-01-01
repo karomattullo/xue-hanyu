@@ -20,14 +20,11 @@ interface Attempt { id: string; exam_type: string; level_id: string | null; stat
 export function ExamsPage() {
   const t = useT(); const tr_ = useTr(); const { me } = useAuth(); const levels = useLevels(); const [busy, setBusy] = useState('');
   const q = useQuery([me?.profile.id, me?.level?.id], async () => {
-    const videos = me?.level?.id ? await unwrap(sb.from<Row[]>('video_lessons').select('id').eq('level_id', me.level.id).eq('status', 'published')) : [];
-    const videoProgress = videos.length ? await unwrap(sb.from<Row[]>('video_progress').select('video_id,completed').in('video_id', videos.map(v => v.id))) : [];
     return {
       attempts: await unwrap(sb.from<Attempt[]>('exam_attempts').select('*').order('started_at', { ascending: false }).limit(50)),
       bps: await unwrap(sb.from<Row[]>('exam_blueprints').select('id,exam_type,level_id,title,duration_minutes').eq('status', 'published')),
       placementQuestions: await unwrap(sb.from<Row[]>('questions').select('skill,level_id').eq('pool', 'placement').eq('status', 'published')),
       placementLevels: await unwrap(sb.from<Row[]>('hsk_levels').select('id,level').order('level')),
-      videos, videoProgress,
     };
   });
   async function start(type: string, level: string | null) {
@@ -60,19 +57,16 @@ export function ExamsPage() {
   }
   const active = q.data?.attempts.find((a) => a.status === 'in_progress');
   const hasBp = (type: string, lvl: string | null) => q.data?.bps.some((b) => b.exam_type === type && (b.level_id ?? null) === lvl);
-  const placementReady = (q.data?.placementLevels.length ?? 0) === 6 && (q.data?.placementLevels ?? []).every((level) => ['listening', 'reading', 'writing', 'vocab_grammar'].every((skill) => q.data!.placementQuestions.filter((x) => x.skill === skill && x.level_id === level.id).length >= 10));
-  const completedVideoIds = new Set((q.data?.videoProgress ?? []).filter(v => v.completed).map(v => v.video_id));
-  const finalVideosReady = (q.data?.videos ?? []).every(v => completedVideoIds.has(v.id));
+  const placementReady = (q.data?.placementLevels.length ?? 0) === 6 && (q.data?.placementLevels ?? []).every((level) => ['listening', 'reading', 'vocab_grammar'].every((skill) => q.data!.placementQuestions.filter((x) => x.skill === skill && x.level_id === level.id).length >= 3));
   return <div><PageHeader title={t('nav.exams')} sub={t('exam.internal')} />
     {active && <Card className="mb-4 flex items-center justify-between bg-mist"><span>You have an exam in progress ({active.exam_type}).</span><LinkButton to={`/app/exams/${active.id}`}>Continue</LinkButton></Card>}
     {q.loading ? <Loading /> : q.error ? <ErrorBox message={q.error} /> : <div className="grid gap-4 md:grid-cols-2">
-      <Card><h2 className="font-semibold text-royal">Placement test</h2><p className="my-2 text-sm text-slate-600">Six sequential stages from HSK 1 to HSK 6. Each stage contains 10 Listening, 10 Reading, 10 Writing, and 10 Vocabulary &amp; Grammar questions. Pass mark: 60%.</p>
+      <Card><h2 className="font-semibold text-royal">Placement test</h2><p className="my-2 text-sm text-slate-600">Six sequential stages from HSK 1 to HSK 6. Each stage contains 3 Listening, 3 Reading, and 3 Vocabulary &amp; Grammar questions. Pass mark: 60%.</p>
         <Button disabled={!!busy || !!active || !placementReady} onClick={() => start('placement', null)}>{t('common.start')}</Button>
-        {!placementReady && <p className="mt-2 text-xs text-cred">Placement test unavailable: 240 published questions are required — 10 in each of the four skills for every HSK level (1–6).</p>}</Card>
-      <Card><h2 className="font-semibold text-royal">Final exam — {me?.level ? tr_(me.level.name_i18n) : ''}</h2><p className="my-2 text-sm text-slate-600">Mandatory to unlock the next level. Pass mark 70%. One attempt per day. Premium does not bypass it.</p>
-        <Button disabled={!!busy || !!active || !me?.level || !finalVideosReady} onClick={() => start('final', me!.level!.id)}>{t('common.start')}</Button>
-        {me?.level && !hasBp('final', me.level.id) && <p className="mt-2 text-xs text-cred">This exam has not been configured by the administrator yet.</p>}
-        {!finalVideosReady && <p className="mt-2 text-xs text-cred">Супоридани имтиҳони ниҳоӣ баъди анҷоми ҳамаи видеоҳои сатҳи шумо дастрас мешавад.</p>}</Card>
+        {!placementReady && <p className="mt-2 text-xs text-cred">Placement test unavailable: at least 3 published questions in Listening, Reading, and Vocabulary &amp; Grammar are required for each HSK level (1–6).</p>}</Card>
+      <Card><h2 className="font-semibold text-royal">Final exam — {me?.level ? tr_(me.level.name_i18n) : ''}</h2><p className="my-2 text-sm text-slate-600">Барои кушодани сатҳи навбатӣ. Имтиҳонро новобаста аз анҷоми дарсҳо ё видеоҳо супорида метавонед. Ҳадди гузаштан 70%; як кӯшиш дар як рӯз.</p>
+        <Button disabled={!!busy || !!active || !me?.level || !hasBp('final', me.level.id)} onClick={() => start('final', me!.level!.id)}>{t('common.start')}</Button>
+        {me?.level && !hasBp('final', me.level.id) && <p className="mt-2 text-xs text-cred">Имтиҳон ҳанӯз аз тарафи администратор нашр нашудааст.</p>}</Card>
       <Card className="md:col-span-2"><h2 className="font-semibold text-royal">HSK mock exams &amp; progress tests</h2><div className="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">{levels.data?.filter((l) => me?.level && l.level <= me.level.level).map((l) => <div key={l.id} className="flex items-center justify-between rounded-xl bg-mist/60 p-2.5"><span className="text-sm font-medium">{tr_(l.name_i18n)}</span>
         <span className="flex gap-1"><Button size="sm" variant="secondary" disabled={!!busy || !!active || !hasBp('mock', l.id)} onClick={() => start('mock', l.id)}>Mock</Button><Button size="sm" variant="secondary" disabled={!!busy || !!active || !hasBp('progress', l.id)} onClick={() => start('progress', l.id)}>Progress</Button></span></div>)}</div>
         <p className="mt-2 text-xs text-slate-500">Buttons are enabled when the administrator has published a blueprint for that exam.</p></Card></div>}
