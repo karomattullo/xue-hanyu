@@ -66,7 +66,7 @@ export function QuestionView({ q, value, onChange, pinyin, result }: { q: Questi
       const label = optionLabel(o, tr_);
       const zh = o.text_i18n?.zh && hasHanzi(o.text_i18n.zh) ? o.text_i18n.zh : (hasHanzi(o.text) ? o.text : '');
       const pronunciation = pinyinFor(zh || label, o.pinyin);
-      return <button key={o.id} disabled={!!result} onClick={() => onChange(o.id)} className={cn('rounded-xl px-4 py-2.5 text-left ring-1 ring-royal/15 transition', value === o.id && 'bg-royal text-white')}>
+      return <button key={o.id} disabled={!!result} onClick={() => onChange(o.id)} className={cn('w-full rounded-xl border border-royal/20 bg-white px-4 py-3 text-left text-slate-800 shadow-sm transition-colors hover:border-royal/50 hover:bg-mist/60', value === o.id && 'border-royal bg-royal text-white hover:bg-royal')}>
         <span className={hasHanzi(label) ? 'hanzi block' : 'block'}>{label}</span>
         {pinyin && zh && zh !== label && <span className="hanzi mt-1 block text-sm text-royal/80">{zh}</span>}
         {pinyin && pronunciation && <span className="mt-1 block font-sans text-sm text-royal/70">{pronunciation}</span>}
