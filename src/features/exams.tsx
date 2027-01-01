@@ -57,7 +57,7 @@ export function ExamsPage() {
   }
   const active = q.data?.attempts.find((a) => a.status === 'in_progress');
   const hasBp = (type: string, lvl: string | null) => q.data?.bps.some((b) => b.exam_type === type && (b.level_id ?? null) === lvl);
-  const placementReady = (q.data?.placementLevels.length ?? 0) === 6 && (q.data?.placementLevels ?? []).every((level) => ['listening', 'reading', 'vocab_grammar'].every((skill) => q.data!.placementQuestions.filter((x) => x.skill === skill && x.level_id === level.id).length >= 3));
+  const placementReady = (q.data?.placementLevels.length ?? 0) === 6 && (q.data?.placementLevels ?? []).every((level) => ['listening', 'reading', 'writing', 'vocab_grammar'].every((skill) => q.data!.placementQuestions.filter((x) => x.skill === skill && x.level_id === level.id).length >= 10));
   return <div><PageHeader title={t('nav.exams')} sub={t('exam.internal')} />
     {active && <Card className="mb-4 flex items-center justify-between bg-mist"><span>Шумо имтиҳони нотамом доред ({active.exam_type}).</span><LinkButton to={`/app/exams/${active.id}`}>Идома додан</LinkButton></Card>}
     {q.loading ? <Loading /> : q.error ? <ErrorBox message={q.error} /> : <div className="grid gap-4 md:grid-cols-2">
@@ -71,7 +71,7 @@ export function ExamsPage() {
         <span className="flex gap-1"><Button size="sm" variant="secondary" disabled={!!busy || !!active || !hasBp('mock', l.id)} onClick={() => start('mock', l.id)}>Намуна</Button><Button size="sm" variant="secondary" disabled={!!busy || !!active || !hasBp('progress', l.id)} onClick={() => start('progress', l.id)}>Пешрафт</Button></span>{!hasBp('mock', l.id) && !hasBp('progress', l.id) && <small className="mt-1 block text-xs text-amber-700">Имтиҳонҳо ҳанӯз аз ҷониби администратор нашр нашудаанд.</small>}</div>)}</div>
         <p className="mt-2 text-xs text-slate-500">Тугмаҳо танҳо баъди нашри нақшаи имтиҳон аз ҷониби администратор фаъол мешаванд.</p></Card></div>}
     <h2 className="mb-2 mt-8 font-semibold text-royal">Таърихи имтиҳонҳо</h2>
-    {q.data?.attempts.length ? <Table head={['Сана', 'Навъ', 'Ҳолат', 'Хол', 'Натиҷа', '']}>{q.data.attempts.map((a) => <tr key={a.id}><td className="px-3 py-2">{new Date(a.started_at).toLocaleString()}</td><td className="px-3 py-2">{a.exam_type}</td><td className="px-3 py-2"><Badge tone={a.status === 'graded' ? 'green' : 'gray'}>{a.status}</Badge></td><td className="px-3 py-2">{a.score_percent != null ? `${a.score_percent}%` : '–'}</td><td className="px-3 py-2">{a.passed === true ? '✅ passed' : a.passed === false ? '❌ not passed' : a.estimated_level ? `HSK ${a.estimated_level}` : '–'}</td><td className="px-3 py-2"><LinkButton size="sm" variant="ghost" to={`/app/exams/${a.id}`}>Кушодан</LinkButton></td></tr>)}</Table> : <Empty />}</div>;
+    {q.data?.attempts.length ? <Table head={['Сана', 'Навъ', 'Ҳолат', 'Хол', 'Натиҷа', '']}>{q.data.attempts.map((a) => <tr key={a.id}><td className="px-3 py-2">{new Date(a.started_at).toLocaleString()}</td><td className="px-3 py-2">{a.exam_type}</td><td className="px-3 py-2"><Badge tone={a.status === 'graded' ? 'green' : 'gray'}>{a.status}</Badge></td><td className="px-3 py-2">{a.score_percent != null ? `${a.score_percent}%` : '–'}</td><td className="px-3 py-2">{a.passed === true ? '✅ гузашт' : a.passed === false ? '❌ нагузашт' : a.estimated_level ? `HSK ${a.estimated_level}` : '–'}</td><td className="px-3 py-2"><LinkButton size="sm" variant="ghost" to={`/app/exams/${a.id}`}>Кушодан</LinkButton></td></tr>)}</Table> : <Empty />}</div>;
 }
 
 function Countdown({ to, onEnd }: { to: string; onEnd: () => void }) {
@@ -169,7 +169,7 @@ export function ExamAttemptPage() {
   const list = placement ? [] : data.questions;
   const answered = placement ? data.questions.filter((x) => x.answer != null).length : Object.keys(answers).length;
   return <div className="mx-auto max-w-3xl">
-    <PageHeader title={placement ? 'Санҷиши муайян кардани сатҳ' : `Имтиҳон: ${data.attempt.exam_type}`} sub={t('exam.internal')} actions={data.attempt.expires_at && !placement ? <Countdown to={data.attempt.expires_at} onEnd={submit} /> : undefined} />
+    <PageHeader title={placement ? 'Санҷиши муайян кардани сатҳ' : `Имтиҳон: ${{ placement: 'Муайян кардани сатҳ', final: 'ниҳоӣ', mock: 'намунавӣ', progress: 'пешрафт' }[data.attempt.exam_type] ?? data.attempt.exam_type}`} sub={t('exam.internal')} actions={data.attempt.expires_at && !placement ? <Countdown to={data.attempt.expires_at} onEnd={submit} /> : undefined} />
     {placement ? (stageResult ? <Card className="mx-auto max-w-xl text-center"><div className="text-3xl font-semibold text-royal">HSK {stageResult.stage}</div><p className="mt-2 text-lg font-semibold">{stageResult.passed ? `Шумо HSK ${stageResult.stage}-ро бомуваффақият гузаштед!` : 'Ин марҳиларо нагузаштед.'}</p><p className="my-2 text-slate-600">Натиҷа: {stageResult.score}% · Ҳадди гузаштан: 60%</p><p className="mb-4 text-sm text-slate-600">{stageResult.finished ? (stageResult.highest_passed > 0 ? `Сатҳи охирини гузаштаи шумо: HSK ${stageResult.highest_passed}.` : 'Шумо ҳоло ягон сатҳро нагузаштед. Барои омодагӣ бештар машқ кунед.') : `Марҳилаи навбатӣ: HSK ${stageResult.stage + 1}.`}</p>
         {!stageResult.passed && <div className="mt-4 rounded-2xl bg-mist/70 p-4 text-left">
           <h3 className="font-semibold text-royal">Нақшаи омодагӣ барои 7 рӯз</h3>
@@ -183,10 +183,10 @@ export function ExamAttemptPage() {
             <li><b>Рӯзи 6:</b> ислоҳи хатогиҳо дар <LinkButton size="sm" variant="ghost" to="/app/mistakes">Дафтари хатогиҳо</LinkButton>.</li>
             <li><b>Рӯзи 7:</b> <LinkButton size="sm" variant="ghost" to="/app/exams">имтиҳони такрорӣ</LinkButton>.</li>
           </ol>
-        </div>}{!stageResult.finished && <Button size="lg" disabled={busy} onClick={continuePlacementStage}>Идома ба HSK {stageResult.stage + 1}</Button>}{stageResult.finished && <Button size="lg" onClick={() => navigate('/app/exams')}>Бозгашт ба имтиҳонҳо</Button>}</Card> : pending === undefined ? <Loading /> : pending ? <div><div className="mb-2 flex items-center justify-between gap-3 text-sm text-slate-500"><span>Question {data.questions.filter((x) => x.answer != null).length + 1} · {({ listening: 'Listening · Шунидан', reading: 'Reading · Хондан', writing: 'Writing · Навиштан', vocab_grammar: 'Vocabulary & Grammar · Луғат ва грамматика' } as Record<string, string>)[pending.skill] ?? pending.skill}</span><span className={remainingSeconds <= 10 ? 'font-semibold text-cred' : 'font-semibold text-royal'}>⏱ {remainingSeconds} сония</span></div>
+        </div>}{!stageResult.finished && <Button size="lg" disabled={busy} onClick={continuePlacementStage}>Идома ба HSK {stageResult.stage + 1}</Button>}{stageResult.finished && <Button size="lg" onClick={() => navigate('/app/exams')}>Бозгашт ба имтиҳонҳо</Button>}</Card> : pending === undefined ? <Loading /> : pending ? <div><div className="mb-2 flex items-center justify-between gap-3 text-sm text-slate-500"><span>Саволи {data.questions.filter((x) => x.answer != null).length + 1} · {({ listening: 'Шунидан', reading: 'Хондан', writing: 'Навиштан', vocab_grammar: 'Луғат ва грамматика' } as Record<string, string>)[pending.skill] ?? pending.skill}</span><span className={remainingSeconds <= 10 ? 'font-semibold text-cred' : 'font-semibold text-royal'}>⏱ {remainingSeconds} сония</span></div>
         <QuestionView q={pending} value={answers[pending.id]} onChange={(v) => { answersRef.current = { ...answersRef.current, [pending.id]: v }; setAnswers((a) => ({ ...a, [pending.id]: v })); }} pinyin shuffleSeed={placement ? id : undefined} />
         <div className="mt-4 flex justify-end"><Button size="lg" disabled={busy} onClick={placementNext}>{t('common.next')}</Button></div></div>
-        : <Card className="text-center"><p className="mb-3">All questions answered.</p><Button size="lg" disabled={busy} onClick={submit}>Finish &amp; see result</Button></Card>)
+        : <Card className="text-center"><p className="mb-3">Ба ҳамаи саволҳо ҷавоб дода шуд.</p><Button size="lg" disabled={busy} onClick={submit}>Анҷом додан ва дидани натиҷа</Button></Card>)
       : <><div className="mb-3 text-sm text-slate-500">{answered} / {list.length} answered</div>
         <div className="space-y-3">{list.map((x, i) => <div key={x.id}><div className="mb-1 text-xs text-slate-500">#{i + 1} · {x.section}</div><QuestionView q={x} value={answers[x.id]} onChange={(v) => save(x.id, v)} pinyin /></div>)}</div>
         <div className="mt-4 flex justify-end"><Button size="lg" disabled={busy} onClick={submit}>{t('common.submit')}</Button></div></>}</div>;
@@ -197,25 +197,25 @@ export function ExamResult({ id }: { id: string }) {
   const q = useQuery([id], () => unwrap(sb.rpc<{ attempt: Attempt; items: { question: Question; section: string; answer: unknown; is_correct: boolean | null; score: number | null; max_score: number | null; feedback: string | null; correct: unknown; explanation: Record<string, string> | null }[] }>('get_attempt_review', { p_attempt: id })));
   const lessons = useQuery([id, q.data?.attempt.weak_topics?.length], async () => { const ids = (q.data?.attempt.weak_topics ?? []).map((w) => w.lesson_id).filter(Boolean) as string[]; return ids.length ? unwrap(sb.from<Row[]>('lessons').select('id,title_i18n').in('id', ids)) : []; }, !!q.data);
   if (q.loading) return <Loading />;
-  if (q.error || !q.data) return <div className="mx-auto max-w-xl"><Card className="text-center"><h2 className="text-lg font-semibold text-royal">Submitted</h2><p className="my-2 text-slate-600">Your writing and speaking answers are waiting for grading. The result will appear in your exam history once they are graded.</p><LinkButton to="/app/exams">{t('nav.exams')}</LinkButton></Card></div>;
+  if (q.error || !q.data) return <div className="mx-auto max-w-xl"><Card className="text-center"><h2 className="text-lg font-semibold text-royal">Ҷавобҳо фиристода шуданд</h2><p className="my-2 text-slate-600">Ҷавобҳои навиштан ва гуфтугӯи шумо барои санҷиши администратор фиристода шуданд. Натиҷа баъди санҷиш дар таърихи имтиҳонҳо пайдо мешавад.</p><LinkButton to="/app/exams">{t('nav.exams')}</LinkButton></Card></div>;
   const a = q.data.attempt; const wrong = q.data.items.filter((i) => i.is_correct === false); const pending = q.data.items.filter((i) => i.score === null);
   return <div className="mx-auto max-w-3xl">
-    <PageHeader title="Result" sub={t('exam.internal')} />
-    {a.provisional && <div className="mb-4" role="status" data-testid="provisional"><ErrorBox message={`Provisional result: ${a.pending_manual ?? pending.length} writing/speaking answer(s) are not graded yet. The result will update after administrator review.`} /></div>}
+    <PageHeader title="Натиҷаи имтиҳон" sub={t('exam.internal')} />
+    {a.provisional && <div className="mb-4" role="status" data-testid="provisional"><ErrorBox message={`Натиҷаи пешакӣ: ${a.pending_manual ?? pending.length} ҷавоби навиштан ё гуфтугӯ ҳанӯз санҷида нашудааст. Натиҷа баъди санҷиши администратор нав мешавад.`} /></div>}
     <Card className="mb-4 text-center">
       <div className="text-5xl font-semibold text-royal">{a.score_percent}%</div>
-      {a.passed === true && <p className="mt-2 text-lg text-emerald-700">{a.exam_type === 'placement' ? `Шумо HSK ${a.estimated_level ?? 6}-ро бомуваффақият гузаштед!` : '✅ Passed — next level unlocked'}</p>}
+      {a.passed === true && <p className="mt-2 text-lg text-emerald-700">{a.exam_type === 'placement' ? `Шумо HSK ${a.estimated_level ?? 6}-ро бомуваффақият гузаштед!` : '✅ Имтиҳон гузашт — сатҳи навбатӣ кушода шуд'}</p>}
       {a.passed === false && <p className="mt-2 text-lg text-cred">{a.exam_type === 'placement' ? (a.estimated_level ? `Ин марҳиларо нагузаштед. Сатҳи охирини гузаштаи шумо: HSK ${a.estimated_level}.` : 'Шумо ҳоло ягон сатҳи HSK-ро нагузаштед.') : 'Not passed (70% required for a final exam). You can try again tomorrow.'}</p>}
       {a.estimated_level && <div className="mt-2"><p className="text-lg">{a.exam_type === 'placement' ? 'Your HSK level — unlocked:' : 'Recommended level:'} <b>HSK {a.estimated_level}</b>{a.provisional ? ' (provisional)' : ''}</p><p className="mx-auto mt-1 max-w-md text-xs text-slate-600">{t('recommended.note')}</p></div>}
       {a.score_by_skill && <div className="mt-4 flex flex-wrap justify-center gap-2">{Object.entries(a.score_by_skill).map(([k, v]) => <Badge key={k}>{k}: {v}%</Badge>)}</div>}
     </Card>
-    {pending.length > 0 && <Card className="mb-4"><h3 className="font-semibold text-royal">Waiting for administrator review ({pending.length})</h3><p className="text-sm text-slate-600">Writing and speaking responses are reviewed by an administrator using the published rubric. No automated evaluation is used.</p></Card>}
+    {pending.length > 0 && <Card className="mb-4"><h3 className="font-semibold text-royal">Дар интизори санҷиши администратор ({pending.length})</h3><p className="text-sm text-slate-600">Ҷавобҳои навиштан ва гуфтугӯ аз ҷониби администратор мувофиқи меъёрҳои нашршуда санҷида мешаванд. Санҷиши автоматӣ истифода намешавад.</p></Card>}
     {!!a.weak_topics?.length && <Card className="mb-4" data-testid="weak-topics"><h3 className="font-semibold text-royal">Weak topics to revise</h3><p className="mb-2 text-xs text-slate-500">Detected from your wrong answers (rule-based).</p>
       <ul className="space-y-1 text-sm">{a.weak_topics.map((w, i) => { const l = lessons.data?.find((x) => x.id === w.lesson_id); return <li key={i} className="flex justify-between"><span>{w.topic ?? (l ? tr(l.title_i18n as never) : w.section)} <Badge tone="gray">{w.section}</Badge></span>{w.lesson_id ? <LinkButton size="sm" variant="ghost" to={`/app/courses/lesson/${w.lesson_id}`}>Revise</LinkButton> : <span>{w.wrong} wrong</span>}</li>; })}</ul>
     </Card>}
     {a.passed === false && <Card className="mb-4" data-testid="automatic-study-plan">
       <div className="flex flex-wrap items-start justify-between gap-2">
-        <div><Badge tone="blue">Personal study plan</Badge><h3 className="mt-2 text-lg font-semibold text-royal">Нақшаи омӯзишии 7-рӯза</h3>
+        <div><Badge tone="blue">Нақшаи шахсии омӯзиш</Badge><h3 className="mt-2 text-lg font-semibold text-royal">Нақшаи омӯзишии 7-рӯза</h3>
           <p className="mt-1 text-sm text-slate-600">Нақша аз рӯи натиҷаи имтиҳони шумо сохта шудааст. Аввал малакаҳои холашон пастро такрор кунед.</p></div>
         <span className="rounded-xl bg-mist px-3 py-2 text-sm font-semibold text-royal">30–40 дақиқа дар рӯз</span>
       </div>
@@ -252,9 +252,9 @@ export function ExamResult({ id }: { id: string }) {
       })()}
       {!!a.weak_topics?.length && <p className="mt-3 text-xs text-slate-500">Мавзӯъҳои мушаххаси такрорӣ низ дар бахши «Мавзӯъҳои заиф» нишон дода шудаанд.</p>}
     </Card>}
-    <h2 className="mb-2 font-semibold text-royal">Wrong-answer analysis ({wrong.length})</h2>
-    {!wrong.length ? <Empty>No wrong answers 🎉</Empty> : <div className="space-y-3">{wrong.map((w, i) => <Card key={i} className="!p-4"><Badge tone="gray">{w.section}</Badge><p className="hanzi mt-1 text-xl">{w.question.prompt.hanzi ?? tr(w.question.prompt.text_i18n as never)}</p>
-      <p className="mt-1 text-sm">Your answer: <b>{JSON.stringify(w.answer)}</b></p>{w.correct != null && <p className="text-sm">Correct: <b>{JSON.stringify((w.correct as Row | null)?.answer ?? (w.correct as Row | null)?.answers)}</b></p>}{w.feedback && <p className="mt-1 text-sm text-slate-600">{w.feedback}</p>}{w.explanation && <p className="mt-1 text-sm text-slate-600">{tr(w.explanation as never)}</p>}</Card>)}</div>}
+    <h2 className="mb-2 font-semibold text-royal">Таҳлили ҷавобҳои нодуруст ({wrong.length})</h2>
+    {!wrong.length ? <Empty>Ҳамаи ҷавобҳо дурустанд 🎉</Empty> : <div className="space-y-3">{wrong.map((w, i) => <Card key={i} className="!p-4"><Badge tone="gray">{w.section}</Badge><p className="hanzi mt-1 text-xl">{w.question.prompt.hanzi ?? tr(w.question.prompt.text_i18n as never)}</p>
+      <p className="mt-1 text-sm">Ҷавоби шумо: <b>{JSON.stringify(w.answer)}</b></p>{w.correct != null && <p className="text-sm">Ҷавоби дуруст: <b>{JSON.stringify((w.correct as Row | null)?.answer ?? (w.correct as Row | null)?.answers)}</b></p>}{w.feedback && <p className="mt-1 text-sm text-slate-600">{w.feedback}</p>}{w.explanation && <p className="mt-1 text-sm text-slate-600">{tr(w.explanation as never)}</p>}</Card>)}</div>}
     <div className="mt-6 flex gap-2"><LinkButton to="/app/exams">{t('nav.exams')}</LinkButton><LinkButton variant="secondary" to="/app/courses">{t('nav.courses')}</LinkButton></div>
   </div>;
 }
