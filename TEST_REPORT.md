@@ -11,7 +11,7 @@ Date: 2027-01-01
 ## Verified checks
 | Check | Result |
 |---|---|
-| GitHub Actions TEST deployment run #446 | PASS — configuration, dependencies, verification, build, deploy and smoke-test jobs reported successful |
+| GitHub Actions TEST deployment runs #455, #456 and #457 | PASS — verification, build, isolated TEST deploy and JavaScript smoke-test completed successfully |
 | Live browser visual / full role-based E2E | NOT VERIFIED — browser access to the deployed site was unavailable in this audit environment |
 | Automated Playwright E2E | NOT VERIFIED — the normal `npm run check` script does not include `npm run test:e2e` |
 | Production environment | NOT TOUCHED |
@@ -27,13 +27,14 @@ Date: 2027-01-01
 | Draft questions | 22 |
 | Published Library items | 6 |
 | Library texts | 18 |
-| Video records | 0 |
+| Published video lessons | 0 |
+| Published culture articles / bodies | 6 / 6 |
 
 ## Issues requiring correction or review
 
 ### Documentation and configuration consistency
 1. README and the previous TEST report contained outdated migration counts and stale curriculum / dictionary figures. The repository documentation must not be used as evidence of the remote migration state.
-2. Premium price was inconsistent: database and UI use 49 TJS, while README said 50 TJS. The confirmed price is 49 TJS.
+2. RESOLVED: Premium price is 49 TJS / 30 days in README, Premium page and student dashboard.
 3. The language selector supports Tajik, Russian and Chinese; landing-page wording that advertises four interface languages including English is inconsistent.
 4. The app setting `videos.free_count=2` conflicts with the frontend behavior that permits one active temporary video unlock. Confirm whether the setting is obsolete or the frontend should honor it before changing reward logic.
 
@@ -51,6 +52,17 @@ Date: 2027-01-01
 
 ### Migration history
 13. The remote TEST migration table contains 188 versions, 174 of which match the timestamped-version pattern. Repository documentation previously described a much smaller history. Reconcile local migration files and remote history before any future migration push. No migration push was performed during this audit.
+
+### Follow-up fixes — 2027-01-01
+14. Updated the student dashboard Premium price from 50 to 49 TJS.
+15. Aligned Placement Test readiness checks with the Placement page: six HSK stages, four skills and at least 10 published questions per skill per stage (40 per stage). Updated the visible Tajik instructions to match.
+16. Translated Placement Test question-type labels and common answer controls into Tajik.
+17. The Pro Rewards Shop now hides XP unlock pricing for active Pro students and explicitly states that all video lessons are included without XP. The default unlock duration is displayed in Tajik.
+18. Culture list/article pages now display query errors explicitly and no longer show a Premium lock when an article body is simply missing.
+19. Calendar now shows its loading/error state instead of appearing blank while queries are unresolved.
+20. TEST data check: six published culture articles and six corresponding bodies exist, all currently free. However, `culture_articles` has no HSK `level_id` field, so the articles are not assigned separately to HSK 1–6. This is a content/schema gap, not an empty culture table.
+21. No published video lesson records exist in TEST. The video page therefore correctly reports that no video has been published; videos must be uploaded/published by the administrator.
+22. Character-page mirror-like appearance has not been reproduced in a browser session. Do not guess at a visual fix without a screenshot or reproducible steps.
 
 ## Verification boundaries
 - The deployed site was not visually inspected through a real browser session.
