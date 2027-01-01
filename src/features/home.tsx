@@ -6,27 +6,44 @@ import { useQuery } from '../lib/query';
 import { Badge, Button, Empty, ErrorBox, Loading, LinkButton } from '../components/ui';
 import { useT, useLearningText } from '../lib/i18n';
 import type { Row } from '../types';
+import { loadCurriculum } from './learn';
 
 export function HomeDashboard() {
   const { me, isPremium } = useAuth();
   const t = useT();
   const tr = useLearningText();
   const q = useQuery([me?.profile.id, me?.level?.id], async () => {
-    const profile = await unwrap(sb.from<Row>('learning_profiles').select('*').maybeSingle());
-    const videos = me?.level?.id ? await unwrap(sb.from<Row[]>('video_lessons').select('*').eq('level_id', me.level.id).eq('status', 'published').order('sort_order')) : [];
-    const progress = videos.length ? await unwrap(sb.from<Row[]>('video_progress').select('video_id,completed').in('video_id', videos.map(v => v.id))) : [];
-    const leaderboard = await unwrap(sb.rpc<Row[]>('get_leaderboard', { p_scope: 'global', p_level: null }));
-    return { profile, videos, progress, leaderboard: leaderboard.slice(0, 5) };
+    const userId = me!.profile.id;
+    const rangeStart = new Date(); rangeStart.setHours(0,0,0,0); rangeStart.setDate(rangeStart.getDate()-6);
+    const [profile, videos, curriculum, studentProgress, exerciseActivity, leaderboard] = await Promise.all([
+      unwrap(sb.from<Row>('learning_profiles').select('*').eq('user_id', userId).maybeSingle()),
+      me?.level?.id ? unwrap(sb.from<Row[]>('video_lessons').select('*').eq('level_id', me.level.id).eq('status', 'published').order('sort_order')) : Promise.resolve([] as Row[]),
+      loadCurriculum(),
+      unwrap(sb.from<Row[]>('student_progress').select('lesson_id,completed_at').eq('user_id', userId).eq('status', 'completed')),
+      unwrap(sb.from<Row[]>('exercise_results').select('created_at').eq('user_id', userId).gte('created_at', rangeStart.toISOString())),
+      sb.rpc<Row[]>('get_leaderboard', { p_scope: 'global', p_level: null }).then(unwrap)
+    ]);
+    const videoProgress = videos.length ? await unwrap(sb.from<Row[]>('video_progress').select('video_id,completed').eq('user_id', userId).in('video_id', videos.map(v => v.id))) : [];
+    return { profile, videos, videoProgress, curriculum, studentProgress, exerciseActivity, leaderboard: leaderboard.slice(0, 5) };
   });
   if (!me) return null;
   if (q.loading) return <Loading />;
   if (q.error) return <div className="space-y-3"><ErrorBox message={q.error} /><Button onClick={q.reload}>{t('homeDash.retry')}</Button></div>;
   const placed = !!q.data?.profile?.placement_attempt_id;
-  const completed = new Set((q.data?.progress ?? []).filter(v => v.completed).map(v => v.video_id));
-  const nextVideo = q.data?.videos.find(v => !completed.has(v.id));
-  const total = q.data?.videos.length ?? 0;
-  const done = completed.size;
-  const videoPercent = total ? Math.round(done * 100 / total) : 0;
+  const completedVideos = new Set((q.data?.videoProgress ?? []).filter(v => v.completed).map(v => v.video_id));
+  const nextVideo = q.data?.videos.find(v => !completedVideos.has(v.id));
+  const lessonIds = new Set((q.data?.curriculum.lessons ?? []).map(lesson => lesson.id));
+  const completedLessons = new Set((q.data?.studentProgress ?? []).map(row => row.lesson_id).filter(id => lessonIds.has(id)));
+  const totalLessons = q.data?.curriculum.lessons.length ?? 0;
+  const progressPercent = totalLessons ? Math.round(completedLessons.size * 100 / totalLessons) : 0;
+  const activityDays = Array.from({length:7},(_,index)=>{
+    const date=new Date(); date.setHours(0,0,0,0); date.setDate(date.getDate()-(6-index));
+    const key=date.toLocaleDateString('en-CA');
+    const lessons=(q.data?.studentProgress ?? []).filter(row=>row.completed_at && new Date(row.completed_at).toLocaleDateString('en-CA')===key).length;
+    const exercises=(q.data?.exerciseActivity ?? []).filter(row=>new Date(row.created_at).toLocaleDateString('en-CA')===key).length;
+    return {key,label:date.toLocaleDateString(undefined,{weekday:'short'}),lessons,exercises,total:lessons+exercises};
+  });
+  const maxActivity=Math.max(1,...activityDays.map(day=>day.total));
   const rank = q.data?.leaderboard.find(x => x.is_me);
   const quick = [
     {to:'/app/library',icon:'▣',title:t('home.library'),desc:t('home.libraryDesc')},
@@ -58,13 +75,13 @@ export function HomeDashboard() {
         <section className="hy-reference-panel hy-reference-progress">
           <div className="hy-reference-panel-heading"><h2><span>↗</span> {t('home.progress')}</h2><Link to="/app/progress">{t('home.details')}</Link></div>
           <div className="hy-reference-progress-content">
-            <div className="hy-reference-ring" style={{'--progress': (placed ? videoPercent : 0)+'%'} as CSSProperties}><div><strong>{placed ? videoPercent+'%' : '—'}</strong><small>{t('home.advancement')}</small></div></div>
+            <div className="hy-reference-ring" style={{'--progress': progressPercent+'%'} as CSSProperties}><div><strong>{progressPercent}%</strong><small>{t('home.advancement')}</small></div></div><p className="mt-2 text-xs text-slate-500">{completedLessons.size} / {totalLessons} дарс анҷом ёфт</p>
             <div className="hy-reference-stats">
               <div><b className="stat-symbol">★</b><span><strong>{me.stats.xp_total.toLocaleString()} XP</strong><small>{t('home.collected')}</small></span></div>
               <div><b className="stat-symbol">🏆</b><span><strong>HSK {me.level?.level ?? '—'}</strong><small>{t('home.level')}</small></span></div>
               <div><b className="stat-symbol">▦</b><span><strong>{me.stats.streak_current} {t('home.days')}</strong><small>{t('home.activity')}</small></span></div>
             </div>
-            <div className="hy-reference-chart" aria-label="Намоиши пешрафти омӯзиш"><svg viewBox="0 0 520 112" role="img"><defs><linearGradient id="hyChartFill" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stopColor="#4c9cff" stopOpacity=".25"/><stop offset="1" stopColor="#4c9cff" stopOpacity="0"/></linearGradient></defs><path d="M0 100 L70 89 L130 82 L185 76 L235 73 L285 58 L330 63 L385 35 L430 34 L480 10 L520 0 L520 112 L0 112Z" fill="url(#hyChartFill)"/><path d="M0 100 L70 89 L130 82 L185 76 L235 73 L285 58 L330 63 L385 35 L430 34 L480 10 L520 0" fill="none" stroke="#3989ef" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"/>{[[70,89],[130,82],[185,76],[235,73],[285,58],[330,63],[385,35],[430,34],[480,10],[520,0]].map(([x,y])=><circle key={x} cx={x} cy={y} r="3.5" fill="#fff" stroke="#3989ef" strokeWidth="2"/>)}</svg></div>
+            <div className="hy-reference-chart" aria-label="Фаъолияти воқеии ҳафт рӯзи охир"><div className="grid grid-cols-7 items-end gap-2">{activityDays.map(day=><div key={day.key} className="flex min-w-0 flex-col items-center gap-1"><div className="flex h-16 w-full items-end justify-center gap-1"><span title={day.lessons+' дарс'} className="w-2 rounded-t bg-[#3989ef]" style={{height:(day.lessons/maxActivity*100)+'%',minHeight:day.lessons?'3px':'0'}}/><span title={day.exercises+' машқ'} className="w-2 rounded-t bg-[#a8c9f5]" style={{height:(day.exercises/maxActivity*100)+'%',minHeight:day.exercises?'3px':'0'}}/></div><small className="text-[9px] text-slate-500">{day.label}</small><b className="text-[9px] text-slate-600">{day.total}</b></div>)}</div><p className="mt-2 text-[10px] text-slate-400">Дарсҳои анҷомёфта + машқҳои сабтшуда; бе рақамҳои сохта.</p></div>
           </div>
         </section>
 
