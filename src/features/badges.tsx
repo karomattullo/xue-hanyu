@@ -21,9 +21,9 @@ export function BadgeShopPage() {
   const q = useQuery([me?.profile.id, 'badge-shop'], async () => {
     const [badges, owned, balance, requests, settings] = await Promise.all([
       unwrap(sb.from<Row[]>('badges').select('*').eq('shop_enabled', true).order('code')),
-      unwrap(sb.from<Row[]>('user_badges').select('badge_id,awarded_at')),
+      unwrap(sb.from<Row[]>('user_badges').select('badge_id,awarded_at').eq('user_id', me!.profile.id)),
       unwrap(sb.rpc<number>('my_xp_balance')),
-      unwrap(sb.from<Row[]>('badge_purchase_requests').select('id,badge_id,request_code,amount,status,created_at').order('created_at', { ascending: false }).limit(30)),
+      unwrap(sb.from<Row[]>('badge_purchase_requests').select('id,badge_id,request_code,amount,status,created_at').eq('user_id', me!.profile.id).order('created_at', { ascending: false }).limit(30)),
       unwrap(sb.from<Row[]>('app_settings').select('key,value').in('key', ['premium.whatsapp_url','premium.alif_number'])),
     ]);
     return { badges, owned, balance, requests, wa: settings.find(x => x.key === 'premium.whatsapp_url')?.value ?? 'https://wa.me/992757543300', alif: settings.find(x => x.key === 'premium.alif_number')?.value ?? '757543300' };
@@ -38,9 +38,9 @@ export function BadgeShopPage() {
     setBusy(b.id);
     try {
       const r = await unwrap(sb.rpc<Row>('request_badge_purchase_tjs', { p_badge: b.id }));
-      const text = `Салом! Барои харидани нишонаи «${b.name_i18n?.tg ?? b.name_i18n?.ru ?? b.code}» пардохт мекунам. Рамзи дархост: ${r.request_code}. Маблағ: ${r.amount} TJS. Рақами Alif Mobi: ${q.data?.alif ?? '757543300'}.`;
+      const text = `${ui('Салом! Барои харидани нишонаи','Здравствуйте! Оплачиваю покупку значка','您好！我正在购买徽章')} «${tr(b.name_i18n) || b.code}». ${ui('Рамзи дархост','Код заявки','申请编号')}: ${r.request_code}. ${ui('Маблағ','Сумма','金额')}: ${r.amount} TJS. Alif Mobi: ${q.data?.alif ?? '757543300'}.`;
       window.open(`${q.data?.wa ?? 'https://wa.me/992757543300'}?text=${encodeURIComponent(text)}`, '_blank', 'noopener');
-      toast('Дархости пардохт сохта шуд. Чекро ба WhatsApp фиристед.'); q.reload();
+      toast(ui('Дархости пардохт сохта шуд. Чекро ба WhatsApp фиристед.','Заявка создана. Отправьте чек в WhatsApp.','付款申请已创建，请将收据发送至 WhatsApp。')); q.reload();
     } catch (e) { toast(errText(e), 'err'); }
     finally { setBusy(''); }
   }
@@ -50,7 +50,7 @@ export function BadgeShopPage() {
     <PageHeader title={ui('Мағозаи нишонаҳо','Магазин значков','徽章商店')} sub={ui('Нишонаҳои профилро бо XP ё TJS харед.','Покупайте значки профиля за XP или TJS.','使用 XP 或 TJS 购买个人徽章。')} />
     {q.loading ? <Loading /> : q.error ? <ErrorBox message={q.error} /> : <>
       <Card className="flex flex-wrap items-center justify-between gap-3"><div><p className="text-xs text-slate-500">{ui('XP-и дастрас','Доступно XP','可用 XP')}</p><p className="text-3xl font-semibold text-royal">{q.data!.balance.toLocaleString()} XP</p></div><p className="text-sm text-slate-500">{ui('Харидҳои XP фавран фаъол мешаванд. Хариди TJS баъди тасдиқи админ фаъол мегардад.','Покупки за XP активируются сразу. Покупки за TJS — после подтверждения администратора.','XP 购买后立即生效；TJS 购买需管理员确认。')}</p></Card>
-      {!q.data!.badges.length ? <Empty>Ҳоло админ нишонаеро барои фурӯш нагузоштааст.</Empty> : <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{q.data!.badges.map(b => <Card key={b.id} className="group relative flex flex-col gap-3 overflow-hidden border border-royal/10 shadow-sm transition-all hover:-translate-y-0.5 hover:shadow-md">
+      {!q.data!.badges.length ? <Empty>{ui('Ҳоло админ нишонаеро барои фурӯш нагузоштааст.','Администратор пока не добавил значки для продажи.','管理员暂未上架徽章。')}</Empty> : <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{q.data!.badges.map(b => <Card key={b.id} className="group relative flex flex-col gap-3 overflow-hidden border border-royal/10 shadow-sm transition-all hover:-translate-y-0.5 hover:shadow-md">
         <div className="flex items-center gap-3"><span className={`grid h-20 w-20 place-items-center rounded-3xl border-2 text-4xl shadow-lg ring-4 ring-white transition-transform group-hover:scale-105 ${styleClass[b.badge_style] ?? styleClass.classic}`}>{b.icon ?? '🏅'}</span><div className="min-w-0"><h3 className="font-semibold text-royal">{tr(b.name_i18n) || b.code}</h3><p className="text-[10px] font-semibold uppercase tracking-[.16em] text-amber-600">{ui('Нишонаи профил','Значок профиля','个人徽章')}</p><p className="text-xs text-slate-500">{tr(b.description_i18n)}</p></div></div>
         {owned.has(b.id) ? <Badge tone="green">{ui('Харида шудааст','Куплено','已拥有')}</Badge> : <div className="mt-auto flex flex-wrap gap-2">
           {Number(b.price_xp) > 0 && <Button size="sm" disabled={busy === b.id || q.data!.balance < Number(b.price_xp)} onClick={() => buyXp(b)}>{ui('✧ Харидан','✧ Купить','✧ 购买')} · {Number(b.price_xp).toLocaleString()} XP</Button>}
