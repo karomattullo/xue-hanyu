@@ -264,24 +264,24 @@ export function StrokeAnimation({ run, hanzi }: { strokes: string[]; run: number
       for (const character of chars) {
         if (cancelled) return;
         const target = document.createElement('div');
-        target.className = 'h-36 w-36 shrink-0';
+        target.className = 'h-40 w-40 shrink-0';
         target.setAttribute('role', 'img');
         target.setAttribute('aria-label', `Stroke order for ${character}`);
         container.appendChild(target);
         const writer = api.create(target, character, {
-          width: 144,
-          height: 144,
-          padding: 10,
+          width: 160,
+          height: 160,
+          padding: 8,
           showOutline: true,
           showCharacter: false,
           strokeColor: '#123B72',
           outlineColor: '#C9D8EE',
-          strokeAnimationSpeed: 1,
-          delayBetweenStrokes: 220,
+          strokeAnimationSpeed: 1.35,
+          delayBetweenStrokes: 90,
         });
         writers.push(writer);
-        await writer.animateCharacter();
       }
+      await Promise.all(writers.map((writer) => writer.animateCharacter()));
     }).catch(() => {
       if (!cancelled) setUnavailable(true);
     }).finally(() => {
@@ -334,8 +334,5 @@ export function CharactersPage() {
     <Tabs value={tab} onChange={setTab} tabs={[{ id: 'browse', label: 'Characters' }, { id: 'quiz', label: 'Quiz' }]} />
     {tab === 'quiz' ? <CharQuiz chars={q.data ?? []} /> : <><Input placeholder="Filter…" value={text} onChange={(e) => setText(e.target.value)} className="mb-4 !w-64" />
       {q.loading ? <Loading /> : !list.length ? <Empty>No characters published yet.</Empty> : <div className="grid grid-cols-3 gap-2 sm:grid-cols-5 lg:grid-cols-8">{list.map((c) => <button key={c.id} onClick={() => setSel(c)} className="hanzi rounded-2xl bg-white p-3 text-3xl text-royal shadow-sm ring-1 ring-royal/10 hover:bg-mist">{c.hanzi}<div className="font-sans text-[11px] text-slate-500">{c.pinyin}</div></button>)}</div>}</>}
-    {sel && <Modal title={`${sel.hanzi} · ${sel.pinyin}`} onClose={() => setSel(null)}><div className="grid gap-4 sm:grid-cols-2"><div><StrokeAnimation strokes={sel.strokes ?? []} run={run} hanzi={sel.hanzi} />{!sel.strokes?.length && <p className="mt-1 text-xs text-slate-500">No stroke data imported for this character.</p>}<Button size="sm" variant="secondary" className="mt-2" onClick={() => setRun((r) => r + 1)}>↻ Replay</Button></div>
-      <div><p className="text-lg">{meaning(sel.meaning_i18n, lang)}</p><p className="mt-1 text-sm text-slate-600">Radical: {sel.radical ?? '–'} · Strokes: {sel.stroke_count ?? sel.strokes?.length ?? '–'}</p>
-        {sel.compounds?.length > 0 && <div className="mt-3"><b className="text-sm text-royal">Compounds</b>{sel.compounds.map((w, i) => <p key={i} className="text-sm"><span className="hanzi">{w.hanzi}</span> {w.pinyin} {w.meaning}</p>)}</div>}</div>
-      <div className="sm:col-span-2"><b className="text-sm text-royal">Writing practice</b><WritingPad guide={sel.hanzi} /></div></div></Modal>}</div>;
+    {sel && <Modal title={`${sel.hanzi} · ${sel.pinyin}`} onClose={() => setSel(null)}><div className="grid gap-3 sm:grid-cols-2"><section className="min-w-0 rounded-2xl bg-mist/50 p-3"><div className="mb-2 flex items-center justify-between"><b className="text-sm text-royal">Stroke order</b><Button size="sm" variant="secondary" onClick={() => setRun((r) => r + 1)}>↻ Replay</Button></div><StrokeAnimation strokes={sel.strokes ?? []} run={run} hanzi={sel.hanzi} />{!sel.strokes?.length && <p className="mt-1 text-xs text-slate-500">No imported stroke paths; animation uses the character stroke database.</p>}</section><section className="min-w-0 rounded-2xl border border-royal/10 p-3"><b className="mb-2 block text-sm text-royal">Writing board</b><WritingPad guide={sel.hanzi} /></section><div className="sm:col-span-2"><p className="text-lg">{meaning(sel.meaning_i18n, lang)}</p><p className="mt-1 text-sm text-slate-600">Radical: {sel.radical ?? '–'} · Strokes: {sel.stroke_count ?? sel.strokes?.length ?? '–'}</p>{sel.compounds?.length > 0 && <div className="mt-3"><b className="text-sm text-royal">Compounds</b>{sel.compounds.map((w, i) => <p key={i} className="text-sm"><span className="hanzi">{w.hanzi}</span> {w.pinyin} {w.meaning}</p>)}</div>}</div></div></Modal>}</div>;
 }
