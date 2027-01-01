@@ -52,10 +52,10 @@ export function RewardsShopPage() {
   const active = q.data?.unlocks[0];
   return <div><PageHeader title="Мағозаи мукофотҳо" sub="Бо XP як видеодарсро муваққатан кушоед. Барои Pro ҳамаи видеодарсҳо ройгон дастрасанд." />
     {q.loading ? <Loading /> : q.error ? <ErrorBox message={q.error} /> : <div className="space-y-4">
-      <Card className="flex flex-wrap items-center justify-between gap-3"><div><p className="text-xs uppercase tracking-wide text-slate-500">Бақияи дастрас</p><p className="text-3xl font-semibold text-royal">{q.data!.balance.toLocaleString()} XP</p></div><div className="text-right text-sm text-slate-600">Кушодани пешфарз: <b>{q.data!.cost} XP</b><br/>Муҳлати дастрасӣ: <b>{q.data!.hours} hours</b></div></Card>
+      {!isPremium && <Card className="flex flex-wrap items-center justify-between gap-3"><div><p className="text-xs uppercase tracking-wide text-slate-500">Бақияи дастрас</p><p className="text-3xl font-semibold text-royal">{q.data!.balance.toLocaleString()} XP</p></div><div className="text-right text-sm text-slate-600">Кушодани пешфарз: <b>{q.data!.cost} XP</b><br/>Муҳлати дастрасӣ: <b>{q.data!.hours} соат</b></div></Card>}
       {isPremium && <Card><Badge tone="green">Pro фаъол аст</Badge><p className="mt-2 text-sm text-slate-600">Ҳамаи видеодарсҳо ба Pro дохиланд. Барои тамошои онҳо XP лозим нест.</p></Card>}
       {!isPremium && active && <Card><Badge tone="blue">Мукофоти фаъол</Badge><p className="mt-2 text-sm">Як видеодарс то ин вақт кушода аст: {new Date(active.expires_at).toLocaleString()}. Видеои нав баъди анҷоми ин мукофот кушода мешавад.</p><LinkButton className="mt-2" to={'/app/videos/' + active.video_id}>Тамошои видео</LinkButton></Card>}
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{q.data!.videos.map((v) => {
+      {!q.data!.videos.length ? <Empty>Ҳоло видеодарси нашршуда нест. Барои Pro ҳамаи видеодарсҳо бе XP дастрас мешаванд; видеоҳоро администратор баъдтар илова мекунад.</Empty> : <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{q.data!.videos.map((v) => {
         const current = q.data!.unlocks.find((x) => x.video_id === v.id);
         const free = v.access_level === 'free';
         return <Card key={v.id} className="flex flex-col gap-2"><h3 className="font-semibold text-royal">{v.title_i18n?.tg ?? v.title_i18n?.ru ?? v.title_i18n?.en ?? 'Video lesson'}</h3>
@@ -65,7 +65,7 @@ export function RewardsShopPage() {
             : active ? <Button size="sm" disabled>Баъди анҷоми кушодани ҷорӣ дастрас мешавад</Button>
             : <Button size="sm" disabled={q.data!.balance < Number(v.xp_unlock_cost ?? q.data!.cost)} onClick={() => unlock(v.id)}>Кушодан бо {Number(v.xp_unlock_cost ?? q.data!.cost)} XP</Button>}</div>
         </Card>;
-      })}</div>
+      })}</div>}
     </div>}
   </div>;
 }
@@ -122,7 +122,7 @@ export function CulturePage() {
     return Promise.all(rows.map(async (a): Promise<Row & { image_url: string | null }> => ({ ...a, image_url: a.image_path ? (await sb.storage.signedUrl('images', String(a.image_path), 3600)).data : null })));
   });
   return <div><PageHeader title={t('nav.culture')} /><Tabs value={cat} onChange={setCat} tabs={[{ id: '', label: 'Ҳамаи мавзӯъҳо' }, ...CATS.map((c) => ({ id: c, label: ({ history: 'Таърих', traditions: 'Анъанаҳо', festivals: 'Ҷашнҳо', geography: 'Ҷуғрофия', daily_life: 'Ҳаёти ҳаррӯза', etiquette: 'Одоб', video: 'Видео' } as Record<string, string>)[c] }))]} />
-    {q.loading ? <Loading /> : !q.data?.length ? <Empty>Дар ин бахш ҳоло мақолаи нашршуда нест. Маводро администратор илова мекунад.</Empty> : <div className="grid gap-3 sm:grid-cols-2">{q.data.map((a) => { const locked = a.access_level === 'premium' && !isPremium;
+    {q.loading ? <Loading /> : q.error ? <ErrorBox message={q.error} /> : !q.data?.length ? <Empty>Дар ин бахш ҳоло мақолаи нашршуда нест. Маводро администратор илова мекунад.</Empty> : <div className="grid gap-3 sm:grid-cols-2">{q.data.map((a) => { const locked = a.access_level === 'premium' && !isPremium;
       return <Card key={a.id} className="overflow-hidden p-0"><div className="p-4">{a.image_url && <img src={a.image_url} alt={tr_(a.title_i18n)} loading="lazy" className="mb-3 aspect-[16/9] w-full rounded-xl object-cover" />}<div className="flex justify-between gap-2"><h3 className="font-semibold text-royal">{tr_(a.title_i18n)}</h3>{a.is_demo && <DemoBadge />}</div><p className="my-2 text-sm text-slate-600">{tr_(a.summary_i18n)}</p>{locked ? <LinkButton size="sm" variant="red" to="/app/premium">🔒 {t('common.getpremium')}</LinkButton> : <LinkButton size="sm" to={`/app/culture/${a.id}`}>{t('common.open')}</LinkButton>}</div></Card>; })}</div>}</div>;
 }
 export function CultureArticle() {
@@ -137,10 +137,11 @@ export function CultureArticle() {
     return { a, body, quiz, image_url };
   });
   if (q.loading) return <Loading />;
-  if (!q.data?.a) return <ErrorBox message="Not found" />;
+  if (q.error) return <ErrorBox message={q.error} />;
+  if (!q.data?.a) return <Empty>Ин мақола ёфт нашуд ё ҳоло нашр нашудааст.</Empty>;
   return <div className="mx-auto max-w-3xl"><PageHeader title={tr_(q.data.a.title_i18n)} actions={<LinkButton size="sm" variant="secondary" to="/app/culture">{t('common.back')}</LinkButton>} />
     {q.data.image_url && <img src={q.data.image_url} alt={tr_(q.data.a.title_i18n)} className="mb-4 aspect-[16/9] w-full rounded-2xl object-cover" />}
-    {q.data.body ? <Card><div className="whitespace-pre-wrap leading-relaxed">{tr_(q.data.body.body_i18n)}</div>{q.data.body.video_url && <p className="mt-3"><a className="text-royal underline" href={q.data.body.video_url} target="_blank" rel="noopener noreferrer">Watch video ↗</a></p>}</Card> : <LockBanner />}
+    {q.data.body ? <Card><div className="whitespace-pre-wrap leading-relaxed">{tr_(q.data.body.body_i18n)}</div>{q.data.body.video_url && <p className="mt-3"><a className="text-royal underline" href={q.data.body.video_url} target="_blank" rel="noopener noreferrer">Тамошои видео ↗</a></p>}</Card> : <Empty>Матни ин мақола ҳоло илова нашудааст.</Empty>}
     {q.data.quiz.map((e) => <Card key={e.id} className="mt-3 flex items-center justify-between"><span>Quiz: {tr_(e.title_i18n)}</span><LinkButton size="sm" to={`/app/practice/${e.id}`}>{t('common.start')}</LinkButton></Card>)}
     <Link to="/app/culture" className="sr-only">back</Link></div>;
 }
