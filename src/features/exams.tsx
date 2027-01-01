@@ -61,9 +61,9 @@ export function ExamsPage() {
   return <div><PageHeader title={t('nav.exams')} sub={t('exam.internal')} />
     {active && <Card className="mb-4 flex items-center justify-between bg-mist"><span>Шумо имтиҳони нотамом доред ({active.exam_type}).</span><LinkButton to={`/app/exams/${active.id}`}>Идома додан</LinkButton></Card>}
     {q.loading ? <Loading /> : q.error ? <ErrorBox message={q.error} /> : <div className="grid gap-4 md:grid-cols-2">
-      <Card><h2 className="font-semibold text-royal">Санҷиши муайян кардани сатҳ</h2><p className="my-2 text-sm text-slate-600">Шаш марҳилаи пайдарпай аз HSK 1 то HSK 6. Дар ҳар марҳила 3 саволи шунидан, 3 саволи хондан ва 3 саволи луғат ва грамматика мавҷуд аст. Ҳадди гузаштан: 60%.</p>
+      <Card><h2 className="font-semibold text-royal">Санҷиши муайян кардани сатҳ</h2><p className="my-2 text-sm text-slate-600">Шаш марҳилаи пайдарпай аз HSK 1 то HSK 6. Дар ҳар марҳила 10 саволи шунидан, 10 саволи хондан, 10 саволи навиштан ва 10 саволи луғат ва грамматика мавҷуд аст. Ҳамагӣ 40 савол дар ҳар марҳила. Ҳадди гузаштан: 60%.</p>
         <Button disabled={!!busy || !!active || !placementReady} onClick={() => start('placement', null)}>{t('common.start')}</Button>
-        {!placementReady && <p className="mt-2 text-xs text-cred">Санҷиш ҳоло дастрас нест: барои ҳар сатҳи HSK аз 1 то 6 бояд дар ҳар бахш на кам аз 3 саволи нашршуда бошад.</p>}</Card>
+        {!placementReady && <p className="mt-2 text-xs text-cred">Санҷиш ҳоло дастрас нест: барои ҳар сатҳи HSK аз 1 то 6 дар ҳамаи 4 бахш бояд на кам аз 10 саволи нашршуда бошад.</p>}</Card>
       <Card><h2 className="font-semibold text-royal">Имтиҳони ниҳоӣ — {me?.level ? tr_(me.level.name_i18n) : ''}</h2><p className="my-2 text-sm text-slate-600">Барои кушодани сатҳи навбатӣ. Имтиҳонро новобаста аз анҷоми дарсҳо ё видеоҳо супорида метавонед. Ҳадди гузаштан 70%; як кӯшиш дар як рӯз.</p>
         <Button disabled={!!busy || !!active || !me?.level || !hasBp('final', me.level.id)} onClick={() => start('final', me!.level!.id)}>{t('common.start')}</Button>
         {me?.level && !hasBp('final', me.level.id) && <p className="mt-2 text-xs text-cred">Имтиҳон ҳанӯз аз тарафи администратор нашр нашудааст.</p>}</Card>
@@ -187,8 +187,8 @@ export function ExamAttemptPage() {
         <QuestionView q={pending} value={answers[pending.id]} onChange={(v) => { answersRef.current = { ...answersRef.current, [pending.id]: v }; setAnswers((a) => ({ ...a, [pending.id]: v })); }} pinyin shuffleSeed={placement ? id : undefined} />
         <div className="mt-4 flex justify-end"><Button size="lg" disabled={busy} onClick={placementNext}>{t('common.next')}</Button></div></div>
         : <Card className="text-center"><p className="mb-3">Ба ҳамаи саволҳо ҷавоб дода шуд.</p><Button size="lg" disabled={busy} onClick={submit}>Анҷом додан ва дидани натиҷа</Button></Card>)
-      : <><div className="mb-3 text-sm text-slate-500">{answered} / {list.length} answered</div>
-        <div className="space-y-3">{list.map((x, i) => <div key={x.id}><div className="mb-1 text-xs text-slate-500">#{i + 1} · {x.section}</div><QuestionView q={x} value={answers[x.id]} onChange={(v) => save(x.id, v)} pinyin /></div>)}</div>
+      : <><div className="mb-3 text-sm text-slate-500">{answered} аз {list.length} савол ҷавоб дода шуд</div>
+        <div className="space-y-3">{list.map((x, i) => <div key={x.id}><div className="mb-1 text-xs text-slate-500">Саволи №{i + 1} · {x.section}</div><QuestionView q={x} value={answers[x.id]} onChange={(v) => save(x.id, v)} pinyin /></div>)}</div>
         <div className="mt-4 flex justify-end"><Button size="lg" disabled={busy} onClick={submit}>{t('common.submit')}</Button></div></>}</div>;
 }
 
@@ -205,13 +205,13 @@ export function ExamResult({ id }: { id: string }) {
     <Card className="mb-4 text-center">
       <div className="text-5xl font-semibold text-royal">{a.score_percent}%</div>
       {a.passed === true && <p className="mt-2 text-lg text-emerald-700">{a.exam_type === 'placement' ? `Шумо HSK ${a.estimated_level ?? 6}-ро бомуваффақият гузаштед!` : '✅ Имтиҳон гузашт — сатҳи навбатӣ кушода шуд'}</p>}
-      {a.passed === false && <p className="mt-2 text-lg text-cred">{a.exam_type === 'placement' ? (a.estimated_level ? `Ин марҳиларо нагузаштед. Сатҳи охирини гузаштаи шумо: HSK ${a.estimated_level}.` : 'Шумо ҳоло ягон сатҳи HSK-ро нагузаштед.') : 'Not passed (70% required for a final exam). You can try again tomorrow.'}</p>}
-      {a.estimated_level && <div className="mt-2"><p className="text-lg">{a.exam_type === 'placement' ? 'Your HSK level — unlocked:' : 'Recommended level:'} <b>HSK {a.estimated_level}</b>{a.provisional ? ' (provisional)' : ''}</p><p className="mx-auto mt-1 max-w-md text-xs text-slate-600">{t('recommended.note')}</p></div>}
+      {a.passed === false && <p className="mt-2 text-lg text-cred">{a.exam_type === 'placement' ? (a.estimated_level ? `Ин марҳиларо нагузаштед. Сатҳи охирини гузаштаи шумо: HSK ${a.estimated_level}.` : 'Шумо ҳоло ягон сатҳи HSK-ро нагузаштед.') : 'Имтиҳон нагузашт. Барои гузаштан 70% хол лозим аст. Пагоҳ метавонед дубора кӯшиш кунед.'}</p>}
+      {a.estimated_level && <div className="mt-2"><p className="text-lg">{a.exam_type === 'placement' ? 'Сатҳи HSK-и шумо — кушода шуд:' : 'Сатҳи тавсияшаванда:'} <b>HSK {a.estimated_level}</b>{a.provisional ? ' (натиҷаи пешакӣ)' : ''}</p><p className="mx-auto mt-1 max-w-md text-xs text-slate-600">{t('recommended.note')}</p></div>}
       {a.score_by_skill && <div className="mt-4 flex flex-wrap justify-center gap-2">{Object.entries(a.score_by_skill).map(([k, v]) => <Badge key={k}>{k}: {v}%</Badge>)}</div>}
     </Card>
     {pending.length > 0 && <Card className="mb-4"><h3 className="font-semibold text-royal">Дар интизори санҷиши администратор ({pending.length})</h3><p className="text-sm text-slate-600">Ҷавобҳои навиштан ва гуфтугӯ аз ҷониби администратор мувофиқи меъёрҳои нашршуда санҷида мешаванд. Санҷиши автоматӣ истифода намешавад.</p></Card>}
-    {!!a.weak_topics?.length && <Card className="mb-4" data-testid="weak-topics"><h3 className="font-semibold text-royal">Weak topics to revise</h3><p className="mb-2 text-xs text-slate-500">Detected from your wrong answers (rule-based).</p>
-      <ul className="space-y-1 text-sm">{a.weak_topics.map((w, i) => { const l = lessons.data?.find((x) => x.id === w.lesson_id); return <li key={i} className="flex justify-between"><span>{w.topic ?? (l ? tr(l.title_i18n as never) : w.section)} <Badge tone="gray">{w.section}</Badge></span>{w.lesson_id ? <LinkButton size="sm" variant="ghost" to={`/app/courses/lesson/${w.lesson_id}`}>Revise</LinkButton> : <span>{w.wrong} wrong</span>}</li>; })}</ul>
+    {!!a.weak_topics?.length && <Card className="mb-4" data-testid="weak-topics"><h3 className="font-semibold text-royal">Мавзӯъҳое, ки бояд такрор шаванд</h3><p className="mb-2 text-xs text-slate-500">Аз рӯи ҷавобҳои нодурусти шумо муайян шудаанд.</p>
+      <ul className="space-y-1 text-sm">{a.weak_topics.map((w, i) => { const l = lessons.data?.find((x) => x.id === w.lesson_id); return <li key={i} className="flex justify-between"><span>{w.topic ?? (l ? tr(l.title_i18n as never) : w.section)} <Badge tone="gray">{w.section}</Badge></span>{w.lesson_id ? <LinkButton size="sm" variant="ghost" to={`/app/courses/lesson/${w.lesson_id}`}>Такрор кардан</LinkButton> : <span>{w.wrong} ҷавоби нодуруст</span>}</li>; })}</ul>
     </Card>}
     {a.passed === false && <Card className="mb-4" data-testid="automatic-study-plan">
       <div className="flex flex-wrap items-start justify-between gap-2">
