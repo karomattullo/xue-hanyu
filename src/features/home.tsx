@@ -4,7 +4,7 @@ import { useAuth } from '../lib/auth';
 import { sb, unwrap } from '../lib/supabase';
 import { useQuery } from '../lib/query';
 import { Badge, Button, Empty, ErrorBox, Loading, LinkButton } from '../components/ui';
-import { useT, useLearningText } from '../lib/i18n';
+import { useT, useLearningText, useLang } from '../lib/i18n';
 import type { Row } from '../types';
 import { loadCurriculum } from './learn';
 
@@ -12,6 +12,7 @@ export function HomeDashboard() {
   const { me, isPremium } = useAuth();
   const t = useT();
   const tr = useLearningText();
+  const lang = useLang();
   const q = useQuery([me?.profile.id, me?.level?.id], async () => {
     const userId = me!.profile.id;
     const rangeStart = new Date(); rangeStart.setHours(0,0,0,0); rangeStart.setDate(rangeStart.getDate()-6);
@@ -41,7 +42,7 @@ export function HomeDashboard() {
     const key=date.toLocaleDateString('en-CA');
     const lessons=(q.data?.studentProgress ?? []).filter(row=>row.completed_at && new Date(row.completed_at).toLocaleDateString('en-CA')===key).length;
     const exercises=(q.data?.exerciseActivity ?? []).filter(row=>new Date(row.created_at).toLocaleDateString('en-CA')===key).length;
-    return {key,label:date.toLocaleDateString(undefined,{weekday:'short'}),lessons,exercises,total:lessons+exercises};
+    return {key,label:date.toLocaleDateString(lang === 'tg' ? 'tg-TJ' : lang === 'ru' ? 'ru-RU' : 'zh-CN',{weekday:'short'}),lessons,exercises,total:lessons+exercises};
   });
   const maxActivity=Math.max(1,...activityDays.map(day=>day.total));
   const rank = q.data?.leaderboard.find(x => x.is_me);
@@ -60,7 +61,7 @@ export function HomeDashboard() {
       <div className="hy-reference-banner-art" aria-hidden="true"><span className="hy-banner-mountain mountain-a"/><span className="hy-banner-mountain mountain-b"/><span className="hy-banner-pagoda">亭</span><span className="hy-banner-blossom">✿</span></div>
       <div className="hy-reference-banner-copy">
         <span className="hy-reference-chinese">学汉语</span>
-        <h1>Xue Hanyu · HanYu Academy</h1>
+        <h1>Xue Hanyu</h1>
         <p>{t('home.banner')}</p>
         <div className="hy-reference-actions">
           <LinkButton to={nextVideo ? '/app/videos/'+nextVideo.id : placed ? '/app/path' : '/app/placement'} size="md"><span className="hy-reference-play">▶</span>{placed ? t('home.startLesson') : t('home.determine')} <span>→</span></LinkButton>
