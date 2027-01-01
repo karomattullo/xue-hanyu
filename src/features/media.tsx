@@ -114,14 +114,15 @@ export function VideoPage() {
 
 const CATS = ['history', 'traditions', 'festivals', 'geography', 'daily_life', 'etiquette', 'video'];
 export function CulturePage() {
-  const t = useT(); const tr_ = useLearningText(); const { isPremium } = useAuth(); const [cat, setCat] = useState('');
-  const q = useQuery([cat], async () => {
+  const t = useT(); const tr_ = useLearningText(); const { isPremium } = useAuth(); const levels = useLevels(); const [cat, setCat] = useState(''); const [lvl, setLvl] = useState('');
+  const q = useQuery([cat, lvl], async () => {
     let query = sb.from<Row[]>('culture_articles').select('*').eq('status', 'published').order('created_at');
     if (cat) query = query.eq('category', cat);
+    if (lvl) query = query.eq('level_id', lvl);
     const rows = await unwrap(query);
     return Promise.all(rows.map(async (a): Promise<Row & { image_url: string | null }> => ({ ...a, image_url: a.image_path ? (await sb.storage.signedUrl('images', String(a.image_path), 3600)).data : null })));
   });
-  return <div><PageHeader title={t('nav.culture')} /><Tabs value={cat} onChange={setCat} tabs={[{ id: '', label: 'Ҳамаи мавзӯъҳо' }, ...CATS.map((c) => ({ id: c, label: ({ history: 'Таърих', traditions: 'Анъанаҳо', festivals: 'Ҷашнҳо', geography: 'Ҷуғрофия', daily_life: 'Ҳаёти ҳаррӯза', etiquette: 'Одоб', video: 'Видео' } as Record<string, string>)[c] }))]} />
+  return <div><PageHeader title={t('nav.culture')} actions={<Select aria-label="Сатҳи HSK" value={lvl} onChange={(e) => setLvl(e.target.value)}><option value="">Ҳамаи сатҳҳо</option>{levels.data?.map((l) => <option key={l.id} value={l.id}>{tr_(l.name_i18n)}</option>)}</Select>} /><Tabs value={cat} onChange={setCat} tabs={[{ id: '', label: 'Ҳамаи мавзӯъҳо' }, ...CATS.map((c) => ({ id: c, label: ({ history: 'Таърих', traditions: 'Анъанаҳо', festivals: 'Ҷашнҳо', geography: 'Ҷуғрофия', daily_life: 'Ҳаёти ҳаррӯза', etiquette: 'Одоб', video: 'Видео' } as Record<string, string>)[c] }))]} />
     {q.loading ? <Loading /> : q.error ? <ErrorBox message={q.error} /> : !q.data?.length ? <Empty>Дар ин бахш ҳоло мақолаи нашршуда нест. Маводро администратор илова мекунад.</Empty> : <div className="grid gap-3 sm:grid-cols-2">{q.data.map((a) => { const locked = a.access_level === 'premium' && !isPremium;
       return <Card key={a.id} className="overflow-hidden p-0"><div className="p-4">{a.image_url && <img src={a.image_url} alt={tr_(a.title_i18n)} loading="lazy" className="mb-3 aspect-[16/9] w-full rounded-xl object-cover" />}<div className="flex justify-between gap-2"><h3 className="font-semibold text-royal">{tr_(a.title_i18n)}</h3>{a.is_demo && <DemoBadge />}</div><p className="my-2 text-sm text-slate-600">{tr_(a.summary_i18n)}</p>{locked ? <LinkButton size="sm" variant="red" to="/app/premium">🔒 {t('common.getpremium')}</LinkButton> : <LinkButton size="sm" to={`/app/culture/${a.id}`}>{t('common.open')}</LinkButton>}</div></Card>; })}</div>}</div>;
 }
