@@ -59,7 +59,8 @@ export function Landing() {
  const x = LANDING_TEXT[lang];
  const { session } = useAuth();
  const [banner,setBanner] = useState<PublicBanner | null>(null);
- useEffect(() => { let live=true; sb.from('app_settings').select('value').eq('key','site.banner').maybeSingle().then(({data})=>{if(live&&data?.value) setBanner(data.value as PublicBanner);}); return ()=>{live=false}; }, []);
+ const [bannerImageFailed,setBannerImageFailed] = useState(false);
+ useEffect(() => { let live=true; sb.from('app_settings').select('value').eq('key','site.banner').maybeSingle().then(({data,error})=>{if(!live)return; if(error){console.error('[homepage banner] Could not load site.banner:',error);return;} if(data?.value)setBanner(data.value as PublicBanner);}).catch((error)=>{if(live)console.error('[homepage banner] Request failed:',error);}); return ()=>{live=false}; }, []);
  const levels = [
   {n:1,words:'300',title:x.beginner,desc:x.firstWords},{n:2,words:'500',title:x.basic,desc:x.dailyTalk},{n:3,words:'1 000',title:x.intermediate,desc:x.confident},
   {n:4,words:'2 000',title:x.upper,desc:x.studyWork},{n:5,words:'3 600',title:x.advanced,desc:x.complex},{n:6,words:'5 400',title:x.high,desc:x.academic}
@@ -76,7 +77,8 @@ export function Landing() {
     <div className="hy-home-actions"><LangSwitch/>{session?<LinkButton to="/app" size="sm">{x.continue} →</LinkButton>:<><LinkButton to="/auth/login" variant="ghost" size="sm">{x.login}</LinkButton><LinkButton to="/auth/register" size="sm">{x.start} →</LinkButton></>}</div>
    </div></header>
    <main>
-    {banner?.enabled !== false && <section className="hy-home-hero" id="home" style={banner?.image_url?{backgroundImage:`linear-gradient(90deg,rgba(226,241,255,.96) 0%,rgba(226,241,255,.82) 48%,rgba(226,241,255,.18) 100%),url("${banner.image_url}")`,backgroundSize:'cover',backgroundPosition:'center'}:undefined}>
+    {banner?.enabled !== false && <section className="hy-home-hero" id="home">
+     {banner?.image_url && !bannerImageFailed && <><img className="hy-home-banner-image" src={banner.image_url} alt="" aria-hidden="true" onError={()=>setBannerImageFailed(true)} /><div className="hy-home-banner-overlay" aria-hidden="true" /></>}
      <div className="hy-home-orb hy-home-orb-one"/><div className="hy-home-orb hy-home-orb-two"/>
      <div className="hy-home-hero-inner"><div className="hy-home-copy">
       <div className="hy-home-eyebrow"><span/> {banner?.eyebrow||'HAN YU ACADEMY · 学汉语'}</div>
