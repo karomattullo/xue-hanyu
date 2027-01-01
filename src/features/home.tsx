@@ -15,14 +15,14 @@ export function HomeDashboard() {
   const q = useQuery([me?.profile.id, me?.level?.id], async () => {
     const userId = me!.profile.id;
     const rangeStart = new Date(); rangeStart.setHours(0,0,0,0); rangeStart.setDate(rangeStart.getDate()-6);
-    const [profile, videos, curriculum, studentProgress, exerciseActivity, leaderboard] = await Promise.all([
+    const [profile, videos, curriculum, studentProgress, exerciseActivity] = await Promise.all([
       unwrap(sb.from<Row>('learning_profiles').select('*').eq('user_id', userId).maybeSingle()),
       me?.level?.id ? unwrap(sb.from<Row[]>('video_lessons').select('*').eq('level_id', me.level.id).eq('status', 'published').order('sort_order')) : Promise.resolve([] as Row[]),
       loadCurriculum(),
       unwrap(sb.from<Row[]>('student_progress').select('lesson_id,completed_at').eq('user_id', userId).eq('status', 'completed')),
-      unwrap(sb.from<Row[]>('exercise_results').select('created_at').eq('user_id', userId).gte('created_at', rangeStart.toISOString())),
-      sb.rpc<Row[]>('get_leaderboard', { p_scope: 'global', p_level: null }).then(unwrap)
+      unwrap(sb.from<Row[]>('exercise_results').select('created_at').eq('user_id', userId).gte('created_at', rangeStart.toISOString()))
     ]);
+    const leaderboard = await unwrap(sb.rpc<Row[]>('get_leaderboard', { p_scope: 'global', p_level: null }));
     const videoProgress = videos.length ? await unwrap(sb.from<Row[]>('video_progress').select('video_id,completed').eq('user_id', userId).in('video_id', videos.map(v => v.id))) : [];
     return { profile, videos, videoProgress, curriculum, studentProgress, exerciseActivity, leaderboard: leaderboard.slice(0, 5) };
   });
