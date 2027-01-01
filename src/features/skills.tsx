@@ -42,7 +42,7 @@ export function Recorder({ onDone }: { onDone: (b: Blob) => void }) {
 const typeLabel: Record<string, string> = { single_choice: 'Choose one', true_false: 'True / False', fill_blank: 'Fill in', ordering: 'Arrange', short_text: 'Short answer', dictation: 'Dictation', free_writing: 'Writing', audio_response: 'Speaking' };
 
 const hasHanzi = (value?: string) => !!value && /[\u3400-\u9fff]/.test(value);
-const pinyinFor = (value?: string, saved?: string) => value && hasHanzi(value) ? (saved || toPinyin(value)) : '';
+const pinyinFor = (value?: string, saved?: string) => { if (!value || !hasHanzi(value)) return ''; const generated = toPinyin(value); return generated || saved || ''; };
 function optionLabel(option: NonNullable<Question['options']>[number], lang: 'tg' | 'ru' | 'zh') {
   // Placement questions may have only Tajik/Russian option text and no Chinese label.
   // Never render an empty button just because the selected locale key is absent.
