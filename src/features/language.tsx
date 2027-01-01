@@ -247,6 +247,7 @@ function loadHanziWriter(): Promise<HanziWriterApi> {
 }
 
 export function StrokeAnimation({ run, hanzi }: { strokes: string[]; run: number; hanzi?: string }) {
+  const lang = useLang();
   const containerRef = useRef<HTMLDivElement>(null);
   const [loading, setLoading] = useState(false);
   const [unavailable, setUnavailable] = useState(false);
@@ -301,23 +302,23 @@ export function StrokeAnimation({ run, hanzi }: { strokes: string[]; run: number
 
   return <div>
     <div ref={containerRef} className="flex w-full max-w-[28rem] flex-wrap items-center justify-center gap-2 rounded-2xl bg-mist/60 p-2" aria-label="Chinese character stroke order animation" />
-    {loading && <p className="mt-1 text-xs text-slate-500">Loading stroke order…</p>}
-    {unavailable && <p className="mt-1 text-xs text-slate-500">Stroke order data is unavailable for this character.</p>}
+    {loading && <p className="mt-1 text-xs text-slate-500">{lang === 'tg' ? 'Тартиби навиштан бор шуда истодааст…' : lang === 'ru' ? 'Загружается порядок черт…' : '正在加载笔顺…'}</p>}
+    {unavailable && <p className="mt-1 text-xs text-slate-500">{lang === 'tg' ? 'Маълумоти тартиби навиштани ин иероглиф дастрас нест.' : lang === 'ru' ? 'Данные о порядке черт для этого иероглифа недоступны.' : '此汉字的笔顺数据暂不可用。'}</p>}
   </div>;
 }
 export function WritingPad({ guide }: { guide: string }) {
   const ref = useRef<HTMLCanvasElement>(null); const drawing = useRef(false);
   const pos = (e: RPointerEvent) => { const r = ref.current!.getBoundingClientRect(); return [(e.clientX - r.left) * (ref.current!.width / r.width), (e.clientY - r.top) * (ref.current!.height / r.height)] as const; };
   return <div className="flex w-full flex-col items-start gap-3">
-    <div className="relative h-64 w-64 max-w-full shrink-0">
-      <div className="hanzi pointer-events-none absolute inset-0 grid place-items-center overflow-hidden text-[9rem] leading-none text-royal/10">{guide}</div>
+    <div className="relative h-40 w-40 max-w-full shrink-0 sm:h-64 sm:w-64">
+      <div className="hanzi pointer-events-none absolute inset-0 grid place-items-center overflow-hidden text-6xl leading-none text-royal/10 sm:text-[9rem]">{guide}</div>
       <canvas ref={ref} width={512} height={512} className="absolute inset-0 h-full w-full touch-none rounded-2xl ring-1 ring-royal/20" aria-label="Writing pad"
         onPointerDown={(e) => { drawing.current = true; const c = ref.current!.getContext('2d')!; const [x, y] = pos(e); c.beginPath(); c.moveTo(x, y); c.lineWidth = 12; c.lineCap = 'round'; c.strokeStyle = '#123B72'; ref.current!.setPointerCapture(e.pointerId); }}
         onPointerMove={(e) => { if (!drawing.current) return; const c = ref.current!.getContext('2d')!; const [x, y] = pos(e); c.lineTo(x, y); c.stroke(); }}
         onPointerUp={() => { drawing.current = false; }}
         onPointerCancel={() => { drawing.current = false; }} />
     </div>
-    <Button size="sm" variant="secondary" className="relative z-10" onClick={() => { const c = ref.current!; c.getContext('2d')!.clearRect(0, 0, c.width, c.height); }}>Clear</Button>
+    <Button size="sm" variant="secondary" className="relative z-10" onClick={() => { const c = ref.current!; c.getContext('2d')!.clearRect(0, 0, c.width, c.height); }}>{useLang() === 'tg' ? 'Тоза кардан' : useLang() === 'ru' ? 'Очистить' : '清除'}</Button>
   </div>;
 }
 function CharQuiz({ chars }: { chars: Ch[] }) {
