@@ -1,0 +1,2 @@
+-- Final HSK 3 dictionary example sentence
+update public.dictionary_entries set examples='[{"hanzi":"老师把今天的生词写在黑板上。","pinyin":"Lǎoshī bǎ jīntiān de shēngcí xiě zài hēibǎn shàng.","tg":"Омӯзгор калимаҳои нави имрӯзаро дар тахтаи синфӣ менависад."}]'::jsonb where id='88bb1be0-54a4-47af-9a4d-984f7b47bcd4'::uuid and hsk_level=3 and (examples is null or examples='null'::jsonb or examples='[]'::jsonb or examples='{}'::jsonb);
