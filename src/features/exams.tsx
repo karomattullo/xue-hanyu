@@ -95,7 +95,7 @@ export function ExamAttemptPage() {
   const q = useQuery([id], () => unwrap(sb.rpc<Payload>('get_exam_questions', { p_attempt: id })));
   const [answers, setAnswers] = useState<Record<string, unknown>>({}); const [pending, setPending] = useState<Question | null | undefined>(undefined); const [busy, setBusy] = useState(false);
   const [remainingSeconds, setRemainingSeconds] = useState(30);
-  const [done, setDone] = useState<string | null>(null);
+  const [done, setDone] = useState<string | null>(null); const [inactive, setInactive] = useState(false); const submitLock = useRef(false);
   const [stageResult, setStageResult] = useState<{ stage_complete: true; passed: boolean; stage: number; score: number; highest_passed: number; finished: boolean } | null>(null);
   const answersRef = useRef<Record<string, unknown>>({});
   const advanceLock = useRef(false);
@@ -104,7 +104,7 @@ export function ExamAttemptPage() {
   useEffect(() => { if (data && !seeded.current) { seeded.current = true; setAnswers(Object.fromEntries(data.questions.filter((x) => x.answer != null).map((x) => [x.id, examAnswerValue(x.answer)]))); } }, [data]);
   useEffect(() => { answersRef.current = answers; }, [answers]);
   async function advancePlacement() {
-    if (!pending || advanceLock.current) return;
+    if (!pending || inactive || advanceLock.current) return;
     advanceLock.current = true; setBusy(true);
     try {
       const answer = answersRef.current[pending.id];
@@ -112,11 +112,13 @@ export function ExamAttemptPage() {
       q.reload();
     } catch (e) {
       advanceLock.current = false;
-      toast(errText(e), 'err');
+      const message = errText(e);
+      if (message.includes('ATTEMPT_NOT_ACTIVE') || message.includes('ATTEMPT_NOT_FOUND')) setInactive(true);
+      else toast(message, 'err');
     } finally { setBusy(false); }
   }
   useEffect(() => {
-    if (!placement || !pending || done) return;
+    if (!placement || !pending || done || inactive) return;
     advanceLock.current = false;
     setRemainingSeconds(30);
     const endsAt = Date.now() + 30000;
@@ -128,7 +130,7 @@ export function ExamAttemptPage() {
     return () => window.clearInterval(timer);
     // The timer must restart only when the current question changes.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [placement, pending?.id, done]);
+  }, [placement, pending?.id, done, inactive]);
   useEffect(() => {
     if (!data || data.attempt.status !== 'in_progress' || !placement) return;
     if (stageResult) return;
@@ -139,21 +141,25 @@ export function ExamAttemptPage() {
         setPending(null); setStageResult(nq);
         if (nq.finished) { setDone('graded'); q.reload(); }
       } else { setPending(nq as Question | null); if (nq) q.reload(); }
-    }).catch((e) => toast(errText(e), 'err'));
+    }).catch((e) => { const message = errText(e); if (message.includes('ATTEMPT_NOT_ACTIVE') || message.includes('ATTEMPT_NOT_FOUND')) setInactive(true); else toast(message, 'err'); });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [data?.questions.length, data?.questions.filter((x) => x.answer != null).length, stageResult]);
   const submit = async () => {
-    setBusy(true);
+    if (submitLock.current || inactive) return;
+    submitLock.current = true; setBusy(true);
     try { const r = await unwrap(sb.rpc<string>('submit_exam_attempt', { p_attempt: id })); setDone(r); await reload(); }
-    catch (e) { toast(errText(e), 'err'); } setBusy(false);
+    catch (e) { const message = errText(e); if (message.includes('ATTEMPT_NOT_ACTIVE') || message.includes('ATTEMPT_NOT_FOUND')) setInactive(true); else toast(message, 'err'); }
+    finally { submitLock.current = false; setBusy(false); }
   };
   if (q.loading) return <Loading />;
+  if (q.error && (q.error.includes('ATTEMPT_NOT_ACTIVE') || q.error.includes('ATTEMPT_NOT_FOUND'))) return <div className="mx-auto max-w-xl"><Card className="text-center"><h2 className="text-lg font-semibold text-royal">Кӯшиши санҷиш фаъол нест</h2><p className="my-2 text-sm text-slate-600">Ин саҳифа ба кӯшиши кӯҳна ё анҷомёфта тааллуқ дорад. Ба саҳифаи имтиҳонҳо баргардед ва кӯшиши фаъоли худро идома диҳед.</p><LinkButton to="/app/exams">Бозгашт ба санҷишҳо</LinkButton></Card></div>;
   if (q.error || !data) return <ErrorBox message={errText(new Error(q.error ?? ''))} />;
+  if (inactive) return <div className="mx-auto max-w-xl"><Card className="text-center"><h2 className="text-lg font-semibold text-royal">Кӯшиши санҷиш фаъол нест</h2><p className="my-2 text-sm text-slate-600">Ҷавобҳои нав қабул намешаванд. Ба саҳифаи имтиҳонҳо баргардед ва кӯшиши фаъоли худро идома диҳед.</p><LinkButton to="/app/exams">Бозгашт ба санҷишҳо</LinkButton></Card></div>;
   if (data.attempt.status !== 'in_progress' || done) return <ExamResult id={id} />;
   if (data.attempt.expires_at && new Date(data.attempt.expires_at).getTime() <= Date.now()) return <div className="mx-auto max-w-xl"><Card className="text-center"><h2 className="text-lg font-semibold text-royal">Вақти санҷиш ба анҷом расид</h2><p className="my-2 text-sm text-slate-600">Ин кӯшиши Placement Test муҳлаташ гузаштааст. Барои оғоз кардани санҷиши нав ба саҳифаи имтиҳонҳо баргардед.</p><LinkButton to="/app/exams">Бозгашт ба имтиҳонҳо</LinkButton></Card></div>;
   async function save(qid: string, v: unknown) {
     setAnswers((a) => ({ ...a, [qid]: v }));
-    if (!placement || v === undefined) { try { await unwrap(sb.rpc('save_exam_answer', { p_attempt: id, p_question: qid, p_answer: await prepareAnswer(v, me!.profile.id) })); } catch (e) { toast(errText(e), 'err'); } }
+    if (!placement || v === undefined) { try { await unwrap(sb.rpc('save_exam_answer', { p_attempt: id, p_question: qid, p_answer: await prepareAnswer(v, me!.profile.id) })); } catch (e) { const message = errText(e); if (message.includes('ATTEMPT_NOT_ACTIVE') || message.includes('ATTEMPT_NOT_FOUND')) setInactive(true); else toast(message, 'err'); } }
   }
   async function placementNext() { await advancePlacement(); }
   async function continuePlacementStage() {
@@ -163,7 +169,7 @@ export function ExamAttemptPage() {
       setStageResult(null);
       if (next && 'stage_complete' in next) { setStageResult(next); if (next.finished) { setDone('graded'); q.reload(); } }
       else { setPending(next as Question | null); if (next) q.reload(); }
-    } catch (e) { toast(errText(e), 'err'); }
+    } catch (e) { const message = errText(e); if (message.includes('ATTEMPT_NOT_ACTIVE') || message.includes('ATTEMPT_NOT_FOUND')) setInactive(true); else toast(message, 'err'); }
     finally { setBusy(false); }
   }
   const list = placement ? [] : data.questions;
