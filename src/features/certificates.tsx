@@ -10,7 +10,7 @@ import { useState } from 'react';
 import { Logo } from '../app/chrome';
 import type { Row } from '../types';
 
-const NOTICE = 'Internal HanYu Academy certificate. This is NOT an official HSK certificate.';
+const NOTICE = 'Xue Hanyu course certificate. This is not an official HSK certificate.';
 
 export function CertificatesPage() {
   const t = useT(); const tr_ = useTr(); const levels = useLevels(); const { me } = useAuth();
