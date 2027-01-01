@@ -125,6 +125,8 @@ export function CalendarPage() {
   const cells = [...Array(first).fill(null), ...Array.from({ length: days }, (_, i) => i + 1)];
   const wk = (() => { const d = new Date(); d.setDate(d.getDate() - 6); return ymd(d); })();
   async function add() { if (!title.trim()) return; const r = await sb.from('calendar_events').insert({ user_id: me!.profile.id, title: title.trim(), event_date: sel }); if (r.error) toast(r.error.message, 'err'); else { setTitle(''); q.reload(); } }
+  if (q.loading) return <Loading />;
+  if (q.error) return <ErrorBox message={q.error} />;
   return <div><PageHeader title={t('nav.calendar')} />
     <div className="grid gap-4 lg:grid-cols-3"><Card className="lg:col-span-2"><div className="mb-3 flex items-center justify-between"><Button variant="ghost" size="sm" aria-label="Previous month" onClick={() => setCur(new Date(cur.getFullYear(), cur.getMonth() - 1, 1))}>‹</Button><b className="text-royal">{cur.toLocaleDateString(undefined, { month: 'long', year: 'numeric' })}</b><Button variant="ghost" size="sm" aria-label="Next month" onClick={() => setCur(new Date(cur.getFullYear(), cur.getMonth() + 1, 1))}>›</Button></div>
       <div className="grid grid-cols-7 gap-1 text-center text-xs text-slate-400">{['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'].map((d) => <div key={d}>{d}</div>)}</div>
