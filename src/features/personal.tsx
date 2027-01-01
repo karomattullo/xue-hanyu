@@ -203,6 +203,7 @@ export function ProPracticePage() {
 
 export function WeeklyPlanPage() {
   const { me } = useAuth(); const t = useT(); const lang = useLang();
+  const ui = (tg: string, ru: string, zh: string) => lang === 'tg' ? tg : lang === 'ru' ? ru : zh;
   const monday = new Date(); monday.setHours(0, 0, 0, 0); monday.setDate(monday.getDate() - ((monday.getDay() + 6) % 7));
   const dateKey = (d: Date) => [d.getFullYear(), String(d.getMonth() + 1).padStart(2, '0'), String(d.getDate()).padStart(2, '0')].join('-');
   const start = dateKey(monday);
@@ -210,11 +211,11 @@ export function WeeklyPlanPage() {
   const end = dateKey(sunday);
   const q = useQuery([me?.profile.id, start], () => unwrap(sb.from<Row[]>('learning_path_items').select('*').gte('scheduled_for', start).lte('scheduled_for', end).order('scheduled_for')));
   const days = Array.from({ length: 7 }, (_, i) => { const d = new Date(monday); d.setDate(d.getDate() + i); return dateKey(d); });
-  return <div><PageHeader title={t('nav.weeklyPlan')} sub={start + ' — ' + end} actions={<LinkButton to="/app/path" variant="secondary">Open Learning Path</LinkButton>} />
+  return <div><PageHeader title={t('nav.weeklyPlan')} sub={start + ' — ' + end} actions={<LinkButton to="/app/path" variant="secondary">{ui("Роҳи омӯзиш","Путь обучения","学习路径")}</LinkButton>} />
     {q.loading ? <Loading /> : q.error ? <ErrorBox message={q.error} /> : <div className="space-y-3">{days.map((day) => {
       const items = q.data?.filter((x) => x.scheduled_for === day) ?? [];
-      return <Card key={day}><div className="mb-2 flex items-center justify-between"><h3 className="font-semibold text-royal">{new Date(day + 'T12:00:00').toLocaleDateString(lang === 'tg' ? 'tg-TJ' : lang === 'ru' ? 'ru-RU' : 'zh-CN', { weekday: 'long', month: 'short', day: 'numeric' })}</h3><Badge tone="gray">{items.length} tasks</Badge></div>
-        {!items.length ? <p className="text-sm text-slate-500">No study tasks scheduled.</p> : <ul className="space-y-2">{items.map((x) => <li key={x.id} className="flex items-center justify-between gap-3 rounded-xl bg-mist/60 px-3 py-2"><span className="min-w-0"><b className="block truncate text-sm">{x.label}</b><span className="text-xs text-slate-500">{x.item_type}</span></span>{x.item_id && (x.item_type === 'lesson' || x.item_type === 'revision') ? <LinkButton size="sm" variant="secondary" to={'/app/courses/lesson/' + x.item_id}>Open</LinkButton> : <LinkButton size="sm" variant="secondary" to="/app/vocabulary">Open</LinkButton>}</li>)}</ul>}
+      return <Card key={day}><div className="mb-2 flex items-center justify-between"><h3 className="font-semibold text-royal">{new Date(day + 'T12:00:00').toLocaleDateString(lang === 'tg' ? 'tg-TJ' : lang === 'ru' ? 'ru-RU' : 'zh-CN', { weekday: 'long', month: 'short', day: 'numeric' })}</h3><Badge tone="gray">{items.length} {ui('вазифа','задач','项任务')}</Badge></div>
+        {!items.length ? <p className="text-sm text-slate-500">{ui('Барои ин рӯз вазифаи омӯзишӣ таъин нашудааст.','На этот день учебные задания не запланированы.','当天没有安排学习任务。')}</p> : <ul className="space-y-2">{items.map((x) => <li key={x.id} className="flex items-center justify-between gap-3 rounded-xl bg-mist/60 px-3 py-2"><span className="min-w-0"><b className="block truncate text-sm">{x.label}</b><span className="text-xs text-slate-500">{x.item_type}</span></span>{x.item_id && (x.item_type === 'lesson' || x.item_type === 'revision') ? <LinkButton size="sm" variant="secondary" to={'/app/courses/lesson/' + x.item_id}>{ui('Кушодан','Открыть','打开')}</LinkButton> : <LinkButton size="sm" variant="secondary" to="/app/vocabulary">Open</LinkButton>}</li>)}</ul>}
       </Card>;
     })}</div>}
   </div>;
