@@ -48,10 +48,10 @@ export function BadgeShopPage() {
     <PageHeader title="Мағозаи нишонаҳо" sub="Нишонаҳои профилро бо XP ё TJS харед." />
     {q.loading ? <Loading /> : q.error ? <ErrorBox message={q.error} /> : <>
       <Card className="flex flex-wrap items-center justify-between gap-3"><div><p className="text-xs text-slate-500">XP-и дастрас</p><p className="text-3xl font-semibold text-royal">{q.data!.balance.toLocaleString()} XP</p></div><p className="text-sm text-slate-500">Харидҳои XP фавран фаъол мешаванд. Хариди TJS баъди тасдиқи админ фаъол мегардад.</p></Card>
-      {!q.data!.badges.length ? <Empty>Ҳоло админ нишонаеро барои фурӯш нагузоштааст.</Empty> : <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{q.data!.badges.map(b => <Card key={b.id} className="flex flex-col gap-3">
-        <div className="flex items-center gap-3"><span className={`grid h-14 w-14 place-items-center rounded-2xl border text-2xl ${styleClass[b.badge_style] ?? styleClass.classic}`}>{b.icon ?? '🏅'}</span><div className="min-w-0"><h3 className="font-semibold text-royal">{tr(b.name_i18n) || b.code}</h3><p className="text-xs text-slate-500">{tr(b.description_i18n)}</p></div></div>
+      {!q.data!.badges.length ? <Empty>Ҳоло админ нишонаеро барои фурӯш нагузоштааст.</Empty> : <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{q.data!.badges.map(b => <Card key={b.id} className="group relative flex flex-col gap-3 overflow-hidden border border-royal/10 shadow-sm transition-all hover:-translate-y-0.5 hover:shadow-md">
+        <div className="flex items-center gap-3"><span className={`grid h-16 w-16 place-items-center rounded-2xl border-2 text-3xl shadow-sm transition-transform ${styleClass[b.badge_style] ?? styleClass.classic}`}>{b.icon ?? '🏅'}</span><div className="min-w-0"><h3 className="font-semibold text-royal">{tr(b.name_i18n) || b.code}</h3><p className="text-[10px] font-semibold uppercase tracking-[.16em] text-amber-600">Profile collectible</p><p className="text-xs text-slate-500">{tr(b.description_i18n)}</p></div></div>
         {owned.has(b.id) ? <Badge tone="green">Харида шудааст</Badge> : <div className="mt-auto flex flex-wrap gap-2">
-          {Number(b.price_xp) > 0 && <Button size="sm" disabled={busy === b.id || q.data!.balance < Number(b.price_xp)} onClick={() => buyXp(b)}>✦ {Number(b.price_xp).toLocaleString()} XP</Button>}
+          {Number(b.price_xp) > 0 && <Button size="sm" disabled={busy === b.id || q.data!.balance < Number(b.price_xp)} onClick={() => buyXp(b)}>✧ {Number(b.price_xp).toLocaleString()} XP</Button>}
           {Number(b.price_tjs) > 0 && <Button size="sm" variant="secondary" disabled={busy === b.id} onClick={() => buyTjs(b)}>{Number(b.price_tjs).toFixed(2)} TJS</Button>}
         </div>}
       </Card>)}</div>}
