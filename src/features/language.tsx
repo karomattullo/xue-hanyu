@@ -264,13 +264,13 @@ export function StrokeAnimation({ run, hanzi }: { strokes: string[]; run: number
       for (const character of chars) {
         if (cancelled) return;
         const target = document.createElement('div');
-        target.className = 'h-40 w-40 shrink-0';
+        target.className = 'h-32 w-32 shrink-0';
         target.setAttribute('role', 'img');
         target.setAttribute('aria-label', `Stroke order for ${character}`);
         container.appendChild(target);
         const writer = api.create(target, character, {
-          width: 160,
-          height: 160,
+          width: 128,
+          height: 128,
           padding: 8,
           showOutline: true,
           showCharacter: false,
@@ -281,7 +281,11 @@ export function StrokeAnimation({ run, hanzi }: { strokes: string[]; run: number
         });
         writers.push(writer);
       }
-      await Promise.all(writers.map((writer) => writer.animateCharacter()));
+      for (const writer of writers) {
+        if (cancelled) return;
+        try { await writer.animateCharacter(); }
+        catch { if (!cancelled) setUnavailable(true); }
+      }
     }).catch(() => {
       if (!cancelled) setUnavailable(true);
     }).finally(() => {
@@ -329,10 +333,10 @@ export function CharactersPage() {
   const t = useT(); const lang = useLang(); const [tab, setTab] = useState<'browse' | 'quiz'>('browse'); const [text, setText] = useState(''); const [sel, setSel] = useState<Ch | null>(null); const [run, setRun] = useState(0);
   const q = useQuery(['chars'], () => unwrap(sb.from<Ch[]>('characters').select('*').eq('status', 'published').order('hanzi').limit(500)));
   useEffect(() => { setRun((r) => r + 1); }, [sel]);
-  const list = (q.data ?? []).filter((c) => !text || c.hanzi.includes(text) || plainPinyin(c.pinyin).includes(plainPinyin(text)) || meaning(c.meaning_i18n, lang).toLowerCase().includes(text.toLowerCase()));
+  const list = (q.data ?? []).filter((c) => Array.from(c.hanzi).length === 1 && (!text || c.hanzi.includes(text) || plainPinyin(c.pinyin).includes(plainPinyin(text)) || meaning(c.meaning_i18n, lang).toLowerCase().includes(text.toLowerCase())));
   return <div><PageHeader title={t('nav.characters')} />
     <Tabs value={tab} onChange={setTab} tabs={[{ id: 'browse', label: 'Characters' }, { id: 'quiz', label: 'Quiz' }]} />
     {tab === 'quiz' ? <CharQuiz chars={q.data ?? []} /> : <><Input placeholder="Filter…" value={text} onChange={(e) => setText(e.target.value)} className="mb-4 !w-64" />
-      {q.loading ? <Loading /> : !list.length ? <Empty>No characters published yet.</Empty> : <div className="grid grid-cols-3 gap-2 sm:grid-cols-5 lg:grid-cols-8">{list.map((c) => <button key={c.id} onClick={() => setSel(c)} className="hanzi rounded-2xl bg-white p-3 text-3xl text-royal shadow-sm ring-1 ring-royal/10 hover:bg-mist">{c.hanzi}<div className="font-sans text-[11px] text-slate-500">{c.pinyin}</div></button>)}</div>}</>}
-    {sel && <Modal title={`${sel.hanzi} · ${sel.pinyin}`} onClose={() => setSel(null)}><div className="grid gap-3 sm:grid-cols-2"><section className="min-w-0 rounded-2xl bg-mist/50 p-3"><div className="mb-2 flex items-center justify-between"><b className="text-sm text-royal">Stroke order</b><Button size="sm" variant="secondary" onClick={() => setRun((r) => r + 1)}>↻ Replay</Button></div><StrokeAnimation strokes={sel.strokes ?? []} run={run} hanzi={sel.hanzi} />{!sel.strokes?.length && <p className="mt-1 text-xs text-slate-500">No imported stroke paths; animation uses the character stroke database.</p>}</section><section className="min-w-0 rounded-2xl border border-royal/10 p-3"><b className="mb-2 block text-sm text-royal">Writing board</b><WritingPad guide={sel.hanzi} /></section><div className="sm:col-span-2"><p className="text-lg">{meaning(sel.meaning_i18n, lang)}</p><p className="mt-1 text-sm text-slate-600">Radical: {sel.radical ?? '–'} · Strokes: {sel.stroke_count ?? sel.strokes?.length ?? '–'}</p>{sel.compounds?.length > 0 && <div className="mt-3"><b className="text-sm text-royal">Compounds</b>{sel.compounds.map((w, i) => <p key={i} className="text-sm"><span className="hanzi">{w.hanzi}</span> {w.pinyin} {w.meaning}</p>)}</div>}</div></div></Modal>}</div>;
+      {q.loading ? <Loading /> : !list.length ? <Empty>No characters published yet.</Empty> : <div className="grid grid-cols-2 gap-2 sm:grid-cols-5 lg:grid-cols-8">{list.map((c) => <button key={c.id} onClick={() => setSel(c)} className="hanzi rounded-2xl bg-white p-3 text-3xl text-royal shadow-sm ring-1 ring-royal/10 hover:bg-mist">{c.hanzi}<div className="font-sans text-[11px] text-slate-500">{c.pinyin}</div></button>)}</div>}</>}
+    {sel && <Modal title={`${sel.hanzi} · ${sel.pinyin}`} onClose={() => setSel(null)}><div className="grid grid-cols-2 gap-2 sm:gap-3"><section className="min-w-0 rounded-2xl bg-mist/50 p-2 sm:p-3"><div className="mb-2 flex items-center justify-between"><b className="text-xs text-royal sm:text-sm">Тартиби навиштан</b><Button size="sm" variant="secondary" onClick={() => setRun((r) => r + 1)}>↻ Такрор</Button></div><StrokeAnimation strokes={sel.strokes ?? []} run={run} hanzi={sel.hanzi} />{!sel.strokes?.length && <p className="mt-1 text-xs text-slate-500">No imported stroke paths; animation uses the character stroke database.</p>}</section><section className="min-w-0 rounded-2xl border border-royal/10 p-2 sm:p-3"><b className="mb-2 block text-xs text-royal sm:text-sm">Доскаи навиштан</b><WritingPad guide={sel.hanzi} /></section><div className="sm:col-span-2"><p className="text-lg">{meaning(sel.meaning_i18n, lang)}</p><p className="mt-1 text-sm text-slate-600">Radical: {sel.radical ?? '–'} · Strokes: {sel.stroke_count ?? sel.strokes?.length ?? '–'}</p>{sel.compounds?.length > 0 && <div className="mt-3"><b className="text-sm text-royal">Compounds</b>{sel.compounds.map((w, i) => <p key={i} className="text-sm"><span className="hanzi">{w.hanzi}</span> {w.pinyin} {w.meaning}</p>)}</div>}</div></div></Modal>}</div>;
 }
