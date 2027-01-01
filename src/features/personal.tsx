@@ -244,9 +244,9 @@ export function AchievementsPage() {
 export function ProfilePage() {
   const t = useT(); const tr_ = useTr(); const { me, reload, isPremium } = useAuth(); const [name, setName] = useState(me!.profile.display_name); const [bio, setBio] = useState(me!.profile.bio ?? ''); const [country, setCountry] = useState(me!.profile.country ?? ''); const [profileTheme, setProfileTheme] = useState(me!.profile.profile_theme ?? 'classic');
   const q = useQuery([me?.profile.id], async () => ({
-    badges: await unwrap(sb.from<Row[]>('user_badges').select('awarded_at,badges(*)').order('awarded_at')).catch(() => [] as Row[]),
-    goals: (await sb.from('goals').select('id', { count: 'exact', head: true }).eq('status', 'completed')).count ?? 0,
-    certs: (await sb.from('certificates').select('id', { count: 'exact', head: true })).count ?? 0,
+    badges: await unwrap(sb.from<Row[]>('user_badges').select('awarded_at,badges(*)').eq('user_id', me!.profile.id).order('awarded_at')).catch(() => [] as Row[]),
+    goals: (await sb.from('goals').select('id', { count: 'exact', head: true }).eq('user_id', me!.profile.id).eq('status', 'completed')).count ?? 0,
+    certs: (await sb.from('certificates').select('id', { count: 'exact', head: true }).eq('user_id', me!.profile.id)).count ?? 0,
     avatar: me!.profile.avatar_path ? await sb.storage.signedUrl('avatars', me!.profile.avatar_path).then((r) => r.data) : null,
     profileCustomization: (await sb.from<Row>('app_settings').select('value').eq('key','pro.profile_customization_enabled').maybeSingle()).data?.value ?? true,
   }));
@@ -263,7 +263,7 @@ export function ProfilePage() {
   return <div><PageHeader title={t('nav.profile')} />
     <div className="grid gap-4 lg:grid-cols-3"><Card className={`text-center ${profileTheme === 'ocean' ? 'bg-sky-50' : profileTheme === 'royal' ? 'bg-violet-50' : profileTheme === 'forest' ? 'bg-emerald-50' : ''}`}><div className={`mx-auto mb-3 grid h-24 w-24 place-items-center overflow-hidden rounded-full border-4 ${profileTheme === 'ocean' ? 'border-sky-400 bg-sky-700' : profileTheme === 'royal' ? 'border-violet-400 bg-violet-800' : profileTheme === 'forest' ? 'border-emerald-400 bg-emerald-800' : 'border-royal bg-royal'} text-4xl text-white`}>{q.data?.avatar ? <img src={q.data.avatar} alt="" className="h-full w-full object-cover" /> : me!.profile.display_name[0]}</div>
       <label className="cursor-pointer text-sm text-royal underline">Change photo<input type="file" accept="image/png,image/jpeg,image/webp" className="hidden" onChange={(e) => e.target.files?.[0] && upload(e.target.files[0])} /></label>
-      <h2 className="mt-2 text-lg font-semibold text-royal">{me!.profile.display_name}</h2><p className="text-sm text-slate-500">{me!.level ? tr_(me!.level.name_i18n) : ''} · XP {me!.stats.xp_total} · Level {me!.stats.student_level} · 🔥 {me!.stats.streak_current}</p>
+      <h2 className="mt-2 flex items-center justify-center gap-2 text-lg font-semibold text-royal">{me!.profile.display_name}{isPremium && <Badge tone="blue">♛ PRO</Badge>}</h2><p className="text-sm text-slate-500">{me!.level ? tr_(me!.level.name_i18n) : ''} · XP {me!.stats.xp_total} · Level {me!.stats.student_level} · 🔥 {me!.stats.streak_current}</p>
       <p className="mt-1 text-xs text-slate-500">Goals done {q.data?.goals ?? 0} · Certificates {q.data?.certs ?? 0}</p></Card>
       <Card className="space-y-3 lg:col-span-2"><Field label="Name"><Input value={name} onChange={(e) => setName(e.target.value)} maxLength={60} /></Field><Field label="Country"><Input value={country} onChange={(e) => setCountry(e.target.value)} /></Field><Field label="About"><TextArea value={bio} maxLength={300} onChange={(e) => setBio(e.target.value)} /></Field>
         {isPremium && q.data?.profileCustomization !== false ? <Field label="Ороиши профили Pro"><Select value={profileTheme} onChange={e=>setProfileTheme(e.target.value as typeof profileTheme)}><option value="classic">Classic</option><option value="ocean">Ocean</option><option value="royal">Royal</option><option value="forest">Forest</option></Select></Field> : <p className="text-xs text-slate-500">Ороиши махсуси профил барои Pro дастрас аст.</p>}
