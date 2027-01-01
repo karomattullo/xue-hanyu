@@ -30,7 +30,7 @@ export function GrammarCard({ g }: { g: Grammar }) {
     {g.structure && <p className="hanzi my-2 inline-block rounded-lg bg-mist px-3 py-1.5 text-royal">{g.structure}</p>}
     <p className="whitespace-pre-wrap text-slate-700">{tr_(g.explanation_i18n)}</p>
     {g.examples?.length > 0 && <div className="mt-3 space-y-2">{g.examples.map((e, i) => <div key={i} className="rounded-xl bg-mist/60 p-2.5"><div className="hanzi text-lg">{e.hanzi} <SpeakButton text={e.hanzi} /></div><div className="text-sm text-royal/70">{e.pinyin}</div><div className="text-sm text-slate-600">{tr_(e.translations as never)}</div></div>)}</div>}
-    {tr_(g.common_mistakes_i18n) && <div className="mt-3 rounded-xl bg-cred/5 p-3 text-sm"><b className="text-cred">Common mistakes</b><p className="mt-1 whitespace-pre-wrap">{tr_(g.common_mistakes_i18n)}</p></div>}
+    {tr_(g.common_mistakes_i18n) && <div className="mt-3 rounded-xl bg-cred/5 p-3 text-sm"><b className="text-cred">{t('grammar.commonMistakes')}</b><p className="mt-1 whitespace-pre-wrap">{tr_(g.common_mistakes_i18n)}</p></div>}
     <span className="sr-only">{t('nav.grammar')}</span></Card>;
 }
 
