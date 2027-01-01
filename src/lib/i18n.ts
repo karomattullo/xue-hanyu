@@ -204,7 +204,7 @@ const zh: Dict = {
   'library.subtitle': '按 HSK 等级整理的书籍、分级读物和学习 PDF。', 'library.search': '搜索书籍…', 'library.empty': '图书馆暂时没有已发布的资料。', 'nav.library': '图书馆', 'nav.dashboard': '学习面板', 'nav.path': '学习路径', 'nav.courses': '课程', 'nav.vocabulary': '词汇', 'nav.grammar': '语法', 'grammar.commonMistakes': '常见错误',
   'nav.listening': '听力', 'nav.speaking': '口语', 'nav.reading': '阅读', 'nav.writing': '写作', 'nav.exams': '练习与考试',
   'dict.searchHint': '按中文词语、拼音或释义搜索。', 'dict.searchPlaceholder': '你好 / nihao / 中文释义', 'dict.allLevels': '全部等级', 'dict.notFound': '未找到词条。',
-  'nav.homework': '作业', 'nav.adminChat': '管理员聊天', 'nav.weeklyPlan': '每周学习计划', 'nav.achievements': '成就', 'nav.progress': '进度', 'nav.mistakes': '错题本', 'nav.dailyChallenge': '每日挑战', 'nav.dictionary': '词典', 'nav.characters': '汉字', 'nav.videos': '视频课程', 'nav.rewards': '奖励商店',
+  'nav.homework': '作业', 'nav.adminChat': '管理员聊天', 'nav.badgeShop': '徽章商店', 'nav.weeklyPlan': '每周学习计划', 'nav.achievements': '成就', 'nav.progress': '进度', 'nav.mistakes': '错题本', 'nav.dailyChallenge': '每日挑战', 'nav.dictionary': '词典', 'nav.characters': '汉字', 'nav.videos': '视频课程', 'nav.rewards': '奖励商店',
   'nav.culture': '中国文化', 'nav.goals': '个人目标', 'nav.calendar': '日历', 'nav.reminders': '智能提醒',
   'nav.stats': '学习统计', 'nav.profile': '个人资料', 'nav.community': '社区', 'nav.certificates': '证书', 'nav.settings': '设置',
   'nav.completed': '已完成等级', 'nav.premium': '高级会员', 'nav.leaderboard': '排行榜', 'nav.more': '更多',
