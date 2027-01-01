@@ -13,8 +13,8 @@ import type { Row } from '../types';
 const NOTICE = 'Internal HanYu Academy certificate. This is NOT an official HSK certificate.';
 
 export function CertificatesPage() {
-  const t = useT(); const tr_ = useTr(); const levels = useLevels();
-  const q = useQuery(['certs'], () => unwrap(sb.from<Row[]>('certificates').select('*').order('issued_at', { ascending: false })));
+  const t = useT(); const tr_ = useTr(); const levels = useLevels(); const { me } = useAuth();
+  const q = useQuery(['certs'], () => unwrap(sb.from<Row[]>('certificates').select('*').eq('user_id', me!.profile.id).order('issued_at', { ascending: false })));
   return <div><PageHeader title={t('nav.certificates')} sub={NOTICE} />
     {q.loading ? <Loading /> : !q.data?.length ? <Empty>No certificates yet. They are issued when you pass a level's final exam.</Empty> : <div className="grid gap-3 sm:grid-cols-2">{q.data.map((c) => <Card key={c.id}><div className="flex justify-between"><b className="text-royal">{tr_(levels.data?.find((l) => l.id === c.level_id)?.name_i18n)}</b>{c.revoked_at && <Badge tone="red">revoked</Badge>}</div><p className="text-sm text-slate-600">{new Date(c.issued_at).toLocaleDateString()} · {c.certificate_code}</p><LinkButton className="mt-2" size="sm" to={`/app/certificates/${c.certificate_code}`}>{t('common.open')}</LinkButton></Card>)}</div>}</div>;
 }
