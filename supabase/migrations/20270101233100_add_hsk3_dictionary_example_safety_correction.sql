@@ -1,0 +1,2 @@
+-- Complete the HSK 3 batch 10 missed entry
+update public.dictionary_entries set examples='[{"hanzi":"过马路的时候要注意安全。","pinyin":"Guò mǎlù de shíhou yào zhùyì ānquán.","tg":"Ҳангоми аз роҳ гузаштан ба бехатарӣ диққат додан лозим аст."}]'::jsonb where id='de6b68c9-5a37-4492-a5ab-cc8586fc7ea6'::uuid and hsk_level=3 and (examples is null or examples='null'::jsonb or examples='[]'::jsonb or examples='{}'::jsonb);
