@@ -1,0 +1,2 @@
+-- Complete HSK 3 dictionary examples to 200
+update public.dictionary_entries set examples='[{"hanzi":"我的屋子里有一张床和一张桌子。","pinyin":"Wǒ de wūzi lǐ yǒu yì zhāng chuáng hé yì zhāng zhuōzi.","tg":"Дар ҳуҷраи ман як кат ва як миз ҳаст."}]'::jsonb where id='8717700c-7930-42a5-88ac-8beb9b96aad0'::uuid and hsk_level=3 and (examples is null or examples='null'::jsonb or examples='[]'::jsonb or examples='{}'::jsonb);
