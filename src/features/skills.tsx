@@ -48,9 +48,22 @@ function optionLabel(option: NonNullable<Question['options']>[number], lang: 'tg
   // Never render an empty button just because the selected locale key is absent.
   return option.text_i18n?.[lang] || option.text || option.text_i18n?.tg || option.text_i18n?.ru || option.text_i18n?.zh || '';
 }
-export function QuestionView({ q, value, onChange, pinyin, result }: { q: Question; value: unknown; onChange: (v: unknown) => void; pinyin: boolean; result?: { correct?: boolean; manual?: boolean; correct_answer?: unknown; explanation?: Record<string, string> } }) {
+function shuffleQuestionOptions<T>(options: T[], seed: string): T[] {
+  const shuffled = [...options];
+  let state = 2166136261;
+  for (const char of seed) state = Math.imul(state ^ char.charCodeAt(0), 16777619) >>> 0;
+  for (let i = shuffled.length - 1; i > 0; i--) {
+    state = (Math.imul(state, 1664525) + 1013904223) >>> 0;
+    const j = state % (i + 1);
+    [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+  }
+  return shuffled;
+}
+export function QuestionView({ q, value, onChange, pinyin, result, shuffleSeed }: { q: Question; value: unknown; onChange: (v: unknown) => void; pinyin: boolean; result?: { correct?: boolean; manual?: boolean; correct_answer?: unknown; explanation?: Record<string, string> }; shuffleSeed?: string }) {
   const tr_ = useTr(); const lang = useLang(); const p = q.prompt;
-  const opts = q.options ?? [];
+  // A stable per-attempt order prevents the correct answer from always appearing first.
+  // Option IDs are preserved, so answer saving and grading remain unchanged.
+  const opts = shuffleSeed ? shuffleQuestionOptions(q.options ?? [], `${shuffleSeed}:${q.id}`) : (q.options ?? []);
   const chosen = Array.isArray(value) ? (value as string[]) : [];
   const promptZh = p.text_i18n?.zh;
   const passage = (p as typeof p & { passage_hanzi?: string; passage_pinyin?: string }).passage_hanzi;
