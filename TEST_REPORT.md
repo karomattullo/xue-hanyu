@@ -51,7 +51,7 @@ Date: 2027-01-01
 12. The `rate_limits` table has RLS enabled and no anon/authenticated grants in the inspected privilege snapshot; this appears service-only and is not classified as a confirmed public exposure.
 
 ### Migration history
-13. The remote TEST migration table contains 188 versions, 174 of which match the timestamped-version pattern. Repository documentation previously described a much smaller history. Reconcile local migration files and remote history before any future migration push. No migration push was performed during this audit.
+13. Before the culture update, the remote TEST migration table contained 188 versions. Three TEST migrations were then applied for culture HSK mapping and graded text localization; matching timestamped SQL files were added to the feature branch. The remote TEST history now contains 191 versions. This does not certify that every historical local/remote migration is reconciled.
 
 ### Follow-up fixes — 2027-01-01
 14. Updated the student dashboard Premium price from 50 to 49 TJS.
@@ -60,14 +60,15 @@ Date: 2027-01-01
 17. The Pro Rewards Shop now hides XP unlock pricing for active Pro students and explicitly states that all video lessons are included without XP. The default unlock duration is displayed in Tajik.
 18. Culture list/article pages now display query errors explicitly and no longer show a Premium lock when an article body is simply missing.
 19. Calendar now shows its loading/error state instead of appearing blank while queries are unresolved.
-20. TEST data check: six published culture articles and six corresponding bodies exist, all currently free. However, `culture_articles` has no HSK `level_id` field, so the articles are not assigned separately to HSK 1–6. This is a content/schema gap, not an empty culture table.
+20. RESOLVED in TEST: added nullable `culture_articles.level_id` referencing `hsk_levels(id)` with `ON DELETE SET NULL` and an index. All six published culture articles now have an HSK assignment, one per level, and all six have complete Tajik, Russian and Chinese text. Student Culture page has an HSK 1–6 filter; Admin → Culture articles has an HSK level field. Texts were edited with progressively more complex Chinese passages; a teacher/native-speaker review is still recommended before treating the level alignment as formally certified.
 21. No published video lesson records exist in TEST. The video page therefore correctly reports that no video has been published; videos must be uploaded/published by the administrator.
 22. Character-page mirror-like appearance has not been reproduced in a browser session. Do not guess at a visual fix without a screenshot or reproducible steps.
+23. The Culture HSK mapping is: HSK 1 greetings; HSK 2 a student's day; HSK 3 everyday food; HSK 4 public transport; HSK 5 Spring Festival; HSK 6 Chinese tea culture. Existing content remains free-access.
 
 ## Verification boundaries
 - The deployed site was not visually inspected through a real browser session.
 - Student and administrator login flows, Premium payment activation, file/audio playback, and actual student-role RLS behavior were not exercised end-to-end.
-- No database migration, security policy, function, or Auth setting was changed as part of the audit.
+- The Culture HSK schema/content migrations were applied to TEST only. No security policy, database function, or Auth setting was changed.
 - No Production resource was touched.
 - Library content was preserved.
 
@@ -76,5 +77,5 @@ Date: 2027-01-01
 2. Verify the exact language selector and Premium price across landing, checkout instructions and admin payment views.
 3. Review Listening questions and attach reviewed Mandarin audio before publishing drafts.
 4. Replace remaining generic HSK6 examples in small reviewed batches.
-5. Reconcile migration history before any schema deployment.
+5. Continue reconciling the pre-existing migration history before any unrelated schema deployment; the three new Culture migration versions are recorded in TEST and committed on the feature branch.
 6. Review each SECURITY DEFINER function and policy with least-privilege tests; then address advisor notices based on evidence.
