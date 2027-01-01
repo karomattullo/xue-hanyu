@@ -104,7 +104,7 @@ export function ExamAttemptPage() {
   useEffect(() => { if (data && !seeded.current) { seeded.current = true; setAnswers(Object.fromEntries(data.questions.filter((x) => x.answer != null).map((x) => [x.id, examAnswerValue(x.answer)]))); } }, [data]);
   useEffect(() => { answersRef.current = answers; }, [answers]);
   async function advancePlacement() {
-    if (!pending || advanceLock.current || busy) return;
+    if (!pending || advanceLock.current) return;
     advanceLock.current = true; setBusy(true);
     try {
       const answer = answersRef.current[pending.id];
