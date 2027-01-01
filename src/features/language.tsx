@@ -307,6 +307,7 @@ export function StrokeAnimation({ run, hanzi }: { strokes: string[]; run: number
   </div>;
 }
 export function WritingPad({ guide }: { guide: string }) {
+  const lang = useLang();
   const ref = useRef<HTMLCanvasElement>(null); const drawing = useRef(false);
   const pos = (e: RPointerEvent) => { const r = ref.current!.getBoundingClientRect(); return [(e.clientX - r.left) * (ref.current!.width / r.width), (e.clientY - r.top) * (ref.current!.height / r.height)] as const; };
   return <div className="flex w-full flex-col items-start gap-3">
@@ -318,7 +319,7 @@ export function WritingPad({ guide }: { guide: string }) {
         onPointerUp={() => { drawing.current = false; }}
         onPointerCancel={() => { drawing.current = false; }} />
     </div>
-    <Button size="sm" variant="secondary" className="relative z-10" onClick={() => { const c = ref.current!; c.getContext('2d')!.clearRect(0, 0, c.width, c.height); }}>{useLang() === 'tg' ? 'Тоза кардан' : useLang() === 'ru' ? 'Очистить' : '清除'}</Button>
+    <Button size="sm" variant="secondary" className="relative z-10" onClick={() => { const c = ref.current!; c.getContext('2d')!.clearRect(0, 0, c.width, c.height); }}>{lang === 'tg' ? 'Тоза кардан' : lang === 'ru' ? 'Очистить' : '清除'}</Button>
   </div>;
 }
 function CharQuiz({ chars }: { chars: Ch[] }) {
