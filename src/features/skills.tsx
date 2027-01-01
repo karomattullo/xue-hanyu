@@ -3,7 +3,7 @@ import { pinyin as toPinyin } from 'pinyin-pro';
 import { sb, unwrap } from '../lib/supabase';
 import { errText, toast, useQuery } from '../lib/query';
 import { CRITERIA, CRITERION_LABEL } from '../lib/grading';
-import { learningText as tr, useT, useLearningText as useTr } from '../lib/i18n';
+import { learningText as tr, useT, useLang, useLearningText as useTr } from '../lib/i18n';
 import { useAuth } from '../lib/auth';
 import { useParams } from '../lib/router';
 import { Badge, Button, Card, Empty, ErrorBox, Loading, LinkButton, LockBanner, PageHeader, PremiumGate, ProgressBar, Select, TextArea, cn, speak } from '../components/ui';
@@ -43,17 +43,19 @@ const typeLabel: Record<string, string> = { single_choice: 'Choose one', true_fa
 
 const hasHanzi = (value?: string) => !!value && /[\u3400-\u9fff]/.test(value);
 const pinyinFor = (value?: string, saved?: string) => value && hasHanzi(value) ? (saved || toPinyin(value)) : '';
-function optionLabel(option: NonNullable<Question['options']>[number], tr_: (value: never) => string) {
-  return option.text_i18n ? tr_(option.text_i18n as never) : (option.text ?? '');
+function optionLabel(option: NonNullable<Question['options']>[number], lang: 'tg' | 'ru' | 'zh') {
+  // Placement questions may have only Tajik/Russian option text and no Chinese label.
+  // Never render an empty button just because the selected locale key is absent.
+  return option.text_i18n?.[lang] || option.text || option.text_i18n?.tg || option.text_i18n?.ru || option.text_i18n?.zh || '';
 }
 export function QuestionView({ q, value, onChange, pinyin, result }: { q: Question; value: unknown; onChange: (v: unknown) => void; pinyin: boolean; result?: { correct?: boolean; manual?: boolean; correct_answer?: unknown; explanation?: Record<string, string> } }) {
-  const tr_ = useTr(); const p = q.prompt;
+  const tr_ = useTr(); const lang = useLang(); const p = q.prompt;
   const opts = q.options ?? [];
   const chosen = Array.isArray(value) ? (value as string[]) : [];
   const promptZh = p.text_i18n?.zh;
   const passage = (p as typeof p & { passage_hanzi?: string; passage_pinyin?: string }).passage_hanzi;
   const passagePinyin = (p as typeof p & { passage_pinyin?: string }).passage_pinyin;
-  const selectedLabel = (id: string) => { const o = opts.find((x) => x.id === id); return o ? optionLabel(o, tr_) : id; };
+  const selectedLabel = (id: string) => { const o = opts.find((x) => x.id === id); return o ? optionLabel(o, lang) : id; };
   return <Card className={cn('space-y-3', result && (result.manual ? '' : result.correct ? 'ring-emerald-400' : 'ring-cred/50'))}>
     <div className="flex items-center justify-between"><Badge tone="gray">{typeLabel[q.type] ?? q.type}</Badge>{result && !result.manual && <span>{result.correct ? '✅' : '❌'}</span>}</div>
     {p.text_i18n && <p className="text-lg">{tr_(p.text_i18n)}</p>}
@@ -63,7 +65,7 @@ export function QuestionView({ q, value, onChange, pinyin, result }: { q: Questi
     {passage && <div className="rounded-xl bg-mist/60 p-3"><p className="hanzi whitespace-pre-wrap text-lg leading-8 text-royal">{passage}</p>{pinyin && <p className="mt-2 whitespace-pre-wrap text-sm leading-6 text-royal/70">{pinyinFor(passage, passagePinyin)}</p>}</div>}
     {p.image_path && <PromptImage path={p.image_path} />}{p.audio_path && <AudioPlayer path={p.audio_path} />}
     {q.type === 'single_choice' && <div className="grid gap-2">{opts.map((o) => {
-      const label = optionLabel(o, tr_);
+      const label = optionLabel(o, lang);
       const zh = o.text_i18n?.zh && hasHanzi(o.text_i18n.zh) ? o.text_i18n.zh : (hasHanzi(o.text) ? o.text : '');
       const pronunciation = pinyinFor(zh || label, o.pinyin);
       return <button key={o.id} disabled={!!result} onClick={() => onChange(o.id)} className={cn('w-full rounded-xl border border-royal/20 bg-white px-4 py-3 text-left text-slate-800 shadow-sm transition-colors hover:border-royal/50 hover:bg-mist/60', value === o.id && 'border-royal bg-royal text-white hover:bg-royal')}>
@@ -75,7 +77,7 @@ export function QuestionView({ q, value, onChange, pinyin, result }: { q: Questi
     {q.type === 'true_false' && <div className="flex gap-2">{[true, false].map((b) => <Button key={String(b)} disabled={!!result} variant={value === b ? 'primary' : 'secondary'} onClick={() => onChange(b)}>{b ? 'True' : 'False'}</Button>)}</div>}
     {['fill_blank', 'short_text', 'dictation'].includes(q.type) && <input aria-label="Answer" disabled={!!result} value={(value as string) ?? ''} onChange={(e) => onChange(e.target.value)} className="hanzi w-full rounded-xl border border-royal/20 px-3 py-2.5 text-lg outline-none focus:border-royal" />}
     {q.type === 'ordering' && <div><div className="mb-2 min-h-12 rounded-xl bg-mist p-2">{chosen.length ? chosen.map((id) => <span key={id} className="hanzi mr-1 inline-block rounded-lg bg-white px-2 py-1">{selectedLabel(id)}</span>) : <span className="text-sm text-slate-500">Tap the words in order</span>}</div>
-      <div className="flex flex-wrap gap-2">{opts.filter((o) => !chosen.includes(o.id)).map((o) => <button key={o.id} disabled={!!result} onClick={() => onChange([...chosen, o.id])} className="rounded-xl px-3 py-1.5 ring-1 ring-royal/20"><span className={hasHanzi(optionLabel(o, tr_)) ? 'hanzi block' : 'block'}>{optionLabel(o, tr_)}</span>{pinyin && pinyinFor(optionLabel(o, tr_), o.pinyin) && <span className="block text-xs text-royal/70">{pinyinFor(optionLabel(o, tr_), o.pinyin)}</span>}</button>)}{!!chosen.length && !result && <Button size="sm" variant="ghost" onClick={() => onChange([])}>Reset</Button>}</div></div>}
+      <div className="flex flex-wrap gap-2">{opts.filter((o) => !chosen.includes(o.id)).map((o) => <button key={o.id} disabled={!!result} onClick={() => onChange([...chosen, o.id])} className="rounded-xl px-3 py-1.5 ring-1 ring-royal/20"><span className={hasHanzi(optionLabel(o, lang)) ? 'hanzi block' : 'block'}>{optionLabel(o, tr_)}</span>{pinyin && pinyinFor(optionLabel(o, tr_), o.pinyin) && <span className="block text-xs text-royal/70">{pinyinFor(optionLabel(o, tr_), o.pinyin)}</span>}</button>)}{!!chosen.length && !result && <Button size="sm" variant="ghost" onClick={() => onChange([])}>Reset</Button>}</div></div>}
     {q.type === 'free_writing' && <TextArea aria-label="Your text" value={(value as string) ?? ''} onChange={(e) => onChange(e.target.value)} maxLength={3000} className="hanzi" />}
     {q.type === 'audio_response' && <Recorder onDone={(b) => onChange(b)} />}
     {result && !result.manual && !result.correct && result.correct_answer != null && <p className="text-sm text-slate-600">Correct answer: <b className="hanzi">{JSON.stringify((result.correct_answer as Record<string, unknown>).answer ?? (result.correct_answer as Record<string, unknown>).answers)}</b></p>}
