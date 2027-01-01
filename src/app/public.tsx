@@ -62,8 +62,8 @@ export function Landing() {
  const [bannerImageFailed,setBannerImageFailed] = useState(false);
  useEffect(() => { let live=true; sb.from('app_settings').select('value').eq('key','site.banner').maybeSingle().then(({data,error})=>{if(!live)return; if(error){console.error('[homepage banner] Could not load site.banner:',error);return;} if(data?.value)setBanner(data.value as PublicBanner);},(error:unknown)=>{if(live)console.error('[homepage banner] Request failed:',error);}); return ()=>{live=false}; }, []);
  const levels = [
-  {n:1,words:'300',title:x.beginner,desc:x.firstWords},{n:2,words:'500',title:x.basic,desc:x.dailyTalk},{n:3,words:'1 000',title:x.intermediate,desc:x.confident},
-  {n:4,words:'2 000',title:x.upper,desc:x.studyWork},{n:5,words:'3 600',title:x.advanced,desc:x.complex},{n:6,words:'5 400',title:x.high,desc:x.academic}
+  {n:1,words:'300',title:x.beginner,desc:x.firstWords},{n:2,words:'200',title:x.basic,desc:x.dailyTalk},{n:3,words:'500',title:x.intermediate,desc:x.confident},
+  {n:4,words:'1 000',title:x.upper,desc:x.studyWork},{n:5,words:'1 599',title:x.advanced,desc:x.complex},{n:6,words:'1 800',title:x.high,desc:x.academic}
  ];
  const lessons = [
   {tag:'HSK 1 · 12 мин',title:x.tones,desc:x.tonesDesc,hanzi:'声调',number:'01'},
