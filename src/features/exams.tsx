@@ -200,6 +200,45 @@ export function ExamResult({ id }: { id: string }) {
     {!!a.weak_topics?.length && <Card className="mb-4" data-testid="weak-topics"><h3 className="font-semibold text-royal">Weak topics to revise</h3><p className="mb-2 text-xs text-slate-500">Detected from your wrong answers (rule-based).</p>
       <ul className="space-y-1 text-sm">{a.weak_topics.map((w, i) => { const l = lessons.data?.find((x) => x.id === w.lesson_id); return <li key={i} className="flex justify-between"><span>{w.topic ?? (l ? tr(l.title_i18n as never) : w.section)} <Badge tone="gray">{w.section}</Badge></span>{w.lesson_id ? <LinkButton size="sm" variant="ghost" to={`/app/courses/lesson/${w.lesson_id}`}>Revise</LinkButton> : <span>{w.wrong} wrong</span>}</li>; })}</ul>
     </Card>}
+    {a.passed === false && <Card className="mb-4" data-testid="automatic-study-plan">
+      <div className="flex flex-wrap items-start justify-between gap-2">
+        <div><Badge tone="blue">Personal study plan</Badge><h3 className="mt-2 text-lg font-semibold text-royal">Нақшаи омӯзишии 7-рӯза</h3>
+          <p className="mt-1 text-sm text-slate-600">Нақша аз рӯи натиҷаи имтиҳони шумо сохта шудааст. Аввал малакаҳои холашон пастро такрор кунед.</p></div>
+        <span className="rounded-xl bg-mist px-3 py-2 text-sm font-semibold text-royal">30–40 дақиқа дар рӯз</span>
+      </div>
+      {(() => {
+        const labels: Record<string, { title: string; path: string; task: string }> = {
+          listening: { title: 'Шунидан', path: '/app/listening', task: '3 машқи аудиоиро гӯш кунед ва ба саволҳо ҷавоб диҳед.' },
+          reading: { title: 'Хондан', path: '/app/reading', task: '2 матни сатҳи худро хонед ва саволҳои фаҳмишро ҳал кунед.' },
+          vocab_grammar: { title: 'Луғат ва грамматика', path: '/app/vocabulary', task: '20 калимаи муҳимро такрор кунед ва баъд грамматикаро машқ кунед.' },
+          writing: { title: 'Навиштан', path: '/app/writing', task: '5 ҷумла нависед ва сохтори онҳоро санҷед.' },
+          speaking: { title: 'Гуфтугӯ', path: '/app/speaking', task: 'Матни кӯтоҳро бо овози баланд хонед ва талаффузро машқ кунед.' },
+        };
+        const ranked = Object.entries(a.score_by_skill ?? {}).filter(([k, v]) => labels[k] && Number.isFinite(Number(v))).sort((x, y) => Number(x[1]) - Number(y[1])).map(([k]) => k);
+        const focus = [...new Set([...ranked, 'vocab_grammar', 'listening', 'reading'])].filter((k) => labels[k]).slice(0, 3);
+        const plan = [
+          { day: 1, skill: focus[0], task: 'Аввалин малакаи заифро аз нав омӯзед.' },
+          { day: 2, skill: focus[1], task: 'Малакаи дуюми заифро бо машқҳо мустаҳкам кунед.' },
+          { day: 3, skill: focus[2], task: 'Луғат ва ибораҳои асосии сатҳро такрор кунед.' },
+          { day: 4, skill: 'vocab_grammar', task: 'Қоидаҳои грамматикиро такрор карда, ҷумла созед.' },
+          { day: 5, skill: focus[0], task: 'Малакаи аввалро боз санҷед ва хатогиҳоро ислоҳ кунед.' },
+          { day: 6, skill: focus[1], task: 'Ҷавобҳои нодурусти имтиҳонро аз нав таҳлил кунед.' },
+          { day: 7, skill: null, task: 'Санҷиши машқӣ супоред ва пешрафти худро муқоиса кунед.' },
+        ];
+        return <ol className="mt-4 space-y-2">{plan.map((item) => {
+          const skill = item.skill ? labels[item.skill] : null;
+          return <li key={item.day} className="flex gap-3 rounded-xl border border-slate-100 p-3">
+            <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-mist text-sm font-semibold text-royal">{item.day}</span>
+            <div className="min-w-0 flex-1"><p className="text-sm font-semibold text-royal">Рӯзи {item.day}{skill ? ` · ${skill.title}` : ' · Санҷиши ҷамъбастӣ'}</p>
+              <p className="mt-1 text-sm text-slate-600">{item.day === 1 || item.day === 2 || item.day === 3 ? skill?.task : item.task}</p>
+              {skill && <LinkButton className="mt-2" size="sm" variant="ghost" to={skill.path}>Оғози машқ →</LinkButton>}
+              {!skill && <LinkButton className="mt-2" size="sm" variant="ghost" to="/app/exams">Ба имтиҳонҳо →</LinkButton>}
+            </div>
+          </li>;
+        })}</ol>;
+      })()}
+      {!!a.weak_topics?.length && <p className="mt-3 text-xs text-slate-500">Мавзӯъҳои мушаххаси такрорӣ низ дар бахши «Мавзӯъҳои заиф» нишон дода шудаанд.</p>}
+    </Card>}
     <h2 className="mb-2 font-semibold text-royal">Wrong-answer analysis ({wrong.length})</h2>
     {!wrong.length ? <Empty>No wrong answers 🎉</Empty> : <div className="space-y-3">{wrong.map((w, i) => <Card key={i} className="!p-4"><Badge tone="gray">{w.section}</Badge><p className="hanzi mt-1 text-xl">{w.question.prompt.hanzi ?? tr(w.question.prompt.text_i18n as never)}</p>
       <p className="mt-1 text-sm">Your answer: <b>{JSON.stringify(w.answer)}</b></p>{w.correct != null && <p className="text-sm">Correct: <b>{JSON.stringify((w.correct as Row | null)?.answer ?? (w.correct as Row | null)?.answers)}</b></p>}{w.feedback && <p className="mt-1 text-sm text-slate-600">{w.feedback}</p>}{w.explanation && <p className="mt-1 text-sm text-slate-600">{tr(w.explanation as never)}</p>}</Card>)}</div>}
