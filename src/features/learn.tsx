@@ -19,7 +19,7 @@ export async function loadCurriculum(levelId?: string) {
   return { courses, units, lessons };
 }
 export const useLevels = () => useQuery(['levels'], () => unwrap(sb.from<Level[]>('hsk_levels').select('*').order('level')));
-export const useCompleted = () => { const { me } = useAuth(); return useQuery(['completed', me?.profile.id], async () => new Set((await unwrap(sb.from<{ lesson_id: string }[]>('student_progress').select('lesson_id').eq('status', 'completed'))).map((r) => r.lesson_id))); };
+export const useCompleted = () => { const { me } = useAuth(); return useQuery(['completed', me?.profile.id], async () => new Set((await unwrap(sb.from<{ lesson_id: string }[]>('student_progress').select('lesson_id').eq('user_id', me!.profile.id).eq('status', 'completed'))).map((r) => r.lesson_id)), !!me?.profile.id); };
 
 export function Dashboard() {
  const t=useT(); const {me,isPremium}=useAuth();
@@ -27,11 +27,16 @@ export function Dashboard() {
   const now=new Date().toISOString();const today=new Date().toISOString().slice(0,10);
   const due=(await sb.from('review_schedule').select('vocabulary_id',{count:'exact',head:true}).lte('due_at',now)).count??0;
   const goals=(await sb.from('goals').select('id',{count:'exact',head:true}).eq('status','active')).count??0;
-  const profile=await unwrap(sb.from('learning_profiles').select('estimated_level').maybeSingle());
-  const path=await unwrap(sb.from<{id:string}>('learning_paths').select('id').eq('status','active').maybeSingle());
+  const profile=await unwrap(sb.from('learning_profiles').select('estimated_level').eq('user_id',me!.profile.id).maybeSingle());
+  const path=await unwrap(sb.from<{id:string}>('learning_paths').select('id').eq('user_id',me!.profile.id).eq('status','active').maybeSingle());
   const items=path?await unwrap(sb.from<{id:string;label:string;item_type:string;item_id:string|null;scheduled_for:string}[]>('learning_path_items').select('*').eq('path_id',path.id).lte('scheduled_for',today).order('scheduled_for').limit(5)):[];
-  return {due,goals,placed:!!profile,items};
+  const curriculum=await loadCurriculum();
+  const completed=await unwrap(sb.from<{lesson_id:string}[]>('student_progress').select('lesson_id').eq('user_id',me!.profile.id).eq('status','completed'));
+  const ids=new Set(curriculum.lessons.map(lesson=>lesson.id));
+  const completedCount=new Set(completed.map(row=>row.lesson_id).filter(id=>ids.has(id))).size;
+  return {due,goals,placed:!!profile,items,completedCount,totalLessons:curriculum.lessons.length};
  });
+ const progressRate=q.data?.totalLessons?Math.round(q.data.completedCount*100/q.data.totalLessons):0;
  if(!me)return null;
  return <div className="hy-dashboard space-y-5">
   <section className="hy-student-hero relative overflow-hidden rounded-[26px] border border-[#e3ebf6] p-5 sm:p-7 lg:p-8">
@@ -45,8 +50,8 @@ export function Dashboard() {
     </div>
     <div className="relative grid gap-3 sm:grid-cols-[.8fr_1.2fr]">
      <div className="flex flex-col items-center justify-center rounded-[22px] border border-[#e7edf6] bg-white/90 p-4 text-center shadow-sm">
-      <div className="hy-dashboard-ring"><div><strong>HSK</strong><span>ваш учебный путь</span></div></div>
-      <p className="mt-3 text-xs font-semibold text-[#536985]">Ваш учебный путь</p>
+      <div className="hy-dashboard-ring" style={{background:`conic-gradient(#1769ff 0deg ${progressRate*3.6}deg,#e3ebf6 ${progressRate*3.6}deg 360deg)`}}><div><strong>{q.loading?'—':`${progressRate}%`}</strong><span>Дарсҳои анҷомёфта</span></div></div>
+      <p className="mt-3 text-xs font-semibold text-[#536985]">{q.loading?'Маълумот бор мешавад…':`${q.data?.completedCount??0} аз ${q.data?.totalLessons??0} дарс`}</p>
      </div>
      <div className="flex flex-col justify-between gap-3">
       <div className="rounded-[20px] border border-[#e7edf6] bg-white/90 p-4 shadow-sm">
@@ -234,12 +239,19 @@ export function MistakeNotebook() {
 export function Progress() {
   const t = useT(); const tr_ = useTr(); const { me } = useAuth(); const levels = useLevels(); const done = useCompleted();
   const q = useQuery([me?.profile.id], async () => {
-    const cur = await loadCurriculum();
-    const mist = await unwrap(sb.from<{ skill: string; wrong_count: number }[]>('mistake_history').select('skill,wrong_count'));
-    const res = await unwrap(sb.from<{ score_percent: number; created_at: string }[]>('exercise_results').select('score_percent,created_at').order('created_at', { ascending: false }).limit(10));
-    return { ...cur, mist, res };
-  });
+    const cur = await loadCurriculum(); const userId = me!.profile.id;
+    const rangeStart = new Date(); rangeStart.setHours(0,0,0,0); rangeStart.setDate(rangeStart.getDate()-6);
+    const [mist,res,completions,exerciseActivity]=await Promise.all([
+      unwrap(sb.from<{skill:string;wrong_count:number}[]>('mistake_history').select('skill,wrong_count').eq('user_id',userId)),
+      unwrap(sb.from<{score_percent:number;created_at:string}[]>('exercise_results').select('score_percent,created_at').eq('user_id',userId).order('created_at',{ascending:false}).limit(10)),
+      unwrap(sb.from<{completed_at:string}[]>('student_progress').select('completed_at').eq('user_id',userId).eq('status','completed').gte('completed_at',rangeStart.toISOString())),
+      unwrap(sb.from<{created_at:string}[]>('exercise_results').select('created_at').eq('user_id',userId).gte('created_at',rangeStart.toISOString()))
+    ]);
+    return {...cur,mist,res,completions,exerciseActivity};
+  },!!me?.profile.id);
   const bySkill = new Map<string, number>(); q.data?.mist.forEach((m) => bySkill.set(m.skill ?? 'other', (bySkill.get(m.skill ?? 'other') ?? 0) + m.wrong_count));
+  const activityDays=Array.from({length:7},(_,index)=>{const date=new Date();date.setHours(0,0,0,0);date.setDate(date.getDate()-(6-index));const key=date.toLocaleDateString('en-CA');const lessons=q.data?.completions.filter(x=>new Date(x.completed_at).toLocaleDateString('en-CA')===key).length??0;const exercises=q.data?.exerciseActivity.filter(x=>new Date(x.created_at).toLocaleDateString('en-CA')===key).length??0;return {key,label:date.toLocaleDateString(undefined,{weekday:'short'}),lessons,exercises,total:lessons+exercises};});
+  const maxActivity=Math.max(1,...activityDays.map(day=>day.total));
   const totalLessons = q.data?.lessons.length ?? 0;
   const completedLessons = q.data?.lessons.filter((lesson) => done.data?.has(lesson.id)).length ?? 0;
   const completionRate = totalLessons ? Math.round(completedLessons * 100 / totalLessons) : 0;
@@ -259,6 +271,7 @@ export function Progress() {
         <article><span>Сатҳи ҷорӣ</span><strong>HSK {me?.level?.level ?? '—'}</strong></article>
         <article><span>Натиҷаи охирин</span><strong>{latestScore == null ? '—' : `${latestScore}%`}</strong></article>
       </div>
+      <Card className="mb-4"><div className="hy-progress-card-heading"><span className="hy-progress-card-icon">▥</span><div><h2>Фаъолияти 7 рӯзи охир</h2><p>Дарсҳои анҷомёфта ва машқҳои сабтшуда</p></div></div><div className="mt-4 grid grid-cols-7 items-end gap-2">{activityDays.map(day=><div key={day.key} className="flex min-w-0 flex-col items-center gap-2"><div className="flex h-24 w-full items-end justify-center gap-1"><span title={day.lessons + ' дарс'} className="w-2 rounded-t bg-[#1769ff]" style={{height:(day.lessons/maxActivity*100)+'%',minHeight:day.lessons?'4px':'0'}}/><span title={day.exercises + ' машқ'} className="w-2 rounded-t bg-[#8db5ff]" style={{height:(day.exercises/maxActivity*100)+'%',minHeight:day.exercises?'4px':'0'}}/></div><span className="text-[10px] text-slate-500">{day.label}</span><b className="text-[10px] text-slate-600">{day.total}</b></div>)}</div><p className="mt-3 text-xs text-slate-400">Танҳо рӯйдодҳои сабтшуда ҳисоб мешаванд; вақти омӯзиш тахмин карда намешавад.</p></Card>
       <div className="hy-progress-grid">
         <Card><div className="hy-progress-card-heading"><span className="hy-progress-card-icon">学</span><div><h2>Пешрафти сатҳҳои HSK</h2><p>Раванди омӯзиш аз рӯйи ҳар сатҳ</p></div></div>{levels.data?.map((l) => {
           const courseIds = q.data!.courses.filter((c) => c.level_id === l.id).map((c) => c.id);
