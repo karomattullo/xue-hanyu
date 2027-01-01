@@ -1,39 +1,68 @@
-# HanYu Academy — Verification report
-Date: 2026-12-26
+# HanYu Academy — TEST verification report
+Date: 2027-01-01
 
-## Checks run in this environment
+## Scope and environment
+- Repository: `karomattullo/xue-hanyu`, branch `feature/hanyu-final-plan`.
+- TEST Supabase project: `zbjoqmkfprazzspladva`.
+- TEST website: `https://xue-hanyu-test.amir-abos-2202.workers.dev`.
+- Production was not modified. Library records were not deleted or changed.
+- Premium price confirmed: **49 TJS / 30 days**.
+
+## Verified checks
 | Check | Result |
 |---|---|
-| Frontend TypeScript (`npm run typecheck`) | PASS |
-| Project lint (`npm run lint`) | PASS |
-| SQL static/final-state checker (`npm run check:db`) | PASS — 13 migrations, 74 public tables, all 74 detected as RLS-covered |
-| Focused unit tests | PASS — 9/9 file validation, HMAC, QR and i18n tests using Node's TypeScript stripping |
-| Remaining unit tests | BLOCKED — 4 tests require `tsx`/esbuild; archive dependencies contain the Windows esbuild binary and this audit runner is Linux |
-| Production build and bundle-secret scan | BLOCKED — same platform-specific esbuild mismatch |
-| Browser E2E | NOT RUN — no production `dist/` build available |
-| PostgreSQL migration execution / RLS integration tests | NOT RUN — no local Docker/Postgres runtime available in this audit environment |
-| Deno runtime check | NOT RUN — Deno is not installed |
-| Real AI, STT, TTS, PPTX conversion | NOT RUN — configured providers and service endpoints are required |
-| Android Gradle build / APK | NOT RUN — Android SDK/JDK build environment not configured |
+| GitHub Actions TEST deployment run #446 | PASS — configuration, dependencies, verification, build, deploy and smoke-test jobs reported successful |
+| Live browser visual / full role-based E2E | NOT VERIFIED — browser access to the deployed site was unavailable in this audit environment |
+| Automated Playwright E2E | NOT VERIFIED — the normal `npm run check` script does not include `npm run test:e2e` |
+| Production environment | NOT TOUCHED |
 
-## Important interpretation
-The SQL checker verifies structure and final migration definitions only. It does not prove SQL syntax against PostgreSQL, runtime behavior, RLS enforcement, or concurrency. The frontend TypeScript check excludes `supabase/functions`. Run `deno check` for Edge Functions and run all migrations against a disposable local Supabase environment before production.
+## TEST data snapshot
+| Area | Observed state |
+|---|---:|
+| Dictionary entries | 5,399 |
+| Dictionary entries with HSK level | 5,399 |
+| Published courses | 6 |
+| Published lessons | 30 |
+| Published questions | 429 |
+| Draft questions | 22 |
+| Published Library items | 6 |
+| Library texts | 18 |
+| Video records | 0 |
 
-## Live Supabase read-only check
-- Project: `hanyu-academy` (`zbjoqmkfprazzspladva`), status `ACTIVE_HEALTHY`.
-- Remote migration history currently records `0001` through `0010`. Migrations `0011`, `0012`, and `0013` are pending.
-- The live security advisor reports two SECURITY DEFINER community views, three mutable search paths, and leaked-password protection disabled. Migration `0013` now hardens the search paths and changes the community views to SECURITY INVOKER backed by a minimal `community_authors` projection table. Enable leaked-password protection in Supabase Auth settings before production.
-- This was a read-only inspection. No migration, SQL write, function deployment, or Cloudflare deployment was performed. The LUXCHINA project was not modified.
+## Issues requiring correction or review
 
-## Decisions still required
-1. Confirm `exam.eligibility_scope`: `all` requires every published lesson in the level, including Premium lessons; `accessible` requires only lessons the student can access.
-2. Confirm desired Free AI tasks. Current seed `ai.free_tasks` is empty, so Free users have no AI tasks; AI Teacher, Writing and Speaking are Premium-only.
-3. Confirm default access levels for unlinked vocabulary, grammar and exercises.
-4. Confirm grading rubric weights and whether certificates should be issued automatically on passing.
-5. Confirm Android application ID `com.xuehanyu.app` and provide the approved HanYu Academy launcher icon before publishing.
+### Documentation and configuration consistency
+1. README and the previous TEST report contained outdated migration counts and stale curriculum / dictionary figures. The repository documentation must not be used as evidence of the remote migration state.
+2. Premium price was inconsistent: database and UI use 49 TJS, while README said 50 TJS. The confirmed price is 49 TJS.
+3. The language selector supports Tajik, Russian and Chinese; landing-page wording that advertises four interface languages including English is inconsistent.
+4. The app setting `videos.free_count=2` conflicts with the frontend behavior that permits one active temporary video unlock. Confirm whether the setting is obsolete or the frontend should honor it before changing reward logic.
 
-## Required before production
-1. On Windows with Docker running, run `npx.cmd supabase start` and `npx.cmd supabase db reset` from the project folder to execute all 13 migrations against a local disposable database.
-2. Test Free vs Premium Storage access, question images, sequential lessons, final exam eligibility, HSK progression, concurrent attempts during grading, grading state transitions, and recursive account deletion.
-3. Run `deno check` for every Edge Function, `npm run check`, and browser E2E tests after `npm ci` installs platform-correct dependencies.
-4. Back up the live HanYu database before applying migrations `0011`–`0013`. Never link or push to LUXCHINA (`fbhoiffvepelmqcbexpc`).
+### Learning content
+5. 1,171 HSK6 entries still match the generic-example pattern and need editorial replacement. Do not mass-generate filler examples or mark these as complete.
+6. Six draft Listening questions have generic prompts / placeholder answer labels and no attached audio. They should remain drafts until reviewed and supplied with suitable Mandarin audio.
+7. 60 of 120 published Listening questions have no `audio_path`; the current UI falls back to browser/device speech synthesis where a script exists. This is device-dependent and is not equivalent to reviewed recorded audio.
+
+### Database security and performance
+8. Supabase security advisor reports 40 SECURITY DEFINER notices. Function inspection indicates mixed authorization patterns; these notices are not, by themselves, proof of 40 exploitable vulnerabilities. Each function needs review for authorization checks and a fixed `search_path`.
+9. Supabase advisor reports leaked-password protection is disabled. Enable it in Auth settings after confirming the desired sign-up and password-reset behavior.
+10. Performance advisor reports 55 missing foreign-key indexes, 45 multiple-permissive-policy notices and 12 unused indexes. Review query plans and policy overlap before applying changes; do not blindly create or remove indexes/policies.
+11. Public `verify_certificate(text)` is executable by anon. Confirm that its response exposes only intended certificate-verification fields and that certificate identifiers are sufficiently unguessable / rate-limited.
+12. The `rate_limits` table has RLS enabled and no anon/authenticated grants in the inspected privilege snapshot; this appears service-only and is not classified as a confirmed public exposure.
+
+### Migration history
+13. The remote TEST migration table contains 188 versions, 174 of which match the timestamped-version pattern. Repository documentation previously described a much smaller history. Reconcile local migration files and remote history before any future migration push. No migration push was performed during this audit.
+
+## Verification boundaries
+- The deployed site was not visually inspected through a real browser session.
+- Student and administrator login flows, Premium payment activation, file/audio playback, and actual student-role RLS behavior were not exercised end-to-end.
+- No database migration, security policy, function, or Auth setting was changed as part of the audit.
+- No Production resource was touched.
+- Library content was preserved.
+
+## Recommended next QA sequence
+1. Run Playwright E2E against TEST with student, Premium student and administrator accounts.
+2. Verify the exact language selector and Premium price across landing, checkout instructions and admin payment views.
+3. Review Listening questions and attach reviewed Mandarin audio before publishing drafts.
+4. Replace remaining generic HSK6 examples in small reviewed batches.
+5. Reconcile migration history before any schema deployment.
+6. Review each SECURITY DEFINER function and policy with least-privilege tests; then address advisor notices based on evidence.
