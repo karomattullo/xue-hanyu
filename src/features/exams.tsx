@@ -128,8 +128,8 @@ export function ExamAttemptPage() {
   useEffect(() => {
     if (!data || data.attempt.status !== 'in_progress' || !placement) return;
     if (stageResult) return;
-    const unanswered = data.questions.find((x) => x.answer == null);
-    if (unanswered) { setPending(unanswered); return; }
+    // Always ask the server for the next placement question so its 30-second
+    // start timestamp is authoritative, including after a page refresh.
     unwrap(sb.rpc<Question | { stage_complete: true; passed: boolean; stage: number; score: number; highest_passed: number; finished: boolean } | null>('next_placement_question', { p_attempt: id })).then((nq) => {
       if (nq && 'stage_complete' in nq) {
         setPending(null); setStageResult(nq);
