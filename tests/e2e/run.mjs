@@ -103,7 +103,6 @@ await test('exam answer is saved and restored after reloading the attempt', asyn
   const correct = page.getByRole('button', { name: 'Дуруст', exact: true });
   await correct.click();
   await page.waitForFunction(() => document.querySelector('button') !== null);
-  await page.waitForFunction(() => window.__examAnswerSaved === true).catch(() => {});
   assert.ok(mock.db.exam_answers.some((x) => x.attempt_id === 'att-persist' && x.question_id === 'q-exam-persist' && x.answer === true), 'answer should be persisted by save_exam_answer');
   // Simulate a connection drop only after the server has acknowledged the saved answer.
   await page.context().setOffline(true);
