@@ -67,6 +67,15 @@ jobs:
             console.log('NPM_AUDIT_PACKAGE ' + JSON.stringify({name, severity:item.severity, direct:item.isDirect, range:item.range, fixAvailable:item.fixAvailable, via:item.via.map(v => typeof v === 'string' ? v : {title:v.title,url:v.url,range:v.range})}));
           }
           NODE
+          echo "NPM_DEPENDENCY_PATHS_BEGIN"
+          npm ls @isaacs/nonrecursive-glob-match glob minimatch --all || true
+          echo "NPM_DEPENDENCY_PATHS_END"
+          npm audit fix --dry-run --json > npm-audit-fix-preview.json || true
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          const report = JSON.parse(fs.readFileSync('npm-audit-fix-preview.json', 'utf8'));
+          console.log('NPM_AUDIT_FIX_PREVIEW ' + JSON.stringify({added:report.added, removed:report.removed, changed:report.changed, audit:report.audit?.metadata?.vulnerabilities ?? report.metadata?.vulnerabilities ?? null}));
+          NODE
 
       - name: Verify application
         run: npm run check
