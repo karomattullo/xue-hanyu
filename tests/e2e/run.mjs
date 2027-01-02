@@ -116,6 +116,7 @@ await test('exam answer is saved and restored after reloading the attempt', asyn
   assert.ok(mock.calls.rpc.filter((x) => x === 'get_exam_questions').length >= 2, 'attempt should be fetched again after reconnecting');
 });
 await test('daily challenge uses the Dushanbe day boundary on devices in other timezones', async (page) => {
+  await page.clock.install({ time: new Date() });
   await login(page, 'premium@test.dev', 'PremiumPass-12345');
   assert.equal(await page.evaluate(() => Intl.DateTimeFormat().resolvedOptions().timeZone), 'Pacific/Honolulu');
   await page.goto(BASE + '/app/daily-challenge');
@@ -147,7 +148,6 @@ await test('daily challenge uses the Dushanbe day boundary on devices in other t
   await page.getByText('Выполнено сегодня').waitFor();
   await page.getByRole('link', { name: 'Посмотреть ещё раз' }).waitFor();
   assert.equal(await page.getByRole('link', { name: 'Начать' }).count(), 0, 'a completed challenge must not be presented as a new start on the same Dushanbe day');
-  await page.clock.install({ time: new Date() });
   await page.clock.setFixedTime(new Date(dushanbeMidnightUtc + 24 * 60 * 60 * 1000 + 60 * 60 * 1000));
   await page.reload();
   await page.getByText('Задание на сегодня').waitFor();
