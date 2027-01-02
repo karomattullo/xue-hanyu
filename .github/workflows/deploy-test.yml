@@ -70,12 +70,10 @@ jobs:
           echo "NPM_DEPENDENCY_PATHS_BEGIN"
           npm ls @isaacs/nonrecursive-glob-match glob minimatch --all || true
           echo "NPM_DEPENDENCY_PATHS_END"
-          npm audit fix --dry-run --json > npm-audit-fix-preview.json || true
-          node --input-type=module <<'NODE'
-          import fs from 'node:fs';
-          const report = JSON.parse(fs.readFileSync('npm-audit-fix-preview.json', 'utf8'));
-          console.log('NPM_AUDIT_FIX_PREVIEW ' + JSON.stringify({added:report.added, removed:report.removed, changed:report.changed, audit:report.audit?.metadata?.vulnerabilities ?? report.metadata?.vulnerabilities ?? null}));
-          NODE
+          npm audit fix --dry-run > npm-audit-fix-preview.txt 2>&1 || true
+          echo "NPM_AUDIT_FIX_PREVIEW_BEGIN"
+          sed -n '1,120p' npm-audit-fix-preview.txt
+          echo "NPM_AUDIT_FIX_PREVIEW_END"
 
       - name: Verify application
         run: npm run check
