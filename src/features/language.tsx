@@ -179,7 +179,7 @@ export function DictionaryPage() {
       ...['tg', 'ru'].map((l) => `translations->>${l}.ilike.*${s}*`),
     ] : [];
     const base = sb.from<Dict[]>('dictionary_entries').select('id,hanzi,pinyin,pinyin_plain,translations,examples,hsk_level');
-    const filtered = hskLevel ? base.eq('hsk_level', Number(hskLevel)) : base;
+    const filtered = hskLevel ? base.lte('hsk_level', Number(hskLevel)) : base;
     const matched = conds.length ? filtered.or(conds.join(',')) : filtered;
     const entries: Dict[] = [];
     for (let offset = 0; ; offset += 1000) {
