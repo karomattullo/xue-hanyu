@@ -90,7 +90,7 @@ function Browse() {
       favs: new Set((await unwrap(sb.from<{ target_id: string }[]>('favorites').select('target_id').eq('target_type', 'vocabulary'))).map((f) => f.target_id)),
       lists: await unwrap(sb.from<Row[]>('vocab_lists').select('*').order('created_at')),
     };
-  }, !!level);
+  }, true);
   // Some imported rows repeat the same word with different hyphen formatting in Pinyin.
   // Keep distinct pronunciations (tone marks remain significant), but avoid showing formatting-only duplicates.
   const uniqueVocab = Array.from(new Map((q.data?.vocab ?? []).map((v) => [
