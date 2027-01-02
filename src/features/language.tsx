@@ -91,11 +91,19 @@ function Browse() {
       lists: await unwrap(sb.from<Row[]>('vocab_lists').select('*').order('created_at')),
     };
   }, true);
-  // Some imported rows repeat the same word with different hyphen formatting in Pinyin.
-  // Keep distinct pronunciations (tone marks remain significant), but avoid showing formatting-only duplicates.
-  const uniqueVocab = Array.from(new Map((q.data?.vocab ?? []).map((v) => [
-    `${v.hanzi}|${v.pinyin.replace(/[-\\s’']/g, '').toLowerCase()}`, v,
-  ])).values());
+  // Keep distinct senses of the same Hanzi/Pinyin; collapse only entries with identical
+  // pronunciation and Tajik/Russian meaning. Prefer the entry that has an example.
+  const uniqueVocab = Array.from((q.data?.vocab ?? []).reduce((map, v) => {
+    const key = [
+      v.hanzi,
+      v.pinyin.replace(/[-\\s’']/g, '').toLowerCase(),
+      (v.translations?.tg ?? '').trim().toLowerCase(),
+      (v.translations?.ru ?? '').trim().toLowerCase(),
+    ].join('|');
+    const previous = map.get(key);
+    if (!previous || (v.examples?.length ?? 0) > (previous.examples?.length ?? 0)) map.set(key, v);
+    return map;
+  }, new Map<string, Vocab>()).values());
   const filtered = uniqueVocab.filter((v) => !text || v.hanzi.includes(text) || plainPinyin(v.pinyin).includes(plainPinyin(text)) || meaning(v.translations, lang).toLowerCase().includes(text.toLowerCase()));
   const selectedLevel = levels.data?.find((l) => l.id === level);
   const cumulativeTarget = selectedLevel ? Number(selectedLevel.cumulative_word_count ?? 0) : 0;
