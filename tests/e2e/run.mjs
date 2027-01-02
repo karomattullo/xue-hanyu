@@ -148,7 +148,7 @@ await test('daily challenge uses the Dushanbe day boundary on devices in other t
   await page.getByRole('link', { name: 'Посмотреть ещё раз' }).waitFor();
   assert.equal(await page.getByRole('link', { name: 'Начать' }).count(), 0, 'a completed challenge must not be presented as a new start on the same Dushanbe day');
   await page.clock.install({ time: new Date() });
-  await page.clock.setFixedTime(new Date(dushanbeMidnightUtc + 60 * 60 * 1000));
+  await page.clock.setFixedTime(new Date(dushanbeMidnightUtc + 24 * 60 * 60 * 1000 + 60 * 60 * 1000));
   await page.reload();
   await page.getByText('Задание на сегодня').waitFor();
   assert.equal(await page.getByText('Выполнено сегодня').count(), 0, 'the previous Dushanbe day completion must not carry over to the new day');
