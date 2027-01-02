@@ -231,7 +231,7 @@ export function DictionaryPage() {
             </div>
             {example?.hanzi && <div className="mt-3 rounded-xl bg-mist/60 p-3">
               <div className="flex items-center gap-2"><p className="hanzi text-base text-ink">{example.hanzi}</p><SpeakButton text={example.hanzi} /></div>
-              {example.pinyin && <p className="mt-1 text-sm text-royal/70">{example.pinyin}</p>}
+              {example.pinyin && example.pinyin !== entry.pinyin && <p className="mt-1 text-sm text-royal/70">{example.pinyin}</p>}
               {(example[lang] || example.translations?.[lang]) && <p className="mt-1 text-sm text-slate-600">{example[lang] || example.translations?.[lang]}</p>}
             </div>}
           </Card>;
