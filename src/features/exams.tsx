@@ -152,7 +152,7 @@ export function ExamAttemptPage() {
   if (data.attempt.expires_at && new Date(data.attempt.expires_at).getTime() <= Date.now()) return <div className="mx-auto max-w-xl"><Card className="text-center"><h2 className="text-lg font-semibold text-royal">Вақти санҷиш ба анҷом расид</h2><p className="my-2 text-sm text-slate-600">Муҳлати ин кӯшиши имтиҳон ба анҷом расидааст. Барои оғоз кардани санҷиши нав ба саҳифаи имтиҳонҳо баргардед.</p><LinkButton to="/app/exams">Бозгашт ба имтиҳонҳо</LinkButton></Card></div>;
   async function save(qid: string, v: unknown) {
     setAnswers((a) => ({ ...a, [qid]: v }));
-    if (!placement || v === undefined) { try { await unwrap(sb.rpc('save_exam_answer', { p_attempt: id, p_question: qid, p_answer: await prepareAnswer(v, me!.profile.id) })); } catch (e) { const message = errText(e); if (message.includes('ATTEMPT_NOT_ACTIVE') || message.includes('ATTEMPT_NOT_FOUND')) setInactive(true); else toast(message, 'err'); } }
+    if (!placement || v === undefined) { try { await unwrap(sb.rpc('save_exam_answer', { p_attempt: id, p_question: qid, p_answer: await prepareAnswer(v, me!.profile.id) })); await q.reload(); } catch (e) { const message = errText(e); if (message.includes('ATTEMPT_NOT_ACTIVE') || message.includes('ATTEMPT_NOT_FOUND') || message.includes('EXPIRED')) { setInactive(true); await q.reload(); } else toast(message, 'err'); } }
   }
   async function placementNext() { await advancePlacement(); }
   async function continuePlacementStage() {
