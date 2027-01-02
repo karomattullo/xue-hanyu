@@ -4,6 +4,7 @@ import { errText, toast, useQuery } from '../lib/query';
 import { useLang, useT, useLearningText } from '../lib/i18n';
 import { useAuth } from '../lib/auth';
 import { plainPinyin } from '../lib/pinyin';
+import { pinyin } from 'pinyin-pro';
 import { Badge, Button, Card, Empty, ErrorBox, Input, Loading, Modal, PageHeader, Select, SpeakButton, Tabs, cn, speak } from '../components/ui';
 import { useLevels } from './learn';
 import type { Grammar, Row, Vocab } from '../types';
@@ -231,7 +232,7 @@ export function DictionaryPage() {
             </div>
             {example?.hanzi && <div className="mt-3 rounded-xl bg-mist/60 p-3">
               <div className="flex items-center gap-2"><p className="hanzi text-base text-ink">{example.hanzi}</p><SpeakButton text={example.hanzi} /></div>
-              {example.pinyin && example.pinyin !== entry.pinyin && <p className="mt-1 text-sm text-royal/70">{example.pinyin}</p>}
+              {(example.pinyin && example.pinyin !== entry.pinyin ? example.pinyin : pinyin(example.hanzi)) && <p className="mt-1 text-sm text-royal/70">{example.pinyin && example.pinyin !== entry.pinyin ? example.pinyin : pinyin(example.hanzi)}</p>}
               {(example[lang] || example.translations?.[lang]) && <p className="mt-1 text-sm text-slate-600">{example[lang] || example.translations?.[lang]}</p>}
             </div>}
           </Card>;
