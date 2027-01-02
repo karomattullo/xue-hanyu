@@ -100,13 +100,13 @@ await test('exam answer is saved and restored after reloading the attempt', asyn
   await login(page, 'premium@test.dev', 'PremiumPass-12345');
   await page.goto(BASE + '/app/exams/att-persist');
   await page.getByText('你好。').waitFor();
-  const correct = page.getByRole('button', { name: 'Дуруст' });
+  const correct = page.getByRole('button', { name: 'Дуруст', exact: true });
   await correct.click();
   await page.waitForFunction(() => document.querySelector('button') !== null);
   assert.ok(mock.db.exam_answers.some((x) => x.attempt_id === 'att-persist' && x.question_id === 'q-exam-persist' && x.answer === true), 'answer should be persisted by save_exam_answer');
   await page.reload();
   await page.getByText('你好。').waitFor();
-  const restored = page.getByRole('button', { name: 'Дуруст' });
+  const restored = page.getByRole('button', { name: 'Дуруст', exact: true });
   assert.match(await restored.getAttribute('class') ?? '', /bg-royal/, 'saved answer should be visibly selected after reload');
   assert.ok(mock.calls.rpc.filter((x) => x === 'get_exam_questions').length >= 2, 'attempt should be fetched again after reload');
 });
