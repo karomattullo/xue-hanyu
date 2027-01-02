@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { pinyin } from 'pinyin-pro';
 import { sb, unwrap } from '../../lib/supabase';
 import { errText, toast, useQuery } from '../../lib/query';
 import { CRITERIA, CRITERION_LABEL, isRubricComplete, rubricScore, type FreeType } from '../../lib/grading';
@@ -199,4 +200,68 @@ export function ImportAdmin() {
       {rows.length > 0 && <div><p className="text-sm">{name}: <b>{rows.length}</b> rows. Preview:</p><pre className="max-h-48 overflow-auto rounded-xl bg-mist/60 p-3 text-xs">{JSON.stringify(rows.slice(0, 3), null, 1)}</pre><Button className="mt-2" disabled={busy} onClick={run}>Import {rows.length} rows</Button></div>}
       {errs.map((e, i) => <ErrorBox key={i} message={e} />)}</Card>
     <Card className="mt-4 flex flex-wrap items-center justify-between gap-3"><div><b className="text-royal">Remove DEMO content</b><p className="text-sm text-slate-600">Deletes every course, lesson, vocabulary, exercise, presentation… that is marked DEMO.</p></div><Button variant="danger" onClick={removeDemo}>{adminText("Remove all DEMO content")}</Button></Card><span className="sr-only">{t('nav.admin')}</span></div>;
+}
+
+
+type DictionaryExample = { hanzi: string; pinyin?: string; tg?: string; ru?: string; [key: string]: unknown };
+
+export function SentencePinyinReview() {
+  const q = useQuery(['hsk5-sentence-pinyin-review'], async () => {
+    const entries = await unwrap(sb.from<Row[]>('dictionary_entries')
+      .select('id,hanzi,pinyin,examples')
+      .eq('hsk_level', 5)
+      .not('examples', 'is', null)
+      .order('hanzi')
+      .limit(2000));
+    return entries.flatMap((entry) => {
+      const examples = Array.isArray(entry.examples) ? entry.examples as DictionaryExample[] : [];
+      return examples.flatMap((example, index) => !example.pinyin?.trim() && example.hanzi?.trim()
+        ? [{ entry, example, index, generated: pinyin(example.hanzi) }]
+        : []);
+    });
+  });
+  const [busy, setBusy] = useState('');
+  async function save(item: { entry: Row; example: DictionaryExample; index: number; generated: string }) {
+    const key = String(item.entry.id) + ':' + item.index;
+    setBusy(key);
+    try {
+      const examples = Array.isArray(item.entry.examples) ? item.entry.examples as DictionaryExample[] : [];
+      const next = examples.map((example, index) => index === item.index
+        ? { ...example, pinyin: item.generated }
+        : example);
+      await unwrap(sb.from('dictionary_entries').update({ examples: next }).eq('id', item.entry.id));
+      toast('Sentence pinyin saved');
+      q.reload();
+    } catch (e) {
+      toast(errText(e), 'err');
+    } finally {
+      setBusy('');
+    }
+  }
+  return <div>
+    <PageHeader title="HSK5 sentence pinyin review" sub="Review automatically generated sentence readings. Save each one only after checking it; unreviewed readings are not written to the dictionary." />
+    {q.loading ? <Loading /> : q.error ? <ErrorBox message={q.error} /> : <>
+      <Card className="mb-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div><b className="text-royal">{q.data?.length ?? 0} sentences need review</b><p className="text-xs text-slate-500">Generated with pinyin-pro · context-aware but not guaranteed correct for every polyphonic character.</p></div>
+          <Badge tone={q.data?.length ? 'blue' : 'green'}>{q.data?.length ? 'Pending review' : 'Complete'}</Badge>
+        </div>
+      </Card>
+      {!q.data?.length ? <Empty>All HSK5 example sentences have saved pinyin.</Empty> :
+        <div className="space-y-3">{q.data.map((item) => {
+          const key = String(item.entry.id) + ':' + item.index;
+          return <Card key={key}>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div><span className="hanzi text-xl text-royal">{item.entry.hanzi}</span><span className="ml-2 text-xs text-slate-500">{item.entry.pinyin}</span></div>
+              <Badge tone="gray">HSK 5 · {item.index + 1}</Badge>
+            </div>
+            <p className="hanzi mt-3 text-lg">{item.example.hanzi}</p>
+            <p className="mt-1 rounded-lg bg-mist px-3 py-2 text-sm font-medium text-royal">{item.generated}</p>
+            {item.example.tg && <p className="mt-2 text-sm text-slate-600">{item.example.tg}</p>}
+            {item.example.ru && <p className="mt-1 text-sm text-slate-500">{item.example.ru}</p>}
+            <div className="mt-3 flex justify-end"><Button size="sm" disabled={!!busy} loading={busy === key} onClick={() => save(item)}>Confirm &amp; save pinyin</Button></div>
+          </Card>;
+        })}</div>}
+    </>}
+  </div>;
 }
