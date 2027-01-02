@@ -78,7 +78,7 @@ export function HomeDashboard() {
           <div className="hy-reference-progress-content">
             <div className="hy-reference-ring" style={{'--progress': progressPercent+'%'} as CSSProperties}><div><strong>{progressPercent}%</strong><small>{t('home.advancement')}</small></div></div><p className="mt-2 text-xs text-slate-500">{completedLessons.size} / {totalLessons} дарс анҷом ёфт</p>
             <div className="hy-reference-stats">
-              <div><b className="stat-symbol">★</b><span><strong>{me.stats.xp_total.toLocaleString()} XP</strong><small>{t('home.collected')}</small></span></div>
+              <div><b className="stat-symbol">★</b><span><strong>{Number(me.stats?.xp_total ?? 0).toLocaleString()} XP</strong><small>{t('home.collected')}</small></span></div>
               <div><b className="stat-symbol">🏆</b><span><strong>HSK {me.level?.level ?? '—'}</strong><small>{t('home.level')}</small></span></div>
               <div><b className="stat-symbol">▦</b><span><strong>{me.stats.streak_current} {t('home.days')}</strong><small>{t('home.activity')}</small></span></div>
             </div>
