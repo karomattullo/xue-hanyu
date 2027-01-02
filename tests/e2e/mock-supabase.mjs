@@ -59,7 +59,8 @@ export async function createMock(port = 54399) {
     { id: 'ex-w', lesson_id: 'l1', skill: 'writing', level_id: 'lv1', title_i18n: I('Writing practice'), status: 'published', access_level: 'free', is_demo: true },
     { id: 'ex-l', lesson_id: 'l1', skill: 'listening', level_id: 'lv1', title_i18n: I('Listening practice'), status: 'published', access_level: 'free', is_demo: true },
     { id: 'ex-s', lesson_id: 'l1', skill: 'speaking', level_id: 'lv1', title_i18n: I('Speaking practice'), status: 'published', access_level: 'premium', is_demo: true },
-    { id: 'ex-daily', lesson_id: 'l1', skill: 'reading', level_id: 'lv1', title_i18n: I('Daily challenge'), instructions_i18n: I('Complete this short daily exercise.'), status: 'published', access_level: 'free', pro_only: false, activity_type: 'practice', is_demo: true }];
+    { id: 'ex-daily', lesson_id: 'l1', skill: 'reading', level_id: 'lv1', title_i18n: I('Daily challenge'), instructions_i18n: I('Complete this short daily exercise.'), status: 'published', access_level: 'free', pro_only: false, activity_type: 'practice', is_demo: true },
+    { id: 'ex-daily-premium', lesson_id: 'l2', skill: 'reading', level_id: 'lv1', title_i18n: I('Premium daily challenge'), instructions_i18n: I('Complete this premium daily exercise.'), status: 'published', access_level: 'premium', pro_only: false, activity_type: 'practice', is_demo: true }];
   db.exam_answers = [{ attempt_id: 'att-g', question_id: 'q-w', answer: '我喜欢学习中文。', needs_review: true, score: null, max_score: 4, ai_rubric: { grammar: 4, vocabulary: 3, structure: 4, relevance: 5 }, ai_feedback: 'Good sentence.' }];
   db.questions = [
     { id: 'q-w', exercise_id: 'ex-w', skill: 'writing', type: 'free_writing', prompt: { hanzi: '请写一句话。' }, status: 'published' },
