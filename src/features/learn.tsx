@@ -69,7 +69,7 @@ export function Dashboard() {
    </div>
   </section>
   <section className="grid grid-cols-2 gap-3 xl:grid-cols-4">
-   <div className="hy-metric"><span className="hy-metric-icon">✦</span><p className="hy-metric-label">XP</p><p className="hy-metric-value">{me.stats.xp_total.toLocaleString()}</p><p className="hy-metric-note">Level {me.stats.student_level}</p></div>
+   <div className="hy-metric"><span className="hy-metric-icon">✦</span><p className="hy-metric-label">XP</p><p className="hy-metric-value">{Number(me.stats?.xp_total ?? 0).toLocaleString()}</p><p className="hy-metric-note">Level {me.stats.student_level}</p></div>
    <div className="hy-metric"><span className="hy-metric-icon">↗</span><p className="hy-metric-label">{t('dash.streak')}</p><p className="hy-metric-value">{me.stats.streak_current} <small>{t('dash.days')}</small></p><p className="hy-metric-note">{t('dash.record')} {me.stats.streak_longest}</p></div>
    <div className="hy-metric"><span className="hy-metric-icon">◷</span><p className="hy-metric-label">{t('dash.due')}</p><p className="hy-metric-value">{q.data?.due??'–'}</p><p className="hy-metric-note">{t('dash.reviewWords')}</p></div>
    <div className="hy-metric"><span className="hy-metric-icon">◎</span><p className="hy-metric-label">{t('nav.goals')}</p><p className="hy-metric-value">{q.data?.goals??'–'}</p><p className="hy-metric-note">{t('dash.activeGoals')}</p></div>
