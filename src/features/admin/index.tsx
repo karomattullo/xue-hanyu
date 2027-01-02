@@ -8,7 +8,7 @@ import { useLang, adminText } from '../../lib/i18n';
 import { Badge, Button, Card, Empty, ErrorBox, Input, Loading, LinkButton, PageHeader, Select, Stat, Table, Tabs, cn } from '../../components/ui';
 import { Logo, LangSwitch } from '../../app/chrome';
 import { AdminCrud, R } from './crud';
-import { GradingAdmin, HomeworkReview, ImportAdmin, PresentationsAdmin } from './content';
+import { GradingAdmin, HomeworkReview, ImportAdmin, PresentationsAdmin, SentencePinyinReview } from './content';
 import { AdminRewards } from './rewards';
 import type { Row } from '../../types';
 
@@ -199,7 +199,7 @@ function MediaHub() {
 
 const NAVA: { to: string; label: string; icon: string }[] = [
   { to: '/admin', label: 'Dashboard', icon: 'chart' }, { to: '/admin/banner', label: 'Homepage banner', icon: 'image' }, { to: '/admin/students', label: 'Students', icon: 'users' }, { to: '/admin/chat', label: 'Direct chat', icon: 'message' }, { to: '/admin/homework', label: 'Homework', icon: 'book' }, { to: '/admin/courses', label: 'Courses & HSK', icon: 'book' }, { to: '/admin/grammar', label: 'Grammar', icon: 'grammar' },
-  { to: '/admin/vocabulary', label: 'Vocabulary', icon: 'text' }, { to: '/admin/language', label: 'Dictionary & 汉字', icon: 'search' }, { to: '/admin/videos', label: 'Video lessons', icon: 'play' }, { to: '/admin/library', label: 'Library', icon: 'library' }, { to: '/admin/media', label: 'Culture', icon: 'culture' },
+  { to: '/admin/vocabulary', label: 'Vocabulary', icon: 'text' }, { to: '/admin/language', label: 'Dictionary & 汉字', icon: 'search' }, { to: '/admin/pinyin-review', label: 'Sentence pinyin review', icon: 'text' }, { to: '/admin/videos', label: 'Video lessons', icon: 'play' }, { to: '/admin/library', label: 'Library', icon: 'library' }, { to: '/admin/media', label: 'Culture', icon: 'culture' },
   { to: '/admin/exams', label: 'Exercises & Exams', icon: 'clipboard' }, { to: '/admin/presentations', label: 'Presentations', icon: 'image' }, { to: '/admin/paths', label: 'Learning paths', icon: 'route' },
   { to: '/admin/payments', label: 'Payments', icon: 'card' }, { to: '/admin/subscriptions', label: 'Subscriptions', icon: 'star' }, { to: '/admin/moderation', label: 'Community', icon: 'message' }, { to: '/admin/analytics', label: 'Analytics', icon: 'chart' },
   { to: '/admin/import', label: 'Content import', icon: 'upload' }, { to: '/admin/audit', label: 'Audit log', icon: 'receipt' }, { to: '/admin/rewards', label: 'Rewards & Pro', icon: 'gift' }, { to: '/admin/settings', label: 'Settings', icon: 'settings' },
@@ -211,7 +211,7 @@ function AdminNavIcon({name}:{name:string}){return <svg aria-hidden="true" viewB
 
 const routes: RouteDef[] = [
   { path: '/admin', render: () => <Dashboard /> }, { path: '/admin/banner', render: () => <BannerManager /> }, { path: '/admin/students', render: () => <Students /> }, { path: '/admin/chat', render: () => <AdminChat /> }, { path: '/admin/homework', render: () => <HomeworkHub /> }, { path: '/admin/courses', render: () => <CoursesHub /> },
-  { path: '/admin/grammar', render: () => <AdminCrud res={R.grammar!} /> }, { path: '/admin/vocabulary', render: () => <AdminCrud res={R.vocabulary!} /> }, { path: '/admin/language', render: () => <LanguageHub /> },
+  { path: '/admin/grammar', render: () => <AdminCrud res={R.grammar!} /> }, { path: '/admin/vocabulary', render: () => <AdminCrud res={R.vocabulary!} /> }, { path: '/admin/language', render: () => <LanguageHub /> }, { path: '/admin/pinyin-review', render: () => <SentencePinyinReview /> },
   { path: '/admin/videos', render: () => <AdminCrud res={R.videos!} /> }, { path: '/admin/library', render: () => <LibraryHub /> }, { path: '/admin/media', render: () => <MediaHub /> }, { path: '/admin/exams', render: () => <ExamsHub /> },
   { path: '/admin/presentations', render: () => <PresentationsAdmin /> }, { path: '/admin/paths', render: () => <Paths /> },
   { path: '/admin/payments', render: () => <Payments /> }, { path: '/admin/subscriptions', render: () => <Subscriptions /> }, { path: '/admin/moderation', render: () => <Moderation /> },
