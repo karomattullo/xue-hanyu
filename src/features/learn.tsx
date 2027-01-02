@@ -118,7 +118,7 @@ export function Courses() {
   const selectedLevel = allLevels.find((l) => l.id === levelId);
   const levelLocked = !!selectedLevel && selectedLevel.level > current;
   return <div><PageHeader title={t('nav.courses')} sub={me?.level ? `${t('common.level')}: ${tr_(me.level.name_i18n)}` : ''}
-    actions={allLevels.length ? <Select aria-label="Level" value={levelId} onChange={(e) => setSel(e.target.value)}>{allLevels.map((l) => <option key={l.id} value={l.id}>{tr_(l.name_i18n)} · {l.cumulative_word_count.toLocaleString()} words{l.level > current ? ' · 🔒 Locked' : l.id === me?.level?.id ? ' ★ Current' : ' · Review'}</option>)}</Select> : undefined} />
+    actions={allLevels.length ? <Select aria-label="Level" value={levelId} onChange={(e) => setSel(e.target.value)}>{allLevels.map((l) => <option key={l.id} value={l.id}>{tr_(l.name_i18n)} · {Number(l.cumulative_word_count ?? 0).toLocaleString()} words{l.level > current ? ' · 🔒 Locked' : l.id === me?.level?.id ? ' ★ Current' : ' · Review'}</option>)}</Select> : undefined} />
     {levelLocked ? <Card><h2 className="font-semibold text-royal">{tr_(selectedLevel!.name_i18n)} is locked</h2><p className="mt-2 text-sm text-slate-600">Complete the unlocked lessons in your current level and pass its final exam to unlock this level.</p></Card>
       : q.loading ? <Loading /> : q.error ? <ErrorBox message={q.error} /> : !q.data?.courses.length ? <Empty>No published courses for this level yet. The administrator adds them in the Admin panel.</Empty> :
       q.data.courses.map((c) => {
@@ -278,7 +278,7 @@ export function Progress() {
           const unitIds = q.data!.units.filter((u) => courseIds.includes(u.course_id)).map((u) => u.id);
           const ls = q.data!.lessons.filter((x) => unitIds.includes(x.unit_id)); const n = ls.filter((x) => done.data?.has(x.id)).length;
           const percent = ls.length ? Math.round(n * 100 / ls.length) : 0;
-          return <div key={l.id} className="hy-progress-level"><div className="hy-progress-level-top"><span>{tr_(l.name_i18n)} {l.id === me?.level?.id && <Badge>current</Badge>}</span><b>{percent}%</b></div><div className="hy-progress-track"><span style={{ width: `${percent}%` }} /></div><small>{n} аз {ls.length} дарс · {l.cumulative_word_count.toLocaleString()} калимаи ҷамъшуда</small></div>; })}</Card>
+          return <div key={l.id} className="hy-progress-level"><div className="hy-progress-level-top"><span>{tr_(l.name_i18n)} {l.id === me?.level?.id && <Badge>current</Badge>}</span><b>{percent}%</b></div><div className="hy-progress-track"><span style={{ width: `${percent}%` }} /></div><small>{n} аз {ls.length} дарс · {Number(l.cumulative_word_count ?? 0).toLocaleString()} калимаи ҷамъшуда</small></div>; })}</Card>
         <div className="hy-progress-side">
           <Card><div className="hy-progress-card-heading"><span className="hy-progress-card-icon">↗</span><div><h2>Хатогиҳо аз рӯйи малака</h2><p>Мавзӯъҳое, ки машқи бештар мехоҳанд</p></div></div>{bySkill.size ? [...bySkill.entries()].map(([k, v]) => <div key={k} className="hy-progress-list-row"><span>{k}</span><b>{v}</b></div>) : <Empty />}</Card>
           <Card><div className="hy-progress-card-heading"><span className="hy-progress-card-icon">✓</span><div><h2>Машқҳои охирин</h2><p>Натиҷаҳои охирини санҷишҳо</p></div></div>{q.data!.res.length ? q.data!.res.map((r, i) => <div key={i} className="hy-progress-list-row"><span>{new Date(r.created_at).toLocaleDateString()}</span><b>{r.score_percent}%</b></div>) : <Empty />}</Card>
