@@ -66,6 +66,12 @@ jobs:
           VITE_APP_TARGET: web
         run: npm run build
 
+      - name: Install Chromium for browser tests
+        run: npx playwright install --with-deps chromium
+
+      - name: Run browser end-to-end tests
+        run: npm run test:e2e
+
       - name: Deploy isolated test Worker
         uses: cloudflare/wrangler-action@v3
         with:
