@@ -121,10 +121,14 @@ export function PresentationsAdmin() {
 
 export function GradingAdmin() {
   const q = useQuery(['grading'], async () => {
-    const ans = await unwrap(sb.from<Row[]>('exam_answers').select('*').eq('needs_review', true).is('score', null).limit(100));
-    const qs = ans.length ? await unwrap(sb.from<Row[]>('questions').select('id,prompt,skill,type').in('id', [...new Set(ans.map((a) => a.question_id))])) : [];
+    const ans = await unwrap(sb.from<Row[]>('exam_answers').select('*').eq('needs_review', true).is('score', null).order('answered_at', { ascending: true }).limit(100));
+    const qs = ans.length ? await unwrap(sb.from<Row[]>('questions').select('id,prompt,skill,type,max_score,level_id,topic').in('id', [...new Set(ans.map((a) => a.question_id))])) : [];
     const w = await unwrap(sb.from<Row>('app_settings').select('value').eq('key', 'grading.weights').maybeSingle());
-    return { rows: ans.map((a): Row => ({ ...a, q: qs.find((x) => x.id === a.question_id) })), weights: (w?.value ?? {}) as Record<string, number> };
+    const levels = [...new Set(qs.map((x) => x.level_id).filter(Boolean))];
+    const levelRows = levels.length ? await unwrap(sb.from<Row[]>('hsk_levels').select('id,level').in('id', levels)) : [];
+    const attempts = [...new Set(ans.map((x) => x.attempt_id))];
+    const attemptRows = attempts.length ? await unwrap(sb.from<Row[]>('exam_attempts').select('id,exam_type,level_id,started_at,submitted_at').in('id', attempts)) : [];
+    return { rows: ans.map((a): Row => ({ ...a, q: qs.find((x) => x.id === a.question_id), level: levelRows.find((l) => l.id === qs.find((x) => x.id === a.question_id)?.level_id)?.level, attempt: attemptRows.find((x) => x.id === a.attempt_id) })), weights: (w?.value ?? {}) as Record<string, number> };
   });
   const [rub, setRub] = useState<Record<string, Record<string, number>>>({}); const [fb, setFb] = useState<Record<string, string>>({});
   async function grade(a: Row, type: FreeType) {
@@ -137,8 +141,11 @@ export function GradingAdmin() {
     {q.loading ? <Loading /> : !q.data?.rows.length ? <Empty>Nothing to grade.</Empty> : <div className="space-y-3">{q.data.rows.map((a) => {
       const k = a.attempt_id + a.question_id; const type = (a.q?.type ?? 'free_writing') as FreeType; const r = rub[k] ?? {}; const ready = isRubricComplete(type, r);
       const preview = ready ? rubricScore(type, r, Number(a.max_score), q.data!.weights) : null; const audio = a.answer && typeof a.answer === 'object' ? (a.answer as Row).audio_path as string | undefined : undefined;
-      return <Card key={k}><div className="flex items-center gap-2"><Badge tone="gray">{a.q?.skill}</Badge><Badge>{type}</Badge></div><p className="hanzi mt-1 text-lg">{a.q?.prompt?.hanzi ?? tr(a.q?.prompt?.text_i18n)}</p>
-        {audio ? <div className="mt-2"><AudioPlayer bucket="speaking" path={audio} /></div> : <p className="hanzi mt-2 whitespace-pre-wrap rounded-xl bg-mist/60 p-3">{typeof a.answer === 'string' ? a.answer : '(no text answer)'}</p>}
+      return <Card key={k}><div className="flex flex-wrap items-center gap-2"><Badge tone="gray">{a.q?.skill}</Badge><Badge>{type}</Badge><Badge tone="blue">HSK {a.level ?? '—'}</Badge><Badge tone="gray">{a.attempt?.exam_type ?? 'exam'}</Badge><span className="text-xs text-slate-500">Max: {a.max_score}</span></div><p className="mt-2 text-sm font-medium text-slate-700">{tr(a.q?.prompt?.text_i18n ?? a.q?.prompt?.instruction_i18n ?? a.q?.prompt?.title_i18n) || a.q?.topic || 'Writing task'}</p>
+        {a.q?.prompt?.hanzi && <p className="hanzi mt-2 text-lg">{a.q.prompt.hanzi}</p>}
+        {a.q?.prompt?.sample_answer?.hanzi && <div className="mt-3 rounded-xl border border-blue-100 bg-blue-50/50 p-3"><p className="text-xs font-semibold text-royal">Sample answer · reference only</p><p className="hanzi mt-2 whitespace-pre-wrap text-sm">{a.q.prompt.sample_answer.hanzi}</p><p className="mt-2 whitespace-pre-wrap text-xs text-slate-600">{a.q.prompt.sample_answer.pinyin}</p><p className="mt-1 text-xs text-slate-500">Accept other correct answers; do not require exact wording.</p></div>}
+        {audio ? <div className="mt-2"><AudioPlayer bucket="speaking" path={audio} /></div> : <p className="hanzi mt-2 whitespace-pre-wrap rounded-xl bg-mist p-3">{typeof a.answer === 'string' ? a.answer : (a.answer && typeof a.answer === 'object' ? JSON.stringify(a.answer) : '(no text answer)')}</p>}
+        <div className="mt-3 rounded-xl bg-mist/60 p-3"><p className="text-xs font-semibold text-slate-600">Scoring guide · each criterion 0–5</p><p className="mt-1 text-xs text-slate-500">Grammar: accuracy and word order · Vocabulary: appropriate range and use · Structure: organization and coherence · Relevance: fulfills the task.</p></div>
         <div className="mt-3 grid gap-2 sm:grid-cols-4">{CRITERIA[type].map((c) => <label key={c} className="text-xs text-slate-500">{CRITERION_LABEL[c]}<Input type="number" min={0} max={5} step={0.5} aria-label={`${c} score`} value={r[c] ?? ''} onChange={(e) => setRub({ ...rub, [k]: { ...r, [c]: e.target.value === '' ? (undefined as never) : Number(e.target.value) } })} /></label>)}</div>
         <div className="mt-2 grid gap-2 sm:grid-cols-4"><div className="sm:col-span-3"><Input placeholder="Feedback to the student" value={fb[k] ?? ''} onChange={(e) => setFb({ ...fb, [k]: e.target.value })} /></div><Button disabled={!ready} onClick={() => grade(a, type)}>Save grade{preview !== null ? ` (${preview} / ${a.max_score})` : ''}</Button></div></Card>; })}</div>}</div>;
 }
