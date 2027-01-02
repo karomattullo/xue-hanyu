@@ -18,13 +18,13 @@ export function HomeDashboard() {
     const rangeStart = new Date(); rangeStart.setHours(0,0,0,0); rangeStart.setDate(rangeStart.getDate()-6);
     const [profile, videos, curriculum, studentProgress, exerciseActivity] = await Promise.all([
       unwrap(sb.from<Row>('learning_profiles').select('*').eq('user_id', userId).maybeSingle()),
-      me?.level?.id ? unwrap(sb.from<Row[]>('video_lessons').select('*').eq('level_id', me.level.id).eq('status', 'published').order('sort_order')) : Promise.resolve([] as Row[]),
+      me?.level?.id ? unwrap(sb.from<Row[]>('video_lessons').select('*').eq('level_id', me.level.id).eq('status', 'published').order('sort_order')).catch(() => [] as Row[]) : Promise.resolve([] as Row[]),
       loadCurriculum(),
       unwrap(sb.from<Row[]>('student_progress').select('lesson_id,completed_at').eq('user_id', userId).eq('status', 'completed')),
-      unwrap(sb.from<Row[]>('exercise_results').select('created_at').eq('user_id', userId).gte('created_at', rangeStart.toISOString()))
+      unwrap(sb.from<Row[]>('exercise_results').select('created_at').eq('user_id', userId).gte('created_at', rangeStart.toISOString())).catch(() => [] as Row[])
     ]);
-    const leaderboard = await unwrap(sb.rpc<Row[]>('get_leaderboard', { p_scope: 'global', p_level: null }));
-    const videoProgress = videos.length ? await unwrap(sb.from<Row[]>('video_progress').select('video_id,completed').eq('user_id', userId).in('video_id', videos.map(v => v.id))) : [];
+    const leaderboard = await unwrap(sb.rpc<Row[]>('get_leaderboard', { p_scope: 'global', p_level: null })).catch(() => [] as Row[]);
+    const videoProgress = videos.length ? await unwrap(sb.from<Row[]>('video_progress').select('video_id,completed').eq('user_id', userId).in('video_id', videos.map(v => v.id))).catch(() => [] as Row[]) : [];
     return { profile, videos, videoProgress, curriculum, studentProgress, exerciseActivity, leaderboard: leaderboard.slice(0, 5) };
   });
   if (!me) return null;
