@@ -61,8 +61,8 @@ export async function createMock(port = 54399) {
     { id: 'ex-s', lesson_id: 'l1', skill: 'speaking', level_id: 'lv1', title_i18n: I('Speaking practice'), status: 'published', access_level: 'premium', is_demo: true }];
   db.exam_answers = [{ attempt_id: 'att-g', question_id: 'q-w', answer: '我喜欢学习中文。', needs_review: true, score: null, max_score: 4, ai_rubric: { grammar: 4, vocabulary: 3, structure: 4, relevance: 5 }, ai_feedback: 'Good sentence.' }];
   db.questions = [
-    { id: 'q-w', skill: 'writing', type: 'free_writing', prompt: { hanzi: '请写一句话。' }, status: 'published' },
-    { id: 'q-s', skill: 'speaking', type: 'audio_response', prompt: { hanzi: '请介绍一下自己。', pinyin: 'Qǐng jièshào yíxià zìjǐ.' }, status: 'published' },
+    { id: 'q-w', exercise_id: 'ex-w', skill: 'writing', type: 'free_writing', prompt: { hanzi: '请写一句话。' }, status: 'published' },
+    { id: 'q-s', exercise_id: 'ex-s', skill: 'speaking', type: 'audio_response', prompt: { hanzi: '请介绍一下自己。', pinyin: 'Qǐng jièshào yíxià zìjǐ.' }, status: 'published' },
   ];
   db.community_groups = [{ id: 'g0', name_i18n: I('General'), hsk_level: null, sort_order: 0 }];
   const files = new Map([['presentations/p1/a.pdf', pdf], ['presentations/p2/b.pdf', pdf], ['videos/files/free.mp4', Buffer.from('free')], ['videos/files/premium.mp4', Buffer.from('premium')]]);
