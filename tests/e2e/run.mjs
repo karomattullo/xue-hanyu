@@ -103,12 +103,18 @@ await test('exam answer is saved and restored after reloading the attempt', asyn
   const correct = page.getByRole('button', { name: 'Дуруст', exact: true });
   await correct.click();
   await page.waitForFunction(() => document.querySelector('button') !== null);
+  await page.waitForFunction(() => window.__examAnswerSaved === true).catch(() => {});
   assert.ok(mock.db.exam_answers.some((x) => x.attempt_id === 'att-persist' && x.question_id === 'q-exam-persist' && x.answer === true), 'answer should be persisted by save_exam_answer');
+  // Simulate a connection drop only after the server has acknowledged the saved answer.
+  await page.context().setOffline(true);
+  assert.match(await correct.getAttribute('class') ?? '', /bg-royal/, 'the selected answer should remain visible while offline');
+  assert.ok(mock.db.exam_answers.some((x) => x.attempt_id === 'att-persist' && x.question_id === 'q-exam-persist' && x.answer === true), 'a network outage must not erase an answer already stored on the server');
+  await page.context().setOffline(false);
   await page.reload();
   await page.getByText('你好。').waitFor();
   const restored = page.getByRole('button', { name: 'Дуруст', exact: true });
-  assert.match(await restored.getAttribute('class') ?? '', /bg-royal/, 'saved answer should be visibly selected after reload');
-  assert.ok(mock.calls.rpc.filter((x) => x === 'get_exam_questions').length >= 2, 'attempt should be fetched again after reload');
+  assert.match(await restored.getAttribute('class') ?? '', /bg-royal/, 'saved answer should still be selected after reconnecting and reloading');
+  assert.ok(mock.calls.rpc.filter((x) => x === 'get_exam_questions').length >= 2, 'attempt should be fetched again after reconnecting');
 });
 await test('wrong password displays an authentication error', async (page) => {
   await page.goto(BASE + '/auth/login');
