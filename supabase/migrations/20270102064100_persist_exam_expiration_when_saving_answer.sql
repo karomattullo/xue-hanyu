@@ -1,19 +1,18 @@
 do $migration$
 declare
   v_definition text;
-  v_replacement text := E'return; -- Persist the expired status; raising here would roll back this transaction.';
 begin
-  select pg_get_functiondef('public.save_exam_answer(uuid,uuid,jsonb)'::regprocedure)
+  select pg_get_functiondef($signature$public.save_exam_answer(uuid,uuid,jsonb)$signature$::regprocedure)
     into v_definition;
 
-  if position('raise exception ''EXPIRED'';' in v_definition) = 0 then
-    raise exception 'Expected EXPIRED branch was not found; migration stopped safely.';
+  if position($old$raise exception 'EXPIRED';$old$ in v_definition) = 0 then
+    raise exception using message = $message$Expected EXPIRED branch was not found; migration stopped safely.$message$;
   end if;
 
   v_definition := replace(
     v_definition,
-    'raise exception ''EXPIRED'';',
-    v_replacement
+    $old$raise exception 'EXPIRED';$old$,
+    $new$return; -- Persist expired status; raising here would roll back this transaction.$new$
   );
 
   execute v_definition;
