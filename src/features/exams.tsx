@@ -133,7 +133,7 @@ export function ExamAttemptPage() {
     unwrap(sb.rpc<Question | { stage_complete: true; passed: boolean; stage: number; score: number; highest_passed: number; finished: boolean } | null>('next_placement_question', { p_attempt: id })).then((nq) => {
       if (nq && 'stage_complete' in nq) {
         setPending(null); setStageResult(nq);
-        if (nq.finished) { setDone('graded'); q.reload(); }
+        if (nq.finished) { setDone('graded'); q.reload(); void reload(); }
       } else { setPending(nq as Question | null); if (nq) q.reload(); }
     }).catch((e) => { const message = errText(e); if (message.includes('ATTEMPT_NOT_ACTIVE') || message.includes('ATTEMPT_NOT_FOUND')) setInactive(true); else toast(message, 'err'); });
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -161,7 +161,7 @@ export function ExamAttemptPage() {
     try {
       const next = await unwrap(sb.rpc<(Question & { question_started_at?: string }) | { stage_complete: true; passed: boolean; stage: number; score: number; highest_passed: number; finished: boolean } | null>('next_placement_question', { p_attempt: id }));
       setStageResult(null);
-      if (next && 'stage_complete' in next) { setStageResult(next); if (next.finished) { setDone('graded'); q.reload(); } }
+      if (next && 'stage_complete' in next) { setStageResult(next); if (next.finished) { setDone('graded'); q.reload(); await reload(); } }
       else { setPending(next as Question | null); if (next) q.reload(); }
     } catch (e) { const message = errText(e); if (message.includes('ATTEMPT_NOT_ACTIVE') || message.includes('ATTEMPT_NOT_FOUND')) setInactive(true); else toast(message, 'err'); }
     finally { setBusy(false); }
