@@ -21,8 +21,8 @@ const BASE = 'http://localhost:4173';
 const browser = await chromium.launch({ headless: true, args: ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'] });
 const results = [];
 
-async function newPage(viewport = { width: 1280, height: 800 }, extra = {}) {
-  const ctx = await browser.newContext({ viewport, permissions: [] });
+async function newPage(viewport = { width: 1280, height: 800 }, extra = {}, timezoneId) {
+  const ctx = await browser.newContext({ viewport, permissions: [], ...(timezoneId ? { timezoneId } : {}) });
   await ctx.addInitScript((x) => { window.__HY_CONFIG__ = { url: 'http://localhost:54399', anonKey: 'anon-test-key', ...x }; }, extra);
   const page = await ctx.newPage(); const errors = [];
   page.on('pageerror', (e) => errors.push('pageerror: ' + e.message));
@@ -33,9 +33,9 @@ async function login(page, email, password) {
   await page.goto(BASE + '/auth/login'); await page.locator('input[type=email]').fill(email); await page.locator('input[type=password]').fill(password);
   await page.locator('form button').click(); await page.waitForURL('**/app**');
 }
-async function test(name, fn, viewport, extra) {
+async function test(name, fn, viewport, extra, timezoneId) {
   mock.state.aiConfigured = false;
-  const { page, ctx, errors } = await newPage(viewport, extra); const t0 = Date.now();
+  const { page, ctx, errors } = await newPage(viewport, extra, timezoneId); const t0 = Date.now();
   try { await fn(page, ctx); assert.deepEqual(errors, [], 'browser errors: ' + errors.join(' | ')); results.push({ name, ok: true, ms: Date.now() - t0 }); }
   catch (e) { await page.screenshot({ path: `/tmp/e2e-fail-${results.length}.png` }).catch(() => {}); results.push({ name, ok: false, ms: Date.now() - t0, err: String(e.message).split('\n').slice(0, 6).join('\n') }); }
   await ctx.close();
@@ -117,7 +117,7 @@ await test('exam answer is saved and restored after reloading the attempt', asyn
 });
 await test('daily challenge uses the Dushanbe day boundary on devices in other timezones', async (page) => {
   await login(page, 'premium@test.dev', 'PremiumPass-12345');
-  await page.emulateTimezone('Pacific/Honolulu');
+  assert.equal(await page.evaluate(() => Intl.DateTimeFormat().resolvedOptions().timeZone), 'Pacific/Honolulu');
   await page.goto(BASE + '/app/daily-challenge');
   await page.getByRole('heading', { name: 'Ежедневное задание' }).waitFor();
   await page.getByText('Daily challenge').waitFor();
@@ -137,7 +137,7 @@ await test('daily challenge uses the Dushanbe day boundary on devices in other t
   await page.reload();
   await page.getByText('Выполнено сегодня').waitFor();
   assert.equal(await page.getByText('Задание на сегодня').count(), 0, 'completion at Dushanbe midnight must count for the new day');
-});
+}, undefined, undefined, 'Pacific/Honolulu');
 await test('wrong password displays an authentication error', async (page) => {
   await page.goto(BASE + '/auth/login');
   await page.locator('input[type=email]').fill('admin@test.dev');
