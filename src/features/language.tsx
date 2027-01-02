@@ -73,14 +73,16 @@ function ReviewSession() {
 
 function Browse() {
   const lang = useLang(); const t = useT(); const tr_ = useLearningText(); const { me } = useAuth(); const levels = useLevels();
-  const [lvl, setLvl] = useState(''); const [text, setText] = useState('');
-  const level = lvl || me?.level?.id || '';
+  const [lvl, setLvl] = useState(''); const [text, setText] = useState(''); const [page, setPage] = useState(0);
+  const level = lvl;
   const q = useQuery([level], async () => {
     const vocab: Vocab[] = [];
     for (let offset = 0; ; offset += 1000) {
-      const page = await unwrap(sb.from<Vocab[]>('vocabulary_items').select('*').eq('level_id', level).eq('status', 'published').order('hanzi').range(offset, offset + 999));
-      vocab.push(...page);
-      if (page.length < 1000) break;
+      let request = sb.from<Vocab[]>('vocabulary_items').select('*').eq('status', 'published').order('hanzi').order('pinyin').range(offset, offset + 999);
+      if (level) request = request.eq('level_id', level);
+      const batch = await unwrap(request);
+      vocab.push(...batch);
+      if (batch.length < 1000) break;
     }
     const chars = await unwrap(sb.from<Ch[]>('characters').select('*').eq('status', 'published'));
     return {
@@ -106,15 +108,15 @@ function Browse() {
   }
   async function review(v: Vocab) { try { await unwrap(sb.rpc('add_to_review', { p_vocab: v.id })); toast(t('vocab.addCard')); } catch (e) { toast(errText(e), 'err'); } }
   async function toList(v: Vocab, list: string) { if (!list) return; const r = await sb.from('vocab_list_items').upsert({ list_id: list, vocabulary_id: v.id }, { onConflict: 'list_id,vocabulary_id' }); toast(r.error ? r.error.message : 'Added to list', r.error ? 'err' : 'ok'); }
-  return <div><div className="mb-4 flex flex-wrap gap-2"><Select aria-label="Level" value={level} onChange={(e) => setLvl(e.target.value)} className="!w-auto">{levels.data?.map((l) => <option key={l.id} value={l.id}>{tr_(l.name_i18n)}</option>)}</Select>
-    <Input placeholder={t('vocab.filter')} value={text} onChange={(e) => setText(e.target.value)} className="!w-56" /></div>
+  return <div><div className="mb-4 flex flex-wrap gap-2"><Select aria-label="Level" value={level} onChange={(e) => { setLvl(e.target.value); setPage(0); }} className="!w-auto"><option value="">{lang === 'ru' ? 'Все уровни' : lang === 'zh' ? '全部级别' : 'Ҳамаи сатҳҳо'}</option>{levels.data?.map((l) => <option key={l.id} value={l.id}>{tr_(l.name_i18n)}</option>)}</Select>
+    <Input placeholder={t('vocab.filter')} value={text} onChange={(e) => { setText(e.target.value); setPage(0); }} className="!w-56" /></div>
     {!q.loading && q.data && selectedLevel && <div className="mb-4 rounded-xl border border-[#dce7f5] bg-[#f5f8fd] px-4 py-3 text-sm text-slate-600">
       <p className="font-semibold text-royal">{lang === 'ru' ? `HSK ${selectedLevel.level}: ${uniqueVocab.length} уникальных слов из ${expectedNew} новых; накопительно ${selectedLevel.cumulative_word_count} слов.` : lang === 'zh' ? `HSK ${selectedLevel.level}：本级 ${uniqueVocab.length}/${expectedNew} 个新词；累计目标 ${selectedLevel.cumulative_word_count} 个。` : `HSK ${selectedLevel.level}: ${uniqueVocab.length} калимаи нодир аз ${expectedNew} калимаи нави ин сатҳ; ҷамъбастӣ ${selectedLevel.cumulative_word_count} калима.`}</p>
       {duplicateCount > 0 && <p className="mt-1 text-xs text-amber-700">{lang === 'ru' ? `Скрыто повторяющихся записей: ${duplicateCount}.` : lang === 'zh' ? `已隐藏重复条目：${duplicateCount}。` : `Сабтҳои такрории пинҳоншуда: ${duplicateCount}.`}</p>}
       {text.trim() && <p className="mt-1 text-xs">{lang === 'ru' ? `Найдено: ${filtered.length}.` : lang === 'zh' ? `找到：${filtered.length}。` : `Ёфт шуд: ${filtered.length}.`}</p>}
     </div>}
     {q.loading ? <Loading /> : !filtered.length ? <Empty>{t('vocab.noWords')}</Empty> :
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">{filtered.map((v) => {
+      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">{filtered.slice(page * 100, page * 100 + 100).map((v) => {
         const ch = q.data?.chars.find(c => c.hanzi === v.hanzi);
         return <Card key={v.id} className="!p-4"><div className="flex justify-between"><div><div className="hanzi text-3xl text-royal">{v.hanzi}</div><div className="text-sm text-royal/70">{v.pinyin}</div></div>
           <div className="flex"><SpeakButton text={v.hanzi} /><button aria-label="Favorite" onClick={() => fav(v)} className="p-1.5">{q.data?.favs.has(v.id) ? '⭐' : '☆'}</button></div></div>
@@ -128,6 +130,7 @@ function Browse() {
           </details>
         </Card>;
       })}</div>}
+    {filtered.length > 100 && <div className="mt-4 flex items-center justify-center gap-3"><Button size="sm" variant="secondary" disabled={page === 0} onClick={() => setPage((p) => Math.max(0, p - 1))}>Қаблӣ</Button><span className="text-sm text-slate-500">{page + 1} / {Math.ceil(filtered.length / 100)}</span><Button size="sm" variant="secondary" disabled={(page + 1) * 100 >= filtered.length} onClick={() => setPage((p) => p + 1)}>Баъдӣ</Button></div>}
   </div>;
 }
 
@@ -167,7 +170,7 @@ export function DictionaryPage() {
   const t = useT(); const lang = useLang();
   const [text, setText] = useState('');
   const [term, setTerm] = useState('');
-  const [hskLevel, setHskLevel] = useState('');
+  const [hskLevel, setHskLevel] = useState(''); const [page, setPage] = useState(0);
   const res = useQuery([term, hskLevel], async () => {
     const s = term.replace(/[,()*%]/g, ' ').trim();
     const p = plainPinyin(s).replace(/\s+/g, '');
@@ -186,13 +189,14 @@ export function DictionaryPage() {
       if (page.length < 1000) break;
     }
     return entries;
-  }, term.length > 0 || hskLevel.length > 0);
+  }, true);
 
   function search(value: string) {
     const next = value.trim();
     if (!next) return;
     setTerm(next);
     setText(next);
+    setPage(0);
   }
 
   return <div>
@@ -202,14 +206,14 @@ export function DictionaryPage() {
         <Input aria-label="Search dictionary" placeholder={t('dict.searchPlaceholder')} value={text} onChange={(e) => setText(e.target.value)} />
         <Button>{t('common.search')}</Button>
       </form>
-      <Select aria-label="HSK level" value={hskLevel} onChange={(e) => setHskLevel(e.target.value)}>
+      <Select aria-label="HSK level" value={hskLevel} onChange={(e) => { setHskLevel(e.target.value); setPage(0); }}>
         <option value="">{t('dict.allLevels')}</option>
         {[1, 2, 3, 4, 5, 6].map((level) => <option key={level} value={String(level)}>HSK {level}</option>)}
       </Select>
     </div>
     {res.loading ? <Loading /> : term && !res.data?.length ? <Empty>{t('dict.notFound')}</Empty> :
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-        {res.data?.map((entry) => {
+        {res.data?.slice(page * 100, page * 100 + 100).map((entry) => {
           const example = entry.examples?.[0];
           return <Card key={entry.id} className="!p-4">
             <div className="flex items-center gap-2"><div className="hanzi text-3xl font-semibold text-royal">{entry.hanzi}</div><SpeakButton text={entry.hanzi} /></div>
@@ -226,6 +230,7 @@ export function DictionaryPage() {
           </Card>;
         })}
       </div>}
+    {(res.data?.length ?? 0) > 100 && <div className="mt-4 flex items-center justify-center gap-3"><Button size="sm" variant="secondary" disabled={page === 0} onClick={() => setPage((p) => Math.max(0, p - 1))}>Қаблӣ</Button><span className="text-sm text-slate-500">{page + 1} / {Math.ceil((res.data?.length ?? 0) / 100)}</span><Button size="sm" variant="secondary" disabled={(page + 1) * 100 >= (res.data?.length ?? 0)} onClick={() => setPage((p) => p + 1)}>Баъдӣ</Button></div>}
   </div>;
 }
 
