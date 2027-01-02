@@ -120,7 +120,10 @@ await test('daily challenge uses the Dushanbe day boundary on devices in other t
   assert.equal(await page.evaluate(() => Intl.DateTimeFormat().resolvedOptions().timeZone), 'Pacific/Honolulu');
   await page.goto(BASE + '/app/daily-challenge');
   await page.getByRole('heading', { name: 'Ежедневное задание' }).waitFor();
-  await page.getByText('Daily challenge').waitFor();
+  const dailyIds = ['ex-daily', 'ex-daily-premium'];
+  const dayKey = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Dushanbe', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+  const selectedDailyId = Array.from(dayKey).reduce((n, ch) => n + ch.charCodeAt(0), 0) % dailyIds.length === 0 ? dailyIds[0] : dailyIds[1];
+  await page.getByText(selectedDailyId === 'ex-daily' ? 'Daily challenge' : 'Premium daily challenge').waitFor();
   const now = new Date();
   const parts = new Intl.DateTimeFormat('en-US', { timeZone: 'Asia/Dushanbe', year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(now);
   const part = (type) => parts.find((x) => x.type === type)?.value;
@@ -130,7 +133,7 @@ await test('daily challenge uses the Dushanbe day boundary on devices in other t
   const student = mock.db.profiles.find((x) => x.display_name === 'Premium Student');
   const dushanbeMidnightUtc = Date.UTC(year, month - 1, day) - 5 * 60 * 60 * 1000;
   const yesterdayLastSecond = new Date(dushanbeMidnightUtc - 1000).toISOString();
-  mock.db.exercise_results = [{ id: 'daily-yesterday', user_id: student.id, exercise_id: 'ex-daily', score_percent: 100, created_at: yesterdayLastSecond }];
+  mock.db.exercise_results = [{ id: 'daily-yesterday', user_id: student.id, exercise_id: selectedDailyId, score_percent: 100, created_at: yesterdayLastSecond }];
   await page.reload();
   await page.getByText('Задание на сегодня').waitFor();
   assert.equal(await page.getByText('Выполнено сегодня').count(), 0, 'completion just before Dushanbe midnight must belong to the previous day');
