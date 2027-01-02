@@ -220,16 +220,20 @@ export function SentencePinyinReview() {
     });
   });
   const [busy, setBusy] = useState('');
+  const [edits, setEdits] = useState<Record<string, string>>({});
   async function save(item: { entry: Row; example: DictionaryExample; index: number; generated: string }) {
     const key = String(item.entry.id) + ':' + item.index;
     setBusy(key);
     try {
       const examples = Array.isArray(item.entry.examples) ? item.entry.examples as DictionaryExample[] : [];
+      const correctedPinyin = (edits[key] ?? item.generated).trim();
+      if (!correctedPinyin) throw new Error('Pinyin cannot be empty');
       const next = examples.map((example, index) => index === item.index
-        ? { ...example, pinyin: item.generated }
+        ? { ...example, pinyin: correctedPinyin }
         : example);
       await unwrap(sb.from('dictionary_entries').update({ examples: next }).eq('id', item.entry.id));
       toast('Sentence pinyin saved');
+      setEdits((current) => { const next = { ...current }; delete next[key]; return next; });
       q.reload();
     } catch (e) {
       toast(errText(e), 'err');
@@ -255,7 +259,7 @@ export function SentencePinyinReview() {
               <Badge tone="gray">HSK 5 · {item.index + 1}</Badge>
             </div>
             <p className="hanzi mt-3 text-lg">{item.example.hanzi}</p>
-            <p className="mt-1 rounded-lg bg-mist px-3 py-2 text-sm font-medium text-royal">{item.generated}</p>
+            <label className="mt-2 block text-xs font-medium text-slate-600">Check and correct pinyin before saving</label><input className="mt-1 w-full rounded-lg border border-slate-200 bg-mist px-3 py-2 text-sm font-medium text-royal" value={edits[key] ?? item.generated} onChange={(event) => setEdits((current) => ({ ...current, [key]: event.target.value }))} aria-label={`Sentence pinyin for ${item.example.hanzi}`} />
             {item.example.tg && <p className="mt-2 text-sm text-slate-600">{item.example.tg}</p>}
             {item.example.ru && <p className="mt-1 text-sm text-slate-500">{item.example.ru}</p>}
             <div className="mt-3 flex justify-end"><Button size="sm" disabled={!!busy} onClick={() => save(item)}>{busy === key ? 'Saving…' : 'Confirm &amp; save pinyin'}</Button></div>
