@@ -6,11 +6,11 @@ import { navigate } from '../lib/router';
 import { Button, Card, ErrorBox, Loading, PageHeader } from '../components/ui';
 import { useAuth } from '../lib/auth';
 
-const REQUIRED_PER_LEVEL = 10;
-const SKILLS = ['listening', 'reading', 'writing', 'vocab_grammar'] as const;
+const REQUIRED_PER_LEVEL = 3;
+const SKILLS = ['listening', 'reading', 'vocab_grammar'] as const;
 const LABELS: Record<string, string> = {
   listening: 'Шунидан (听力)', reading: 'Хондан (阅读)',
-  writing: 'Навиштан (写作)', vocab_grammar: 'Луғат ва грамматика (词汇与语法)',
+  vocab_grammar: 'Луғат ва грамматика (词汇与语法)',
 };
 
 export function PlacementRedirect() {
@@ -58,9 +58,9 @@ export function PlacementRedirect() {
     <Card className="mb-4 space-y-3">
       <div className="hanzi text-4xl text-royal">你好！</div>
       <h2 className="text-lg font-semibold text-royal">Сатҳи забони чиниатро муайян кун</h2>
-      <p className="text-sm leading-6 text-slate-600">Санҷиш аз HSK 1 оғоз шуда, марҳила ба марҳила то HSK 6 мегузарад. Ҳар сатҳ 40 савол дорад: 10 савол аз шунидан, 10 аз хондан, 10 аз навиштан ва 10 аз луғат ва грамматика. Барои гузаштан аз ҳар марҳила бояд ҳадди ақал 60% хол гиред. Агар нагузаред, санҷиш қатъ мешавад ва сатҳи охирини гузаштаи шумо нишон дода мешавад.</p>
+      <p className="text-sm leading-6 text-slate-600">Санҷиш аз HSK 1 оғоз шуда, марҳила ба марҳила то HSK 6 мегузарад. Ҳар сатҳ 9 савол дорад: 3 савол аз шунидан, 3 аз хондан ва 3 аз луғат ва грамматика. Барои гузаштан аз ҳар марҳила бояд ҳадди ақал 60% хол гиред. Агар нагузаред, санҷиш қатъ мешавад ва сатҳи охирини гузаштаи шумо нишон дода мешавад.</p>
       <div className="grid gap-2 sm:grid-cols-2">
-        {['Луғат ва грамматика', 'Шунидан', 'Хондан', 'Навиштан'].map((x) => <div key={x} className="rounded-xl bg-mist/70 p-3 text-sm font-medium text-royal">✓ {x}</div>)}
+        {['Луғат ва грамматика', 'Шунидан', 'Хондан'].map((x) => <div key={x} className="rounded-xl bg-mist/70 p-3 text-sm font-medium text-royal">✓ {x}</div>)}
       </div>
       <div className="rounded-xl border border-blue-100 bg-blue-50/70 p-3 text-sm text-slate-700">
         <b>Pinyin фаъол аст.</b> Дар саволҳо иероглифҳо бо Pinyin нишон дода мешаванд. Барои ҷавоб додан тарҷумаи тоҷикӣ низ истифода мешавад, агар он дар савол илова шуда бошад.
@@ -76,7 +76,7 @@ export function PlacementRedirect() {
             <span>{LABELS[x.skill]}</span><b className={x.count >= REQUIRED_PER_LEVEL ? 'text-emerald-700' : 'text-cred'}>{x.count}/{REQUIRED_PER_LEVEL}</b>
           </div>)}
         </div>)}
-        {!ready && <p className="text-sm text-cred">Барои оғоз бояд дар ҳар яке аз 6 сатҳ, дар ҳар 4 бахш 10 саволи гуногуни нашршуда бошад (ҳамагӣ 240 савол).</p>}
+        {!ready && <p className="text-sm text-cred">Барои оғоз бояд дар ҳар яке аз 6 сатҳ, дар ҳар 3 бахш ҳадди ақал 3 саволи нашршуда бошад (ҳамагӣ 54 савол).</p>}
         <Button size="lg" className="w-full" onClick={start} disabled={!ready || busy || !!alreadyPlaced.data?.placement_attempt_id || !!activeAttempt.data?.[0]?.id}>{busy ? 'Оғоз шуда истодааст…' : 'Оғози Placement Test'}</Button>
       </>}
     </Card>
