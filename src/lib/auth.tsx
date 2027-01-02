@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { sb, unwrap, type Session } from './supabase';
 import { setLang } from './i18n';
 import { config } from './config';
@@ -50,19 +50,26 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [ready, setReady] = useState(false);
   const [recovery, setRecovery] = useState(false);
   const [authError, setAuthError] = useState<string | null>(null);
+  const loadVersion = useRef(0);
 
   const load = useCallback(async () => {
+    const version = ++loadVersion.current;
     const s = sb.session();
-    if (!s) { setMe(null); setAuthError(null); return; }
+    if (!s) {
+      if (version === loadVersion.current) { setMe(null); setAuthError(null); }
+      return;
+    }
     setAuthError(null);
     try {
-      // Load the student profile first. Daily rewards are non-blocking and must never hold up app startup.
+      // Ignore stale responses when auth changes or a newer profile refresh has started.
       const m = await loadMe(s.user.id);
+      if (version !== loadVersion.current || sb.session()?.user.id !== s.user.id) return;
       if (!m) throw new Error('PROFILE_SETUP_INCOMPLETE');
       setMe(m);
       setLang(m.settings.ui_language);
       void sb.rpc('claim_daily_login_bonus').catch((error) => console.warn('Daily login bonus was not claimed:', error));
     } catch (error) {
+      if (version !== loadVersion.current || sb.session()?.user.id !== s.user.id) return;
       console.error('HanYu profile load failed:', error);
       setMe(null);
       setAuthError(error instanceof Error ? error.message : 'PROFILE_LOAD_FAILED');
@@ -103,7 +110,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const timer = setInterval(() => { if (sb.session()) load(); }, 5 * 60 * 1000);
     const onVis = () => { if (document.visibilityState === 'visible' && sb.session()) load(); };
     document.addEventListener('visibilitychange', onVis);
-    const off = sb.onAuthChange(async (s) => { setSession(s); if (s) await load(); else setMe(null); });
+    const off = sb.onAuthChange(async (s) => { setSession(s); if (s) await load(); else { ++loadVersion.current; setMe(null); setAuthError(null); } });
     return () => { alive = false; off(); clearInterval(timer); document.removeEventListener('visibilitychange', onVis); };
   }, [load]);
 
