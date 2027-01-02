@@ -114,7 +114,25 @@ export async function createMock(port = 54399) {
     admin_list_students: (u) => { if (!isAdmin(u)) throw new Error('FORBIDDEN'); return T('profiles').map((p) => ({ ...p, email: users.find((x) => x.id === p.id)?.email, hsk_level: 1, xp: 0, premium_until: null })); },
     admin_activate_subscription: (u, a) => { if (!isAdmin(u)) throw new Error('FORBIDDEN'); const p = T('payments').find((x) => x.id === a.p_payment); p.status = 'verified'; T('subscriptions').push({ id: uid(), user_id: p.user_id, plan_id: 'plan1', status: 'active', starts_at: now(), ends_at: new Date(Date.now() + 30 * 864e5).toISOString() }); return null; },
     can_open_lesson: (u, a) => { const l = db.lessons.find((x) => x.id === a.p_lesson); return !!l && l.status === 'published'; },
-    get_exam_questions: (u, a) => ({ attempt: { id: a.p_attempt, exam_type: 'placement', status: 'graded', expires_at: null, level_id: null }, questions: [] }),
+    get_exam_questions: (u, a) => {
+      const attempt = T('exam_attempts').find((x) => x.id === a.p_attempt && x.user_id === u.id);
+      if (!attempt) throw new Error('ATTEMPT_NOT_FOUND');
+      return { attempt: { id: attempt.id, exam_type: attempt.exam_type, status: attempt.status, expires_at: attempt.expires_at, level_id: attempt.level_id },
+        questions: T('exam_attempt_questions').filter((x) => x.attempt_id === attempt.id).map((x) => {
+          const q = db.questions.find((z) => z.id === x.question_id);
+          const answer = T('exam_answers').find((z) => z.attempt_id === attempt.id && z.question_id === x.question_id)?.answer ?? null;
+          return { ...q, position: x.position, section: x.section, answer };
+        }) };
+    },
+    save_exam_answer: (u, a) => {
+      const attempt = T('exam_attempts').find((x) => x.id === a.p_attempt && x.user_id === u.id);
+      if (!attempt || attempt.status !== 'in_progress') throw new Error('ATTEMPT_NOT_ACTIVE');
+      if (!T('exam_attempt_questions').some((x) => x.attempt_id === attempt.id && x.question_id === a.p_question)) throw new Error('QUESTION_NOT_IN_ATTEMPT');
+      const existing = T('exam_answers').find((x) => x.attempt_id === attempt.id && x.question_id === a.p_question);
+      if (existing) existing.answer = a.p_answer;
+      else T('exam_answers').push({ attempt_id: attempt.id, question_id: a.p_question, answer: a.p_answer });
+      return null;
+    },
     my_entitlements: (u) => ({ premium: !!premium(u), is_admin: !!isAdmin(u), premium_until: null }),
     get_attempt_review: (u, a) => { if (a.p_attempt !== 'att-prov') throw new Error('ATTEMPT_NOT_FOUND'); return { attempt: { id: 'att-prov', exam_type: 'placement', status: 'graded', provisional: false, pending_manual: 0, score_percent: 78, passed: null, estimated_level: 3, score_by_skill: { listening: 80, reading: 75, vocab_grammar: 79 }, weak_topics: [{ lesson_id: 'l1', topic: 'Greetings', section: 'reading', wrong: 3 }] }, items: [{ question: { id: 'q1', prompt: { hanzi: '你好' } }, section: 'reading', answer: 'a', is_correct: false, score: 0, max_score: 1, correct: { answer: 'b' } }] }; },
     admin_grade_answer: (u, a) => { if (!isAdmin(u)) throw new Error('FORBIDDEN'); state.adminCalls.push(a); const r = db.exam_answers.find((x) => x.question_id === a.p_question); if (r) { r.score = 3; r.needs_review = false; } return null; },
