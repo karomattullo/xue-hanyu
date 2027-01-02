@@ -32,6 +32,7 @@ const NAV_GROUPS: { title: string; items: NavItem[] }[] = [
   {to:'/app/courses',key:'nav.courses',icon:'book'},
   {to:'/app/grammar',key:'nav.grammar',icon:'braces'},
   {to:'/app/videos',key:'nav.videos',icon:'play'},
+  {to:'/app/vocabulary',key:'nav.vocabulary',icon:'book'},
   {to:'/app/dictionary',key:'nav.dictionary',icon:'search'},
   {to:'/app/reading',key:'nav.reading',icon:'book-open'},
   {to:'/app/writing',key:'nav.writing',icon:'pen'},
