@@ -115,6 +115,29 @@ await test('exam answer is saved and restored after reloading the attempt', asyn
   assert.match(await restored.getAttribute('class') ?? '', /bg-royal/, 'saved answer should still be selected after reconnecting and reloading');
   assert.ok(mock.calls.rpc.filter((x) => x === 'get_exam_questions').length >= 2, 'attempt should be fetched again after reconnecting');
 });
+await test('daily challenge uses the Dushanbe day boundary on devices in other timezones', async (page) => {
+  await login(page, 'premium@test.dev', 'PremiumPass-12345');
+  await page.emulateTimezone('Pacific/Honolulu');
+  await page.goto(BASE + '/app/daily-challenge');
+  await page.getByRole('heading', { name: 'Ежедневное задание' }).waitFor();
+  await page.getByText('Daily challenge').waitFor();
+  const now = new Date();
+  const parts = new Intl.DateTimeFormat('en-US', { timeZone: 'Asia/Dushanbe', year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(now);
+  const part = (type) => parts.find((x) => x.type === type)?.value;
+  const year = Number(part('year')); const month = Number(part('month')); const day = Number(part('day'));
+  const expectedDate = new Intl.DateTimeFormat('ru-RU', { timeZone: 'Asia/Dushanbe', year: 'numeric', month: 'long', day: 'numeric' }).format(new Date(Date.UTC(year, month - 1, day, 12)));
+  await page.getByText(expectedDate, { exact: false }).waitFor();
+  const student = mock.db.profiles.find((x) => x.display_name === 'Premium Student');
+  const yesterdayLastSecond = new Date(Date.UTC(year, month - 1, day) - 1000).toISOString();
+  mock.db.exercise_results = [{ id: 'daily-yesterday', user_id: student.id, exercise_id: 'ex-daily', score_percent: 100, created_at: yesterdayLastSecond }];
+  await page.reload();
+  await page.getByText('Задание на сегодня').waitFor();
+  assert.equal(await page.getByText('Выполнено сегодня').count(), 0, 'completion just before Dushanbe midnight must belong to the previous day');
+  mock.db.exercise_results[0].created_at = new Date(Date.UTC(year, month - 1, day) - 5 * 60 * 60 * 1000).toISOString();
+  await page.reload();
+  await page.getByText('Выполнено сегодня').waitFor();
+  assert.equal(await page.getByText('Задание на сегодня').count(), 0, 'completion at Dushanbe midnight must count for the new day');
+});
 await test('wrong password displays an authentication error', async (page) => {
   await page.goto(BASE + '/auth/login');
   await page.locator('input[type=email]').fill('admin@test.dev');
