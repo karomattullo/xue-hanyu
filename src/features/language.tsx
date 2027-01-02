@@ -130,7 +130,7 @@ function Browse() {
           </details>
         </Card>;
       })}</div>}
-    {filtered.length > 100 && <div className="mt-4 flex items-center justify-center gap-3"><Button size="sm" variant="secondary" disabled={page === 0} onClick={() => setPage((p) => Math.max(0, p - 1))}>Қаблӣ</Button><span className="text-sm text-slate-500">{page + 1} / {Math.ceil(filtered.length / 100)}</span><Button size="sm" variant="secondary" disabled={(page + 1) * 100 >= filtered.length} onClick={() => setPage((p) => p + 1)}>Баъдӣ</Button></div>}
+    {filtered.length > 100 && <div className="mt-4 flex items-center justify-center gap-3"><Button size="sm" variant="secondary" disabled={page === 0} onClick={() => setPage((p) => Math.max(0, p - 1))}>{lang === 'ru' ? 'Назад' : lang === 'zh' ? '上一页' : 'Қаблӣ'}</Button><span className="text-sm text-slate-500">{page + 1} / {Math.ceil(filtered.length / 100)}</span><Button size="sm" variant="secondary" disabled={(page + 1) * 100 >= filtered.length} onClick={() => setPage((p) => p + 1)}>{lang === 'ru' ? 'Далее' : lang === 'zh' ? '下一页' : 'Баъдӣ'}</Button></div>}
   </div>;
 }
 
@@ -230,7 +230,7 @@ export function DictionaryPage() {
           </Card>;
         })}
       </div>}
-    {(res.data?.length ?? 0) > 100 && <div className="mt-4 flex items-center justify-center gap-3"><Button size="sm" variant="secondary" disabled={page === 0} onClick={() => setPage((p) => Math.max(0, p - 1))}>Қаблӣ</Button><span className="text-sm text-slate-500">{page + 1} / {Math.ceil((res.data?.length ?? 0) / 100)}</span><Button size="sm" variant="secondary" disabled={(page + 1) * 100 >= (res.data?.length ?? 0)} onClick={() => setPage((p) => p + 1)}>Баъдӣ</Button></div>}
+    {(res.data?.length ?? 0) > 100 && <div className="mt-4 flex items-center justify-center gap-3"><Button size="sm" variant="secondary" disabled={page === 0} onClick={() => setPage((p) => Math.max(0, p - 1))}>{lang === 'ru' ? 'Назад' : lang === 'zh' ? '上一页' : 'Қаблӣ'}</Button><span className="text-sm text-slate-500">{page + 1} / {Math.ceil((res.data?.length ?? 0) / 100)}</span><Button size="sm" variant="secondary" disabled={(page + 1) * 100 >= (res.data?.length ?? 0)} onClick={() => setPage((p) => p + 1)}>{lang === 'ru' ? 'Далее' : lang === 'zh' ? '下一页' : 'Баъдӣ'}</Button></div>}
   </div>;
 }
 
