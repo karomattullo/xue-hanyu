@@ -92,6 +92,24 @@ await test('Premium student records and submits a speaking response', async (pag
   assert.ok(mock.calls.requests.some((x) => x.includes('/storage/v1/object/speaking/')), 'audio file should be uploaded to speaking storage');
 });
 
+await test('exam answer is saved and restored after reloading the attempt', async (page) => {
+  const student = mock.db.profiles.find((x) => x.display_name === 'Premium Student');
+  mock.db.exam_attempts = [{ id: 'att-persist', user_id: student.id, exam_type: 'final', status: 'in_progress', expires_at: new Date(Date.now() + 45 * 60 * 1000).toISOString(), level_id: 'lv1', started_at: new Date().toISOString() }];
+  mock.db.exam_attempt_questions = [{ attempt_id: 'att-persist', question_id: 'q-exam-persist', position: 1, section: 'reading' }];
+  mock.db.questions.push({ id: 'q-exam-persist', skill: 'reading', type: 'true_false', prompt: { hanzi: '你好。' }, status: 'published', options: [] });
+  await login(page, 'premium@test.dev', 'PremiumPass-12345');
+  await page.goto(BASE + '/app/exams/att-persist');
+  await page.getByText('你好。').waitFor();
+  const correct = page.getByRole('button', { name: 'Дуруст' });
+  await correct.click();
+  await page.waitForFunction(() => document.querySelector('button') !== null);
+  assert.ok(mock.db.exam_answers.some((x) => x.attempt_id === 'att-persist' && x.question_id === 'q-exam-persist' && x.answer === true), 'answer should be persisted by save_exam_answer');
+  await page.reload();
+  await page.getByText('你好。').waitFor();
+  const restored = page.getByRole('button', { name: 'Дуруст' });
+  assert.match(await restored.getAttribute('class') ?? '', /bg-royal/, 'saved answer should be visibly selected after reload');
+  assert.ok(mock.calls.rpc.filter((x) => x === 'get_exam_questions').length >= 2, 'attempt should be fetched again after reload');
+});
 await test('wrong password displays an authentication error', async (page) => {
   await page.goto(BASE + '/auth/login');
   await page.locator('input[type=email]').fill('admin@test.dev');
