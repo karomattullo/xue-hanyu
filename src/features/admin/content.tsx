@@ -212,12 +212,13 @@ export function SentencePinyinReview() {
       .eq('hsk_level', 5)
       .order('hanzi')
       .limit(2000));
+    const polyphoneCandidates = /[嗯行重长乐觉还得只发了着过好为]/;
     return entries.flatMap((entry) => {
       const examples = Array.isArray(entry.examples) ? entry.examples as DictionaryExample[] : [];
       return examples.flatMap((example, index) => !example.pinyin?.trim() && example.hanzi?.trim()
-        ? [{ entry, example, index, generated: pinyin(example.hanzi) }]
+        ? [{ entry, example, index, generated: pinyin(example.hanzi), possiblePolyphone: polyphoneCandidates.test(example.hanzi) }]
         : []);
-    });
+    }).sort((a, b) => Number(b.possiblePolyphone) - Number(a.possiblePolyphone));
   });
   const [busy, setBusy] = useState('');
   const [edits, setEdits] = useState<Record<string, string>>({});
@@ -246,7 +247,7 @@ export function SentencePinyinReview() {
     {q.loading ? <Loading /> : q.error ? <ErrorBox message={q.error} /> : <>
       <Card className="mb-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <div><b className="text-royal">{q.data?.length ?? 0} sentences need review</b><p className="text-xs text-slate-500">Generated with pinyin-pro · context-aware but not guaranteed correct for every polyphonic character.</p></div>
+          <div><b className="text-royal">{q.data?.length ?? 0} sentences need review</b><p className="text-xs text-slate-500">{q.data?.filter((item) => item.possiblePolyphone).length ?? 0} priority candidates contain characters that may have multiple readings. This is a review aid, not proof of an error.</p><p className="text-xs text-slate-500">Generated with pinyin-pro · context-aware but not guaranteed correct for every polyphonic character. Priority candidates appear first.</p></div>
           <Badge tone={q.data?.length ? 'blue' : 'green'}>{q.data?.length ? 'Pending review' : 'Complete'}</Badge>
         </div>
       </Card>
@@ -256,7 +257,7 @@ export function SentencePinyinReview() {
           return <Card key={key}>
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div><span className="hanzi text-xl text-royal">{item.entry.hanzi}</span><span className="ml-2 text-xs text-slate-500">{item.entry.pinyin}</span></div>
-              <Badge tone="gray">HSK 5 · {item.index + 1}</Badge>
+              <div className="flex gap-2"><Badge tone="gray">HSK 5 · {item.index + 1}</Badge>{item.possiblePolyphone && <Badge tone="blue">Check pronunciation</Badge>}</div>
             </div>
             <p className="hanzi mt-3 text-lg">{item.example.hanzi}</p>
             <label className="mt-2 block text-xs font-medium text-slate-600">Check and correct pinyin before saving</label><input className="mt-1 w-full rounded-lg border border-slate-200 bg-mist px-3 py-2 text-sm font-medium text-royal" value={edits[key] ?? item.generated} onChange={(event) => setEdits((current) => ({ ...current, [key]: event.target.value }))} aria-label={`Sentence pinyin for ${item.example.hanzi}`} />
