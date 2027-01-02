@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react';
 import { sb, unwrap } from '../lib/supabase';
 import { errText, toast, useQuery } from '../lib/query';
-import { useT, useLearningText } from '../lib/i18n';
+import { useLang, useT, useLearningText } from '../lib/i18n';
 import { useAuth } from '../lib/auth';
 import { useLevels } from './learn';
 import { Link, useParams } from '../lib/router';
@@ -122,8 +122,14 @@ export function CulturePage() {
     const rows = await unwrap(query);
     return Promise.all(rows.map(async (a): Promise<Row & { image_url: string | null }> => ({ ...a, image_url: a.image_path ? (await sb.storage.signedUrl('images', String(a.image_path), 3600)).data : null })));
   });
-  return <div><PageHeader title={t('nav.culture')} actions={<Select aria-label="Сатҳи HSK" value={lvl} onChange={(e) => setLvl(e.target.value)}><option value="">Ҳамаи сатҳҳо</option>{levels.data?.map((l) => <option key={l.id} value={l.id}>{tr_(l.name_i18n)}</option>)}</Select>} /><Tabs value={cat} onChange={setCat} tabs={[{ id: '', label: 'Ҳамаи мавзӯъҳо' }, ...CATS.map((c) => ({ id: c, label: ({ history: 'Таърих', traditions: 'Анъанаҳо', festivals: 'Ҷашнҳо', geography: 'Ҷуғрофия', daily_life: 'Ҳаёти ҳаррӯза', etiquette: 'Одоб', video: 'Видео' } as Record<string, string>)[c] }))]} />
-    {q.loading ? <Loading /> : q.error ? <ErrorBox message={q.error} /> : !q.data?.length ? <Empty>Дар ин бахш ҳоло мақолаи нашршуда нест. Маводро администратор илова мекунад.</Empty> : <div className="grid gap-3 sm:grid-cols-2">{q.data.map((a) => { const locked = a.access_level === 'premium' && !isPremium;
+  const lang = useLang();
+  const labels = lang === 'ru'
+    ? { all: 'Все уровни', topics: 'Все темы', history: 'История', traditions: 'Традиции', festivals: 'Праздники', geography: 'География', daily_life: 'Повседневная жизнь', etiquette: 'Этикет', video: 'Видео', empty: 'В этом разделе пока нет опубликованных статей. Материалы добавляет администратор.' }
+    : lang === 'zh'
+      ? { all: '全部级别', topics: '全部主题', history: '历史', traditions: '传统', festivals: '节日', geography: '地理', daily_life: '日常生活', etiquette: '礼仪', video: '视频', empty: '本栏目暂时没有已发布的文章。内容由管理员添加。' }
+      : { all: 'Ҳамаи сатҳҳо', topics: 'Ҳамаи мавзӯъҳо', history: 'Таърих', traditions: 'Анъанаҳо', festivals: 'Ҷашнҳо', geography: 'Ҷуғрофия', daily_life: 'Ҳаёти ҳаррӯза', etiquette: 'Одоб', video: 'Видео', empty: 'Дар ин бахш ҳоло мақолаи нашршуда нест. Маводро администратор илова мекунад.' };
+  return <div><PageHeader title={t('nav.culture')} actions={<Select aria-label={lang === 'ru' ? 'Уровень HSK' : lang === 'zh' ? 'HSK级别' : 'Сатҳи HSK'} value={lvl} onChange={(e) => setLvl(e.target.value)}><option value="">{labels.all}</option>{levels.data?.map((l) => <option key={l.id} value={l.id}>{tr_(l.name_i18n)}</option>)}</Select>} /><Tabs value={cat} onChange={setCat} tabs={[{ id: '', label: labels.topics }, ...CATS.map((c) => ({ id: c, label: labels[c as keyof typeof labels] }))]} />
+    {q.loading ? <Loading /> : q.error ? <ErrorBox message={q.error} /> : !q.data?.length ? <Empty>{labels.empty}</Empty> : <div className="grid gap-3 sm:grid-cols-2">{q.data.map((a) => { const locked = a.access_level === 'premium' && !isPremium;
       return <Card key={a.id} className="overflow-hidden p-0"><div className="p-4">{a.image_url && <img src={a.image_url} alt={tr_(a.title_i18n)} loading="lazy" className="mb-3 aspect-[16/9] w-full rounded-xl object-cover" />}<div className="flex justify-between gap-2"><h3 className="font-semibold text-royal">{tr_(a.title_i18n)}</h3>{a.is_demo && <DemoBadge />}</div><p className="my-2 text-sm text-slate-600">{tr_(a.summary_i18n)}</p>{locked ? <LinkButton size="sm" variant="red" to="/app/premium">🔒 {t('common.getpremium')}</LinkButton> : <LinkButton size="sm" to={`/app/culture/${a.id}`}>{t('common.open')}</LinkButton>}</div></Card>; })}</div>}</div>;
 }
 export function CultureArticle() {
