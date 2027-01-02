@@ -110,10 +110,10 @@ await test('student cannot open administrator pages', async (page) => {
 });
 await test('public certificate verification handles valid and unknown codes', async (page) => {
   await page.goto(BASE + '/verify/HYA-TEST12345678');
-  await page.getByText('Valid certificate').waitFor();
-  await page.getByText('NOT an official HSK certificate').waitFor();
+  await page.getByText('Сертификат действителен').waitFor();
+  await page.getByText('Это не официальный сертификат HSK.').waitFor();
   await page.goto(BASE + '/verify/HYA-UNKNOWN');
-  await page.getByText('No certificate with this ID').waitFor();
+  await page.getByText('Сертификат с таким номером не найден.').waitFor();
 });
 await test('all student module routes render without JavaScript errors', async (page) => {
   await login(page, 'premium@test.dev', 'PremiumPass-12345');
