@@ -247,7 +247,8 @@ export function SentencePinyinReview() {
   const visibleItems = (q.data ?? []).filter((item) => !priorityOnly || item.possiblePolyphone);
   const pageSize = 25;
   const pageCount = Math.ceil(visibleItems.length / pageSize);
-  const pageItems = visibleItems.slice(page * pageSize, (page + 1) * pageSize);
+  const safePage = Math.min(page, Math.max(0, pageCount - 1));
+  const pageItems = visibleItems.slice(safePage * pageSize, (safePage + 1) * pageSize);
   return <div>
     <PageHeader title="HSK5 sentence pinyin review" sub="Review automatically generated sentence readings. Save each one only after checking it; unreviewed readings are not written to the dictionary." />
     {q.loading ? <Loading /> : q.error ? <ErrorBox message={q.error} /> : <>
@@ -261,7 +262,7 @@ export function SentencePinyinReview() {
         <>
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
           <Button size="sm" variant={priorityOnly ? 'primary' : 'secondary'} onClick={() => { setPriorityOnly((v) => !v); setPage(0); }}>{priorityOnly ? 'Showing priority candidates' : 'Showing all missing pinyin'}</Button>
-          <span className="text-xs text-slate-500">Page {page + 1} of {Math.max(pageCount, 1)} · {visibleItems.length} shown</span>
+          <span className="text-xs text-slate-500">Page {safePage + 1} of {Math.max(pageCount, 1)} · {visibleItems.length} shown</span>
         </div>
         <div className="space-y-3">{pageItems.map((item) => {
           const key = String(item.entry.id) + ':' + item.index;
@@ -278,8 +279,8 @@ export function SentencePinyinReview() {
           </Card>;
         })}</div>
         <div className="mt-4 flex items-center justify-between gap-2">
-          <Button size="sm" variant="secondary" disabled={page === 0} onClick={() => setPage((v) => Math.max(0, v - 1))}>Previous</Button>
-          <Button size="sm" variant="secondary" disabled={page + 1 >= pageCount} onClick={() => setPage((v) => Math.min(pageCount - 1, v + 1))}>Next</Button>
+          <Button size="sm" variant="secondary" disabled={safePage === 0} onClick={() => setPage((v) => Math.max(0, v - 1))}>Previous</Button>
+          <Button size="sm" variant="secondary" disabled={safePage + 1 >= pageCount} onClick={() => setPage((v) => Math.min(pageCount - 1, v + 1))}>Next</Button>
         </div>
         </>
       }
