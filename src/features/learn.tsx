@@ -174,7 +174,7 @@ export function LessonPage() {
 }
 
 export function DailyChallengePage() {
-  const t = useT(); const tr_ = useTr(); const lang = useLang(); const { me } = useAuth();
+  const t = useT(); const tr_ = useTr(); const lang = useLang(); const { me, isPremium } = useAuth();
   // Daily challenges use the same fixed Asia/Dushanbe calendar as app.app_day().
   // Tajikistan is UTC+05:00 year-round; do not depend on the learner's device timezone.
   const dayParts = new Intl.DateTimeFormat('en-US', { timeZone: 'Asia/Dushanbe', year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(new Date());
@@ -188,9 +188,9 @@ export function DailyChallengePage() {
     ru: { title: 'Ежедневное задание', subtitle: 'Одно короткое упражнение для вашего текущего уровня HSK', placement: 'Сначала пройдите тест на определение уровня, чтобы установить ваш учебный уровень.', empty: 'Для вашего уровня HSK пока не опубликовано ежедневное задание. Администратор должен добавить и опубликовать упражнение.', completed: 'Выполнено сегодня', today: 'Задание на сегодня', reward: 'Выполните упражнение, чтобы получить обычную награду XP. За одно упражнение XP начисляется только один раз в день.', review: 'Посмотреть ещё раз' },
     zh: { title: '每日挑战', subtitle: '根据您当前 HSK 等级安排的一项简短练习', placement: '请先完成水平测试，以确定您的学习等级。', empty: '目前还没有为您的 HSK 等级发布每日挑战。管理员需要添加并发布练习。', completed: '今日已完成', today: '今日挑战', reward: '完成练习即可获得常规练习 XP 奖励。每项练习每天只奖励一次 XP。', review: '再次查看' }
   }[lang];
-  const q = useQuery([me?.profile.id, day, me?.level?.id], async () => {
+  const q = useQuery([me?.profile.id, day, me?.level?.id, isPremium], async () => {
     if (!me?.level?.id) return { exercises: [], completed: [] as string[] };
-    const exercises = await unwrap(sb.from<Exercise[]>('exercises').select('*').eq('level_id', me.level.id).eq('status', 'published').eq('access_level', 'free').eq('pro_only', false).eq('activity_type', 'practice').order('id'));
+    const exercises = await unwrap(sb.from<Exercise[]>('exercises').select('*').eq('level_id', me.level.id).eq('status', 'published').in('access_level', isPremium ? ['free', 'premium'] : ['free']).eq('pro_only', false).eq('activity_type', 'practice').order('id'));
     const start = dayStart.toISOString(); const end = nextDayStart.toISOString();
     const completed = exercises.length ? await unwrap(sb.from<{ exercise_id: string }[]>('exercise_results').select('exercise_id').eq('user_id', me!.profile.id).gte('created_at', start).lt('created_at', end).in('exercise_id', exercises.map((x) => x.id))) : [];
     return { exercises, completed: completed.map((x) => x.exercise_id) };
