@@ -105,7 +105,7 @@ export function PronounceButton({ text }: { text: string }) {
 }
 
 export function ExercisePage() {
-  const t = useT(); const tr_ = useTr(); const { id = '' } = useParams(); const { me, isPremium } = useAuth();
+  const t = useT(); const tr_ = useTr(); const lang = useLang(); const { id = '' } = useParams(); const { me, isPremium } = useAuth();
   const [answers, setAnswers] = useState<Record<string, unknown>>({}); const [pinyin, setPinyin] = useState(me?.settings.show_pinyin ?? true);
   const [res, setRes] = useState<{ score_percent: number; results: { question_id: string; correct?: boolean; manual?: boolean }[] } | null>(null); const [busy, setBusy] = useState(false);
   const q = useQuery([id], async () => ({
@@ -141,6 +141,17 @@ export function ExercisePage() {
   return <div className="mx-auto max-w-3xl"><PageHeader title={tr_(ex.title_i18n)} sub={tr_(ex.instructions_i18n)} actions={<label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={pinyin} onChange={(e) => setPinyin(e.target.checked)} /> Pinyin</label>} />
     {!qs.length ? <Empty>This exercise has no questions yet.</Empty> : <div className="space-y-3">{qs.map((x, i) => <div key={x.id}><div className="mb-1 flex items-center justify-between text-xs text-slate-500"><span>#{i + 1}</span>{x.type === 'audio_response' && x.prompt.hanzi && <PronounceButton text={x.prompt.hanzi} />}</div>
       <QuestionView q={x} value={answers[x.id]} onChange={(v) => setAnswers((a) => ({ ...a, [x.id]: v }))} pinyin={pinyin} result={resMap.get(x.id) as never} />
+      {x.type === 'free_writing' && res && (() => {
+        const sample = (x.prompt as typeof x.prompt & { sample_answer?: { hanzi?: string; pinyin?: string } }).sample_answer;
+        if (!sample?.hanzi) return null;
+        const sampleTitle = lang === 'ru' ? 'Пример ответа' : lang === 'zh' ? '参考答案' : 'Ҷавоби намунавӣ';
+        const sampleNote = lang === 'ru' ? 'Это образец для сравнения, а не единственный правильный ответ.' : lang === 'zh' ? '这是参考范例，并非唯一正确答案。' : 'Ин намуна барои муқоиса аст, на ҷавоби ягонаи дуруст.';
+        return <Card className="mt-3 space-y-2 border border-royal/15 bg-mist/50">
+          <div><h4 className="font-semibold text-royal">{sampleTitle}</h4><p className="text-xs text-slate-500">{sampleNote}</p></div>
+          <p className="hanzi whitespace-pre-wrap text-lg leading-8 text-royal">{sample.hanzi}</p>
+          {pinyin && sample.pinyin && <p className="whitespace-pre-wrap text-sm leading-6 text-slate-600">{sample.pinyin}</p>}
+        </Card>;
+      })()}
       {['free_writing', 'audio_response'].includes(x.type) && <p className="mt-2 text-xs text-slate-500">Your response is saved for review; no automated evaluation is used.</p>}</div>)}</div>}
     {res ? <Card className="mt-4 text-center"><div className="text-3xl font-semibold text-royal">{res.score_percent}%</div><p className="text-sm text-slate-600">on auto-graded questions</p><LinkButton className="mt-3" to="/app/courses" variant="secondary">{t('common.back')}</LinkButton></Card>
       : !!qs.length && <div className="mt-4 flex justify-end"><Button size="lg" onClick={submit} disabled={busy}>{t('common.submit')}</Button></div>}</div>;
