@@ -139,11 +139,11 @@ await test('Get Premium opens WhatsApp with a request code and records a pending
   assert.match(u, /^https:\/\/wa\.me\/992757543300\?text=/); assert.match(decodeURIComponent(u), /HY-[A-Z0-9]{6}/);
   await page.getByText(/HY-[A-Z0-9]{6}/).first().waitFor(); assert.ok(mock.db.payments.some((p) => p.status === 'pending'));
 });
-await test('final exam stays locked until all level videos are completed', async (page) => {
+await test('final exam stays unavailable until an administrator publishes its blueprint', async (page) => {
   await login(page, 'premium@test.dev', 'PremiumPass-12345'); await page.goto(BASE + '/app/exams');
   const start = page.getByRole('button', { name: 'Start' }).nth(1); await start.waitFor();
-  assert.equal(await start.isDisabled(), true, 'final exam remains locked while plan videos are incomplete');
-  await page.getByText(/Супоридани имтиҳони ниҳоӣ баъди анҷоми ҳамаи видеоҳои сатҳи шумо дастрас мешавад/).waitFor();
+  assert.equal(await start.isDisabled(), true, 'final exam is unavailable when no published blueprint exists');
+  await page.getByText('Имтиҳон ҳанӯз аз тарафи администратор нашр нашудааст.').waitFor();
 });
 await test('student cannot open the admin panel', async (page) => {
   await login(page, 'newstudent@test.dev', 'LongEnough-123'); await page.goto(BASE + '/admin'); await page.getByText('Page not found').waitFor();
