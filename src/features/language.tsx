@@ -79,7 +79,7 @@ function Browse() {
     const vocab: Vocab[] = [];
     for (let offset = 0; ; offset += 1000) {
       let request = sb.from<Vocab[]>('vocabulary_items').select('*').eq('status', 'published').order('hanzi').order('pinyin').range(offset, offset + 999);
-      if (level) request = request.eq('level_id', level);
+      if (level) { const selected = levels.data?.find((item) => item.id === level); if (selected) { const cumulativeIds = (levels.data ?? []).filter((item) => item.level <= selected.level).map((item) => item.id); request = request.in('level_id', cumulativeIds); } }
       const batch = await unwrap(request);
       vocab.push(...batch);
       if (batch.length < 1000) break;
@@ -98,8 +98,7 @@ function Browse() {
   ])).values());
   const filtered = uniqueVocab.filter((v) => !text || v.hanzi.includes(text) || plainPinyin(v.pinyin).includes(plainPinyin(text)) || meaning(v.translations, lang).toLowerCase().includes(text.toLowerCase()));
   const selectedLevel = levels.data?.find((l) => l.id === level);
-  const previousTarget = selectedLevel ? Math.max(0, ...(levels.data ?? []).filter((l) => l.level < selectedLevel.level).map((l) => Number(l.cumulative_word_count ?? 0))) : 0;
-  const expectedNew = selectedLevel ? Math.max(0, Number(selectedLevel.cumulative_word_count ?? 0) - previousTarget) : 0;
+  const cumulativeTarget = selectedLevel ? Number(selectedLevel.cumulative_word_count ?? 0) : 0;
   const duplicateCount = (q.data?.vocab.length ?? 0) - uniqueVocab.length;
   async function fav(v: Vocab) {
     const on = q.data?.favs.has(v.id);
@@ -111,7 +110,7 @@ function Browse() {
   return <div><div className="mb-4 flex flex-wrap gap-2"><Select aria-label="Level" value={level} onChange={(e) => { setLvl(e.target.value); setPage(0); }} className="!w-auto"><option value="">{lang === 'ru' ? 'Все уровни' : lang === 'zh' ? '全部级别' : 'Ҳамаи сатҳҳо'}</option>{levels.data?.map((l) => <option key={l.id} value={l.id}>{tr_(l.name_i18n)}</option>)}</Select>
     <Input placeholder={t('vocab.filter')} value={text} onChange={(e) => { setText(e.target.value); setPage(0); }} className="!w-56" /></div>
     {!q.loading && q.data && selectedLevel && <div className="mb-4 rounded-xl border border-[#dce7f5] bg-[#f5f8fd] px-4 py-3 text-sm text-slate-600">
-      <p className="font-semibold text-royal">{lang === 'ru' ? `HSK ${selectedLevel.level}: ${uniqueVocab.length} уникальных слов из ${expectedNew} новых; накопительно ${selectedLevel.cumulative_word_count} слов.` : lang === 'zh' ? `HSK ${selectedLevel.level}：本级 ${uniqueVocab.length}/${expectedNew} 个新词；累计目标 ${selectedLevel.cumulative_word_count} 个。` : `HSK ${selectedLevel.level}: ${uniqueVocab.length} калимаи нодир аз ${expectedNew} калимаи нави ин сатҳ; ҷамъбастӣ ${selectedLevel.cumulative_word_count} калима.`}</p>
+      <p className="font-semibold text-royal">{lang === 'ru' ? `HSK ${selectedLevel.level}: ${uniqueVocab.length} уникальных слов накопительно из ${cumulativeTarget}.` : lang === 'zh' ? `HSK ${selectedLevel.level}：累计 ${uniqueVocab.length}/${cumulativeTarget} 个不同词汇。` : `HSK ${selectedLevel.level}: ${uniqueVocab.length} калимаи нодир ҷамъшуда аз ${cumulativeTarget} калима.`}</p>
       {duplicateCount > 0 && <p className="mt-1 text-xs text-amber-700">{lang === 'ru' ? `Скрыто повторяющихся записей: ${duplicateCount}.` : lang === 'zh' ? `已隐藏重复条目：${duplicateCount}。` : `Сабтҳои такрории пинҳоншуда: ${duplicateCount}.`}</p>}
       {text.trim() && <p className="mt-1 text-xs">{lang === 'ru' ? `Найдено: ${filtered.length}.` : lang === 'zh' ? `找到：${filtered.length}。` : `Ёфт шуд: ${filtered.length}.`}</p>}
     </div>}
