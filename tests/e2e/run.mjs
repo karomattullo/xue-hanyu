@@ -142,6 +142,31 @@ await test('daily challenge uses the Dushanbe day boundary on devices in other t
   await page.getByText('Выполнено сегодня').waitFor();
   assert.equal(await page.getByText('Задание на сегодня').count(), 0, 'completion at Dushanbe midnight must count for the new day');
 }, undefined, undefined, 'Pacific/Honolulu');
+await test('daily challenge pool is scoped by HSK level and Free/Premium access', async (page) => {
+  const free = mock.db.profiles.find((x) => x.display_name === 'Free Student');
+  const premium = mock.db.profiles.find((x) => x.display_name === 'Premium Student');
+  await login(page, 'free@test.dev', 'FreePass-123456');
+  for (let level = 1; level <= 6; level++) {
+    mock.db.student_level_state.find((x) => x.user_id === free.id).current_level_id = 'lv' + level;
+    await page.goto(BASE + '/app/daily-challenge');
+    await page.getByText(new RegExp('HSK ' + level + ' free daily challenge')).waitFor();
+    assert.equal(await page.getByText(new RegExp('HSK ' + level + ' premium daily challenge')).count(), 0, 'Free must not see Premium HSK ' + level);
+    assert.equal(await page.getByText(new RegExp('HSK ' + (level === 6 ? 1 : level + 1) + ' free daily challenge')).count(), 0, 'challenge must stay within current HSK level');
+  }
+  await page.context().clearCookies();
+  await login(page, 'premium@test.dev', 'PremiumPass-12345');
+  for (let level = 1; level <= 6; level++) {
+    mock.db.student_level_state.find((x) => x.user_id === premium.id).current_level_id = 'lv' + level;
+    await page.goto(BASE + '/app/daily-challenge');
+    await page.getByText(new RegExp('HSK ' + level + ' free daily challenge|HSK ' + level + ' premium daily challenge')).waitFor();
+    const freeId = 'ex-daily-h' + level + '-free';
+    const premiumId = 'ex-daily-h' + level + '-premium';
+    const expected = [freeId, premiumId].sort();
+    const selected = expected[Array.from(new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Dushanbe', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date())).reduce((n, c) => n + c.charCodeAt(0), 0) % expected.length];
+    await page.getByText(selected === freeId ? 'HSK ' + level + ' free daily challenge' : 'HSK ' + level + ' premium daily challenge').waitFor();
+    assert.equal(await page.getByText(new RegExp('HSK ' + (level === 6 ? 1 : level + 1) + ' (free|premium) daily challenge')).count(), 0, 'Premium challenge must stay within current HSK level');
+  }
+}, undefined, undefined, 'Pacific/Honolulu');
 await test('wrong password displays an authentication error', async (page) => {
   await page.goto(BASE + '/auth/login');
   await page.locator('input[type=email]').fill('admin@test.dev');
