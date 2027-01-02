@@ -18,13 +18,13 @@ export async function createMock(port = 54399) {
   const pdf = await makePdf(5);
   const db = {};
   const T = (n) => (db[n] ??= []);
-  const levels = [1, 2, 3, 4, 5, 6].map((n) => ({ id: `lv${n}`, level: n, name_i18n: I('HSK ' + n), pass_percent: 70, stage_id: null, final_exam_enabled: true }));
+  const levels = [1, 2, 3, 4, 5, 6].map((n) => ({ id: `lv${n}`, level: n, name_i18n: I('HSK ' + n), cumulative_word_count: [0,300,500,1000,2000,3599,5399][n], pass_percent: 70, stage_id: null, final_exam_enabled: true }));
   db.hsk_levels = levels;
   const users = []; const sessions = new Map();
   function addUser(email, password, name, role = 'student') {
     const id = uid(); users.push({ id, email, password });
     T('profiles').push({ id, display_name: name, avatar_path: null, bio: null, country: null, created_at: now() });
-    T('user_settings').push({ user_id: id, ui_language: 'en', show_pinyin: true, daily_goal_minutes: null, notify_study: true, notify_goals: true, notify_vocab: true, notify_unfinished: true, preferred_study_time: null, privacy_leaderboard: false, privacy_profile_visible: false, privacy_show_badges: true, privacy_find_me: false });
+    T('user_settings').push({ user_id: id, ui_language: 'ru', show_pinyin: true, daily_goal_minutes: null, notify_study: true, notify_goals: true, notify_vocab: true, notify_unfinished: true, preferred_study_time: null, privacy_leaderboard: false, privacy_profile_visible: false, privacy_show_badges: true, privacy_find_me: false });
     T('user_stats').push({ user_id: id, xp_total: 0, student_level: 1, streak_current: 0, streak_longest: 0, last_study_day: null });
     T('user_roles').push({ user_id: id, role });
     T('student_level_state').push({ user_id: id, current_level_id: 'lv1' });
