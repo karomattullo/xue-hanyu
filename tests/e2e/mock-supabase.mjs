@@ -57,13 +57,17 @@ export async function createMock(port = 54399) {
   db.video_assets = [{ video_id: 'vd1', storage_path: 'files/free.mp4', external_url: null }, { video_id: 'vd2', storage_path: 'files/premium.mp4', external_url: null }];
   db.exercises = [
     { id: 'ex-w', lesson_id: 'l1', skill: 'writing', level_id: 'lv1', title_i18n: I('Writing practice'), status: 'published', access_level: 'free', is_demo: true },
-    { id: 'ex-l', lesson_id: 'l1', skill: 'listening', level_id: 'lv1', title_i18n: I('Listening practice'), status: 'published', access_level: 'free', is_demo: true }];
+    { id: 'ex-l', lesson_id: 'l1', skill: 'listening', level_id: 'lv1', title_i18n: I('Listening practice'), status: 'published', access_level: 'free', is_demo: true },
+    { id: 'ex-s', lesson_id: 'l1', skill: 'speaking', level_id: 'lv1', title_i18n: I('Speaking practice'), status: 'published', access_level: 'premium', is_demo: true }];
   db.exam_answers = [{ attempt_id: 'att-g', question_id: 'q-w', answer: '我喜欢学习中文。', needs_review: true, score: null, max_score: 4, ai_rubric: { grammar: 4, vocabulary: 3, structure: 4, relevance: 5 }, ai_feedback: 'Good sentence.' }];
-  db.questions = [{ id: 'q-w', skill: 'writing', type: 'free_writing', prompt: { hanzi: '请写一句话。' }, status: 'published' }];
+  db.questions = [
+    { id: 'q-w', skill: 'writing', type: 'free_writing', prompt: { hanzi: '请写一句话。' }, status: 'published' },
+    { id: 'q-s', skill: 'speaking', type: 'audio_response', prompt: { hanzi: '请介绍一下自己。', pinyin: 'Qǐng jièshào yíxià zìjǐ.' }, status: 'published' },
+  ];
   db.community_groups = [{ id: 'g0', name_i18n: I('General'), hsk_level: null, sort_order: 0 }];
   const files = new Map([['presentations/p1/a.pdf', pdf], ['presentations/p2/b.pdf', pdf], ['videos/files/free.mp4', Buffer.from('free')], ['videos/files/premium.mp4', Buffer.from('premium')]]);
 
-  const OWN = ['user_settings', 'favorites', 'search_history', 'vocab_lists', 'goals', 'calendar_events', 'video_progress', 'presentation_views', 'writing_submissions', 'user_stats', 'student_level_state', 'student_progress', 'review_schedule', 'payments', 'subscriptions', 'xp_transactions', 'notifications', 'exam_attempts', 'learning_paths', 'user_roles', 'exercise_results', 'mistake_history', 'user_badges', 'certificates', 'learning_profiles'];
+  const OWN = ['user_settings', 'favorites', 'search_history', 'vocab_lists', 'goals', 'calendar_events', 'video_progress', 'presentation_views', 'writing_submissions', 'speaking_submissions', 'user_stats', 'student_level_state', 'student_progress', 'review_schedule', 'payments', 'subscriptions', 'xp_transactions', 'notifications', 'exam_attempts', 'learning_paths', 'user_roles', 'exercise_results', 'mistake_history', 'user_badges', 'certificates', 'learning_profiles'];
   const CATALOG = ['courses', 'units', 'lessons', 'video_lessons', 'culture_articles', 'presentations', 'exam_blueprints', 'vocabulary_items', 'grammar_points', 'exercises'];
   const ADMIN_WRITE = [...CATALOG, 'presentation_files', 'plans', 'app_settings', 'hsk_levels'];
   const premium = (u) => u && (T('user_roles').find((r) => r.user_id === u.id)?.role === 'super_admin' || T('subscriptions').some((s) => s.user_id === u.id && s.status === 'active' && new Date(s.ends_at) > new Date()));
@@ -114,7 +118,7 @@ export async function createMock(port = 54399) {
     my_entitlements: (u) => ({ premium: !!premium(u), is_admin: !!isAdmin(u), premium_until: null }),
     get_attempt_review: (u, a) => { if (a.p_attempt !== 'att-prov') throw new Error('ATTEMPT_NOT_FOUND'); return { attempt: { id: 'att-prov', exam_type: 'placement', status: 'graded', provisional: false, pending_manual: 0, score_percent: 78, passed: null, estimated_level: 3, score_by_skill: { listening: 80, reading: 75, vocab_grammar: 79 }, weak_topics: [{ lesson_id: 'l1', topic: 'Greetings', section: 'reading', wrong: 3 }] }, items: [{ question: { id: 'q1', prompt: { hanzi: '你好' } }, section: 'reading', answer: 'a', is_correct: false, score: 0, max_score: 1, correct: { answer: 'b' } }] }; },
     admin_grade_answer: (u, a) => { if (!isAdmin(u)) throw new Error('FORBIDDEN'); state.adminCalls.push(a); const r = db.exam_answers.find((x) => x.question_id === a.p_question); if (r) { r.score = 3; r.needs_review = false; } return null; },
-    get_leaderboard: () => [], generate_learning_path: () => null, get_public_learners: () => [], verify_certificate: (u, a) => (a.p_code === 'HYA-TEST12345678' ? [{ valid: true, level: 1, issued_at: now(), student_name: null, revoked: false }] : []),
+    submit_exercise: () => ({ score_percent: 100, results: [] }), get_leaderboard: () => [], generate_learning_path: () => null, get_public_learners: () => [], verify_certificate: (u, a) => (a.p_code === 'HYA-TEST12345678' ? [{ valid: true, level: 1, issued_at: now(), student_name: null, revoked: false }] : []),
   };
 
   const send = (res, status, body, extra = {}) => { res.writeHead(status, { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*', 'access-control-expose-headers': 'content-range', 'content-type': 'application/json', ...extra }); res.end(body === undefined ? '' : typeof body === 'string' || Buffer.isBuffer(body) ? body : JSON.stringify(body)); };
