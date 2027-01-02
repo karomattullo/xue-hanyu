@@ -38,7 +38,7 @@ async function loadMe(uid: string): Promise<Me | null> {
   const [role, state, subs] = await Promise.all([
     optional('role', sb.from<{ role: 'student' | 'super_admin' }>('user_roles').select('role').eq('user_id', uid).maybeSingle()),
     optional('level state', sb.from<{ current_level_id: string }>('student_level_state').select('current_level_id').eq('user_id', uid).maybeSingle()),
-    optional('subscription', sb.from<{ ends_at: string }[]>('subscriptions').select('ends_at').eq('user_id', uid).eq('status', 'active').gt('ends_at', new Date().toISOString()).order('ends_at', { ascending: false }).limit(1)),
+    optional('subscription', sb.from<{ starts_at: string; ends_at: string }[]>('subscriptions').select('starts_at,ends_at').eq('user_id', uid).eq('status', 'active').lte('starts_at', new Date().toISOString()).gt('ends_at', new Date().toISOString()).order('ends_at', { ascending: false }).limit(1)),
   ]);
   const level = state ? await optional('level', sb.from<Level>('hsk_levels').select('*').eq('id', state.current_level_id).maybeSingle()) : null;
   return { profile, settings, stats, role: role?.role ?? 'student', level, premiumUntil: subs?.[0]?.ends_at ?? null };
