@@ -18,7 +18,7 @@ const app = http.createServer((req, res) => {
 await new Promise((r) => app.listen(4173, r));
 const mock = await createMock(54399);
 const BASE = 'http://localhost:4173';
-const browser = await chromium.launch({ headless: true });
+const browser = await chromium.launch({ headless: true, args: ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'] });
 const results = [];
 
 async function newPage(viewport = { width: 1280, height: 800 }, extra = {}) {
@@ -74,6 +74,24 @@ await test('student can register, reach dashboard, log out and log back in', asy
   await login(page, 'newstudent@test.dev', 'LongEnough-123');
   await page.getByText('Test Student').first().waitFor();
 });
+await test('Premium student records and submits a speaking response', async (page, ctx) => {
+  await ctx.grantPermissions(['microphone']);
+  await login(page, 'premium@test.dev', 'PremiumPass-12345');
+  await page.goto(BASE + '/app/practice/ex-s');
+  await page.getByText('请介绍一下自己。').waitFor();
+  const record = page.getByRole('button', { name: /Record/ });
+  await record.click();
+  await page.getByRole('button', { name: /Stop/ }).waitFor();
+  await page.waitForTimeout(700);
+  await page.getByRole('button', { name: /Stop/ }).click();
+  await page.locator('audio').waitFor();
+  await page.getByRole('button', { name: /Submit|Ирсол|提交|Отправить/ }).click();
+  await page.getByText(/100%/).waitFor();
+  assert.equal(mock.db.speaking_submissions.length, 1, 'speaking submission row should be saved');
+  assert.ok(mock.db.speaking_submissions[0].audio_path, 'audio storage path should be saved');
+  assert.ok(mock.calls.requests.some((x) => x.includes('/storage/v1/object/speaking/')), 'audio file should be uploaded to speaking storage');
+});
+
 await test('wrong password displays an authentication error', async (page) => {
   await page.goto(BASE + '/auth/login');
   await page.locator('input[type=email]').fill('admin@test.dev');
