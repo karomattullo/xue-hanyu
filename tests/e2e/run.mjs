@@ -141,6 +141,12 @@ await test('daily challenge uses the Dushanbe day boundary on devices in other t
   await page.reload();
   await page.getByText('Выполнено сегодня').waitFor();
   assert.equal(await page.getByText('Задание на сегодня').count(), 0, 'completion at Dushanbe midnight must count for the new day');
+  assert.equal(mock.db.exercise_results.filter((x) => x.user_id === student.id && x.exercise_id === selectedDailyId).length, 1, 'one completed daily challenge should remain one result row');
+  await page.goto(BASE + '/app');
+  await page.goto(BASE + '/app/daily-challenge');
+  await page.getByText('Выполнено сегодня').waitFor();
+  await page.getByRole('link', { name: 'Посмотреть ещё раз' }).waitFor();
+  assert.equal(await page.getByRole('link', { name: 'Начать' }).count(), 0, 'a completed challenge must not be presented as a new start on the same Dushanbe day');
 }, undefined, undefined, 'Pacific/Honolulu');
 await test('daily challenge pool is scoped by HSK level and Free/Premium access', async (page) => {
   const free = mock.db.profiles.find((x) => x.display_name === 'Free Student');
