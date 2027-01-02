@@ -47,6 +47,7 @@ const NAV_GROUPS: { title: string; items: NavItem[] }[] = [
  ]},
  {title:'nav.group.practice',items:[
   {to:'/app/listening',key:'nav.listening',icon:'headphones'},
+  {to:'/app/speaking',key:'nav.speaking',icon:'mic'},
   {to:'/app/mistakes',key:'nav.mistakes',icon:'check'},
   {to:'/app/daily-challenge',key:'nav.dailyChallenge',icon:'sparkles'},
   {to:'/app/culture',key:'nav.culture',icon:'landmark'}
