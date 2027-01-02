@@ -175,8 +175,14 @@ export function LessonPage() {
 
 export function DailyChallengePage() {
   const t = useT(); const tr_ = useTr(); const lang = useLang(); const { me } = useAuth();
-  const today = new Date(); const startDate = new Date(today.getFullYear(), today.getMonth(), today.getDate());
-  const day = [startDate.getFullYear(), String(startDate.getMonth() + 1).padStart(2, '0'), String(startDate.getDate()).padStart(2, '0')].join('-');
+  // Daily challenges use the same fixed Asia/Dushanbe calendar as app.app_day().
+  // Tajikistan is UTC+05:00 year-round; do not depend on the learner's device timezone.
+  const dayParts = new Intl.DateTimeFormat('en-US', { timeZone: 'Asia/Dushanbe', year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(new Date());
+  const part = (type: string) => dayParts.find((x) => x.type === type)?.value ?? '';
+  const year = Number(part('year')); const month = Number(part('month')); const date = Number(part('day'));
+  const day = [year, String(month).padStart(2, '0'), String(date).padStart(2, '0')].join('-');
+  const dayStart = new Date(Date.UTC(year, month - 1, date) - 5 * 60 * 60 * 1000);
+  const nextDayStart = new Date(dayStart.getTime() + 24 * 60 * 60 * 1000);
   const copy = {
     tg: { title: 'Вазифаи ҳаррӯза', subtitle: 'Як машқи кӯтоҳ мувофиқи сатҳи кунунии HSK', placement: 'Аввал санҷиши муайян кардани сатҳро гузаред, то сатҳи омӯзишии шумо муайян шавад.', empty: 'Ҳоло барои сатҳи HSK-и шумо вазифаи ҳаррӯза нашр нашудааст. Администратор бояд машқро илова ва нашр кунад.', completed: 'Имрӯз анҷом ёфт', today: 'Вазифаи имрӯз', reward: 'Барои гирифтани XP-и муқаррарии машқ супоришро иҷро кунед. Барои ҳар машқ дар як рӯз танҳо як бор XP дода мешавад.', review: 'Такроран дидан' },
     ru: { title: 'Ежедневное задание', subtitle: 'Одно короткое упражнение для вашего текущего уровня HSK', placement: 'Сначала пройдите тест на определение уровня, чтобы установить ваш учебный уровень.', empty: 'Для вашего уровня HSK пока не опубликовано ежедневное задание. Администратор должен добавить и опубликовать упражнение.', completed: 'Выполнено сегодня', today: 'Задание на сегодня', reward: 'Выполните упражнение, чтобы получить обычную награду XP. За одно упражнение XP начисляется только один раз в день.', review: 'Посмотреть ещё раз' },
@@ -185,13 +191,13 @@ export function DailyChallengePage() {
   const q = useQuery([me?.profile.id, day, me?.level?.id], async () => {
     if (!me?.level?.id) return { exercises: [], completed: [] as string[] };
     const exercises = await unwrap(sb.from<Exercise[]>('exercises').select('*').eq('level_id', me.level.id).eq('status', 'published').eq('access_level', 'free').eq('pro_only', false).eq('activity_type', 'practice').order('id'));
-    const start = startDate.toISOString(); const endDate = new Date(startDate); endDate.setDate(endDate.getDate() + 1); const end = endDate.toISOString();
+    const start = dayStart.toISOString(); const end = nextDayStart.toISOString();
     const completed = exercises.length ? await unwrap(sb.from<{ exercise_id: string }[]>('exercise_results').select('exercise_id').gte('created_at', start).lt('created_at', end).in('exercise_id', exercises.map((x) => x.id))) : [];
     return { exercises, completed: completed.map((x) => x.exercise_id) };
   });
   const challenge = q.data?.exercises.length ? q.data.exercises[Array.from(day).reduce((n, c) => n + c.charCodeAt(0), 0) % q.data.exercises.length] : null;
   const done = !!challenge && q.data?.completed.includes(challenge.id);
-  const dateLabel = new Intl.DateTimeFormat(lang === 'tg' ? 'tg-TJ' : lang === 'ru' ? 'ru-RU' : 'zh-CN', { year: 'numeric', month: 'long', day: 'numeric' }).format(startDate);
+  const dateLabel = new Intl.DateTimeFormat(lang === 'tg' ? 'tg-TJ' : lang === 'ru' ? 'ru-RU' : 'zh-CN', { timeZone: 'Asia/Dushanbe', year: 'numeric', month: 'long', day: 'numeric' }).format(new Date(Date.UTC(year, month - 1, date, 12)));
   return <div className="mx-auto max-w-2xl"><PageHeader title={copy.title} sub={dateLabel + ' · ' + copy.subtitle} />
     {q.loading ? <Loading /> : q.error ? <ErrorBox message={q.error} /> : !me?.level ? <Empty>{copy.placement}</Empty> : !challenge ? <Empty>{copy.empty}</Empty> :
       <Card className="space-y-3"><div className="flex items-center justify-between"><Badge tone="gray">{tr_(me.level.name_i18n)}</Badge>{done ? <Badge tone="green">{copy.completed}</Badge> : <Badge tone="blue">{copy.today}</Badge>}</div>
