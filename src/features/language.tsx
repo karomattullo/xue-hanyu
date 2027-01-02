@@ -156,7 +156,7 @@ function Favorites() {
 }
 
 export function VocabularyPage() {
-  const t = useT(); const [tab, setTab] = useState<'review' | 'browse' | 'lists' | 'favs'>('review');
+  const t = useT(); const [tab, setTab] = useState<'review' | 'browse' | 'lists' | 'favs'>('browse');
   return <div><PageHeader title={t('nav.vocabulary')} sub={t('vocab.spaced')} />
     <Tabs value={tab} onChange={setTab} tabs={[{ id: 'review', label: t('vocab.review') }, { id: 'browse', label: t('vocab.browse') }, { id: 'lists', label: t('vocab.lists') }, { id: 'favs', label: t('vocab.favorites') }]} />
     {tab === 'review' && <ReviewSession />}{tab === 'browse' && <Browse />}{tab === 'lists' && <Lists />}{tab === 'favs' && <Favorites />}</div>;
