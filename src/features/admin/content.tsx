@@ -222,6 +222,8 @@ export function SentencePinyinReview() {
   });
   const [busy, setBusy] = useState('');
   const [edits, setEdits] = useState<Record<string, string>>({});
+  const [priorityOnly, setPriorityOnly] = useState(true);
+  const [page, setPage] = useState(0);
   async function save(item: { entry: Row; example: DictionaryExample; index: number; generated: string }) {
     const key = String(item.entry.id) + ':' + item.index;
     setBusy(key);
@@ -242,6 +244,10 @@ export function SentencePinyinReview() {
       setBusy('');
     }
   }
+  const visibleItems = (q.data ?? []).filter((item) => !priorityOnly || item.possiblePolyphone);
+  const pageSize = 25;
+  const pageCount = Math.ceil(visibleItems.length / pageSize);
+  const pageItems = visibleItems.slice(page * pageSize, (page + 1) * pageSize);
   return <div>
     <PageHeader title="HSK5 sentence pinyin review" sub="Review automatically generated sentence readings. Save each one only after checking it; unreviewed readings are not written to the dictionary." />
     {q.loading ? <Loading /> : q.error ? <ErrorBox message={q.error} /> : <>
@@ -252,7 +258,12 @@ export function SentencePinyinReview() {
         </div>
       </Card>
       {!q.data?.length ? <Empty>All HSK5 example sentences have saved pinyin.</Empty> :
-        <div className="space-y-3">{q.data.map((item) => {
+        <>
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+          <Button size="sm" variant={priorityOnly ? 'primary' : 'secondary'} onClick={() => { setPriorityOnly((v) => !v); setPage(0); }}>{priorityOnly ? 'Showing priority candidates' : 'Showing all missing pinyin'}</Button>
+          <span className="text-xs text-slate-500">Page {page + 1} of {Math.max(pageCount, 1)} · {visibleItems.length} shown</span>
+        </div>
+        <div className="space-y-3">{pageItems.map((item) => {
           const key = String(item.entry.id) + ':' + item.index;
           return <Card key={key}>
             <div className="flex flex-wrap items-center justify-between gap-2">
@@ -265,7 +276,13 @@ export function SentencePinyinReview() {
             {item.example.ru && <p className="mt-1 text-sm text-slate-500">{item.example.ru}</p>}
             <div className="mt-3 flex justify-end"><Button size="sm" disabled={!!busy} onClick={() => save(item)}>{busy === key ? 'Saving…' : 'Confirm &amp; save pinyin'}</Button></div>
           </Card>;
-        })}</div>}
+        })}</div>
+        <div className="mt-4 flex items-center justify-between gap-2">
+          <Button size="sm" variant="secondary" disabled={page === 0} onClick={() => setPage((v) => Math.max(0, v - 1))}>Previous</Button>
+          <Button size="sm" variant="secondary" disabled={page + 1 >= pageCount} onClick={() => setPage((v) => Math.min(pageCount - 1, v + 1))}>Next</Button>
+        </div>
+        </>
+      }
     </>}
   </div>;
 }
