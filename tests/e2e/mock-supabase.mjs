@@ -154,7 +154,8 @@ export async function createMock(port = 54399) {
   };
 
   const send = (res, status, body, extra = {}) => { res.writeHead(status, { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*', 'access-control-expose-headers': 'content-range', 'content-type': 'application/json', ...extra }); res.end(body === undefined ? '' : typeof body === 'string' || Buffer.isBuffer(body) ? body : JSON.stringify(body)); };
-  const session = (u) => { const t = 'tok-' + u.id; sessions.set(t, u); return { access_token: t, refresh_token: 'ref-' + u.id, expires_in: 3600, expires_at: Math.floor(Date.now() / 1000) + 3600, user: { id: u.id, email: u.email } }; };
+  // Keep mock sessions valid across browser-clock boundary tests; the mock server uses real time while Playwright may advance the browser clock.
+  const session = (u) => { const t = 'tok-' + u.id; sessions.set(t, u); const sessionLifetime = 7 * 24 * 60 * 60; return { access_token: t, refresh_token: 'ref-' + u.id, expires_in: sessionLifetime, expires_at: Math.floor(Date.now() / 1000) + sessionLifetime, user: { id: u.id, email: u.email } }; };
   const calls = { rpc: [], requests: [] };
 
   const server = http.createServer(async (req, res) => {
