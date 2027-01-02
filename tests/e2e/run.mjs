@@ -128,7 +128,8 @@ await test('daily challenge uses the Dushanbe day boundary on devices in other t
   const expectedDate = new Intl.DateTimeFormat('ru-RU', { timeZone: 'Asia/Dushanbe', year: 'numeric', month: 'long', day: 'numeric' }).format(new Date(Date.UTC(year, month - 1, day, 12)));
   await page.getByText(expectedDate, { exact: false }).waitFor();
   const student = mock.db.profiles.find((x) => x.display_name === 'Premium Student');
-  const yesterdayLastSecond = new Date(Date.UTC(year, month - 1, day) - 1000).toISOString();
+  const dushanbeMidnightUtc = Date.UTC(year, month - 1, day) - 5 * 60 * 60 * 1000;
+  const yesterdayLastSecond = new Date(dushanbeMidnightUtc - 1000).toISOString();
   mock.db.exercise_results = [{ id: 'daily-yesterday', user_id: student.id, exercise_id: 'ex-daily', score_percent: 100, created_at: yesterdayLastSecond }];
   await page.reload();
   await page.getByText('Задание на сегодня').waitFor();
