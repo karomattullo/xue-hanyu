@@ -116,7 +116,13 @@ await test('exam answer is saved and restored after reloading the attempt', asyn
   assert.ok(mock.calls.rpc.filter((x) => x === 'get_exam_questions').length >= 2, 'attempt should be fetched again after reconnecting');
 });
 await test('daily challenge uses the Dushanbe day boundary on devices in other timezones', async (page) => {
-  await page.clock.install({ time: new Date() });
+  // Begin at 23:00 Dushanbe so the next-day transition is only two hours away.
+  // A 25-hour jump would expire the mock auth session and redirect away from the page.
+  const actualParts = new Intl.DateTimeFormat('en-US', { timeZone: 'Asia/Dushanbe', year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(new Date());
+  const actualPart = (type) => actualParts.find((x) => x.type === type)?.value;
+  const startYear = Number(actualPart('year')); const startMonth = Number(actualPart('month')); const startDay = Number(actualPart('day'));
+  const startAtDushanbe2300 = Date.UTC(startYear, startMonth - 1, startDay) - 5 * 60 * 60 * 1000 + 23 * 60 * 60 * 1000;
+  await page.clock.install({ time: new Date(startAtDushanbe2300) });
   await login(page, 'premium@test.dev', 'PremiumPass-12345');
   assert.equal(await page.evaluate(() => Intl.DateTimeFormat().resolvedOptions().timeZone), 'Pacific/Honolulu');
   await page.goto(BASE + '/app/daily-challenge');
