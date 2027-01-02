@@ -57,13 +57,13 @@ export function ExamsPage() {
   }
   const active = q.data?.attempts.find((a) => a.status === 'in_progress');
   const hasBp = (type: string, lvl: string | null) => q.data?.bps.some((b) => b.exam_type === type && (b.level_id ?? null) === lvl);
-  const placementReady = (q.data?.placementLevels.length ?? 0) === 6 && (q.data?.placementLevels ?? []).every((level) => ['listening', 'reading', 'writing', 'vocab_grammar'].every((skill) => q.data!.placementQuestions.filter((x) => x.skill === skill && x.level_id === level.id).length >= 10));
+  const placementReady = (q.data?.placementLevels.length ?? 0) === 6 && (q.data?.placementLevels ?? []).every((level) => ['listening', 'reading', 'vocab_grammar'].every((skill) => q.data!.placementQuestions.filter((x) => x.skill === skill && x.level_id === level.id).length >= 3));
   return <div><PageHeader title={t('nav.exams')} sub={t('exam.internal')} />
     {active && <Card className="mb-4 flex items-center justify-between bg-mist"><span>Шумо имтиҳони нотамом доред ({active.exam_type}).</span><LinkButton to={`/app/exams/${active.id}`}>Идома додан</LinkButton></Card>}
     {q.loading ? <Loading /> : q.error ? <ErrorBox message={q.error} /> : <div className="grid gap-4 md:grid-cols-2">
-      <Card><h2 className="font-semibold text-royal">Санҷиши муайян кардани сатҳ</h2><p className="my-2 text-sm text-slate-600">Шаш марҳилаи пайдарпай аз HSK 1 то HSK 6. Дар ҳар марҳила 10 саволи шунидан, 10 саволи хондан, 10 саволи навиштан ва 10 саволи луғат ва грамматика мавҷуд аст. Ҳамагӣ 40 савол дар ҳар марҳила. Ҳадди гузаштан: 60%.</p>
+      <Card><h2 className="font-semibold text-royal">Санҷиши муайян кардани сатҳ</h2><p className="my-2 text-sm text-slate-600">Шаш марҳилаи пайдарпай аз HSK 1 то HSK 6. Дар ҳар марҳила 3 саволи шунидан, 3 саволи хондан ва 3 саволи луғат ва грамматика мавҷуд аст. Ҳамагӣ 9 савол дар ҳар марҳила; барои ҳар савол 30 сония вақт дода мешавад. Ҳадди гузаштан: 60%.</p>
         <Button disabled={!!busy || !!active || !placementReady} onClick={() => start('placement', null)}>{t('common.start')}</Button>
-        {!placementReady && <p className="mt-2 text-xs text-cred">Санҷиш ҳоло дастрас нест: барои ҳар сатҳи HSK аз 1 то 6 дар ҳамаи 4 бахш бояд на кам аз 10 саволи нашршуда бошад.</p>}</Card>
+        {!placementReady && <p className="mt-2 text-xs text-cred">Санҷиш ҳоло дастрас нест: барои ҳар сатҳи HSK аз 1 то 6 дар ҳар яке аз 3 бахш бояд на кам аз 3 саволи нашршуда бошад.</p>}</Card>
       <Card><h2 className="font-semibold text-royal">Имтиҳони ниҳоӣ — {me?.level ? tr_(me.level.name_i18n) : ''}</h2><p className="my-2 text-sm text-slate-600">Барои кушодани сатҳи навбатӣ. Имтиҳонро новобаста аз анҷоми дарсҳо ё видеоҳо супорида метавонед. Ҳадди гузаштан 70%; як кӯшиш дар як рӯз.</p>
         <Button disabled={!!busy || !!active || !me?.level || !hasBp('final', me.level.id)} onClick={() => start('final', me!.level!.id)}>{t('common.start')}</Button>
         {me?.level && !hasBp('final', me.level.id) && <p className="mt-2 text-xs text-cred">Имтиҳон ҳанӯз аз тарафи администратор нашр нашудааст.</p>}</Card>
@@ -86,7 +86,7 @@ interface Payload { attempt: { id: string; exam_type: string; status: string; ex
 export function ExamAttemptPage() {
   const t = useT(); const { id = '' } = useParams(); const { reload, me } = useAuth();
   const q = useQuery([id], () => unwrap(sb.rpc<Payload>('get_exam_questions', { p_attempt: id })));
-  const [answers, setAnswers] = useState<Record<string, unknown>>({}); const [pending, setPending] = useState<Question | null | undefined>(undefined); const [busy, setBusy] = useState(false);
+  const [answers, setAnswers] = useState<Record<string, unknown>>({}); const [pending, setPending] = useState<(Question & { question_started_at?: string }) | null | undefined>(undefined); const [busy, setBusy] = useState(false);
   const [remainingSeconds, setRemainingSeconds] = useState(30);
   const [done, setDone] = useState<string | null>(null); const [inactive, setInactive] = useState(false); const submitLock = useRef(false);
   const [stageResult, setStageResult] = useState<{ stage_complete: true; passed: boolean; stage: number; score: number; highest_passed: number; finished: boolean } | null>(null);
@@ -113,8 +113,9 @@ export function ExamAttemptPage() {
   useEffect(() => {
     if (!placement || !pending || done || inactive) return;
     advanceLock.current = false;
-    setRemainingSeconds(30);
-    const endsAt = Date.now() + 30000;
+    const startedAt = pending.question_started_at ? new Date(pending.question_started_at).getTime() : Date.now();
+    const endsAt = startedAt + 30000;
+    setRemainingSeconds(Math.max(0, Math.ceil((endsAt - Date.now()) / 1000)));
     const timer = window.setInterval(() => {
       const left = Math.max(0, Math.ceil((endsAt - Date.now()) / 1000));
       setRemainingSeconds(left);
@@ -158,7 +159,7 @@ export function ExamAttemptPage() {
   async function continuePlacementStage() {
     setBusy(true);
     try {
-      const next = await unwrap(sb.rpc<Question | { stage_complete: true; passed: boolean; stage: number; score: number; highest_passed: number; finished: boolean } | null>('next_placement_question', { p_attempt: id }));
+      const next = await unwrap(sb.rpc<(Question & { question_started_at?: string }) | { stage_complete: true; passed: boolean; stage: number; score: number; highest_passed: number; finished: boolean } | null>('next_placement_question', { p_attempt: id }));
       setStageResult(null);
       if (next && 'stage_complete' in next) { setStageResult(next); if (next.finished) { setDone('graded'); q.reload(); } }
       else { setPending(next as Question | null); if (next) q.reload(); }
