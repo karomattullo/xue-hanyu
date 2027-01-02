@@ -42,14 +42,15 @@ jobs:
           node-version: 22
           cache: npm
 
-      - name: Sync lockfile for newly added dependencies
+      - name: Sync and safely audit npm lockfile
         run: |
           npm install --package-lock-only --ignore-scripts --no-audit --no-fund
+          npm audit fix --package-lock-only --ignore-scripts --no-fund
           if ! git diff --quiet -- package-lock.json; then
             git config user.name 'github-actions[bot]'
-            git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+            git config user.email '41898282+users.noreply.github.com'
             git add package-lock.json
-            git commit -m 'Update npm lockfile for exam pinyin support'
+            git commit -m 'Fix vulnerable npm transitive dependencies'
             git push
           fi
 
