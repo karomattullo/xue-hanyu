@@ -192,7 +192,7 @@ export function DailyChallengePage() {
     if (!me?.level?.id) return { exercises: [], completed: [] as string[] };
     const exercises = await unwrap(sb.from<Exercise[]>('exercises').select('*').eq('level_id', me.level.id).eq('status', 'published').eq('access_level', 'free').eq('pro_only', false).eq('activity_type', 'practice').order('id'));
     const start = dayStart.toISOString(); const end = nextDayStart.toISOString();
-    const completed = exercises.length ? await unwrap(sb.from<{ exercise_id: string }[]>('exercise_results').select('exercise_id').gte('created_at', start).lt('created_at', end).in('exercise_id', exercises.map((x) => x.id))) : [];
+    const completed = exercises.length ? await unwrap(sb.from<{ exercise_id: string }[]>('exercise_results').select('exercise_id').eq('user_id', me!.profile.id).gte('created_at', start).lt('created_at', end).in('exercise_id', exercises.map((x) => x.id))) : [];
     return { exercises, completed: completed.map((x) => x.exercise_id) };
   });
   const challenge = q.data?.exercises.length ? q.data.exercises[Array.from(day).reduce((n, c) => n + c.charCodeAt(0), 0) % q.data.exercises.length] : null;
