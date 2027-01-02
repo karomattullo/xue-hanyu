@@ -210,7 +210,6 @@ export function SentencePinyinReview() {
     const entries = await unwrap(sb.from<Row[]>('dictionary_entries')
       .select('id,hanzi,pinyin,examples')
       .eq('hsk_level', 5)
-      .not('examples', 'is', null)
       .order('hanzi')
       .limit(2000));
     return entries.flatMap((entry) => {
@@ -259,7 +258,7 @@ export function SentencePinyinReview() {
             <p className="mt-1 rounded-lg bg-mist px-3 py-2 text-sm font-medium text-royal">{item.generated}</p>
             {item.example.tg && <p className="mt-2 text-sm text-slate-600">{item.example.tg}</p>}
             {item.example.ru && <p className="mt-1 text-sm text-slate-500">{item.example.ru}</p>}
-            <div className="mt-3 flex justify-end"><Button size="sm" disabled={!!busy} loading={busy === key} onClick={() => save(item)}>Confirm &amp; save pinyin</Button></div>
+            <div className="mt-3 flex justify-end"><Button size="sm" disabled={!!busy} onClick={() => save(item)}>{busy === key ? 'Saving…' : 'Confirm &amp; save pinyin'}</Button></div>
           </Card>;
         })}</div>}
     </>}
