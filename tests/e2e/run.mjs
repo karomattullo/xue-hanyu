@@ -158,7 +158,8 @@ await test('daily challenge pool is scoped by HSK level and Free/Premium access'
     assert.equal(await page.getByText(/premium daily challenge/i).count(), 0, 'Free must not see Premium exercises');
     assert.equal(await page.getByText(new RegExp('HSK ' + (level === 6 ? 1 : level + 1) + ' .*daily challenge')).count(), 0, 'challenge must stay within current HSK level');
   }
-  await page.context().clearCookies();
+  await page.evaluate(() => localStorage.clear());
+  await page.goto(BASE + '/auth/login');
   await login(page, 'premium@test.dev', 'PremiumPass-12345');
   for (let level = 1; level <= 6; level++) {
     mock.db.student_level_state.find((x) => x.user_id === premium.id).current_level_id = 'lv' + level;
